@@ -798,8 +798,10 @@
 
         let best = { move: moves[0], score: -INF };
         for (const m of moves) {
+            // Полное окно: оценка нужна точная, иначе delta для значков
+            // получается заниженной и зевки выглядят «отличными».
             const u = makeMove(pos, m);
-            const score = -negamax(pos, depth - 1, -INF, -best.score, 1);
+            const score = -negamax(pos, depth - 1, -INF, INF, 1);
             undoMove(pos, m, u);
             if (score > best.score) best = { move: m, score };
         }
@@ -927,8 +929,7 @@
 
         if (isBest) {
             const sac = isSacrifice(before, m);
-            if (sac && best >= 100) return { grade: G_BRILLIANT, delta };
-            if (sac || best >= 500) return { grade: G_GREAT, delta };
+            if (sac) return { grade: best >= 100 ? G_BRILLIANT : G_GREAT, delta };
             return { grade: G_BEST, delta };
         }
         if ((missedMate || missedWin) && played >= -100 && delta >= 120)
@@ -948,7 +949,8 @@
     function gradeMove(before, m, depth, ply) {
         const be = evalPosition(before, depth);
         const worked = clonePosition(before);
-        const played = -negamaxAfter(worked, m, depth);
+        // negamaxAfter уже возвращает оценку с точки зрения сделавшего ход.
+        const played = negamaxAfter(worked, m, depth);
         const isBest = be.best && be.best.from === m.from && be.best.to === m.to &&
                        be.best.promo === m.promo;
         return classifyGrade(before, m, be.score, played, isBest, ply);

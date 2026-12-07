@@ -275,40 +275,38 @@ body.on-home .home {
   100% { transform: translateY(0) scale(1); }
 }
 
-/* Фото в правом нижнем углу: вырезанный персонаж без фона */
+/* Фото в правом нижнем углу — оригинал в тёмной рамке */
 .home-photo {
   position: fixed;
   right: 20px;
   bottom: 18px;
-  width: clamp(100px, 9vw, 140px);
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  pointer-events: none;
+  width: clamp(110px, 9vw, 148px);
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #2a2f38, #15181d);
+  border: 1px solid rgba(232, 197, 120, .45);
+  box-shadow:
+    0 16px 32px rgba(0, 0, 0, .42),
+    inset 0 0 0 1px rgba(255, 255, 255, .04);
+  transform: rotate(-2deg);
   z-index: 5;
-  animation: homePhotoFloat 7s ease-in-out infinite;
 }
 .home-photo img {
   display: block;
   width: 100%;
   height: auto;
-  filter:
-    drop-shadow(0 16px 24px rgba(0, 0, 0, .45))
-    drop-shadow(0 0 14px rgba(175, 215, 255, .18));
-}
-@keyframes homePhotoFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .08);
 }
 
 .home-body { min-width: 0; padding-top: 34px; grid-row: 1; }
-.home-head { margin-bottom: 4px; }
+.home-head { margin-bottom: 4px; text-align: center; }
 .greet-row {
   display: flex;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
+  justify-content: center;
 }
 .greet-stars {
   display: inline-flex;
@@ -484,7 +482,8 @@ body.on-home .home {
   background: var(--panel);
   border: 1px solid var(--card-border);
   border-radius: 16px;
-  transition: transform .16s ease, border-color .16s ease, background .16s ease;
+  transition: transform .16s ease, border-color .16s ease,
+              background .16s ease, box-shadow .16s ease;
 }
 .home-card:hover {
   transform: translateY(-2px);
@@ -497,6 +496,22 @@ body.on-home .home {
   border-color: rgba(46, 204, 113, .28);
 }
 .home-card.ai:hover { border-color: rgba(46, 204, 113, .6); }
+.home-card.net {
+  background:
+    linear-gradient(160deg, rgba(88, 166, 255, .15), transparent 65%),
+    var(--panel);
+  border-color: rgba(88, 166, 255, .36);
+  box-shadow:
+    0 0 0 1px rgba(88, 166, 255, .08),
+    0 10px 24px rgba(0, 0, 0, .16);
+}
+.home-card.net:hover {
+  border-color: rgba(125, 195, 255, .8);
+  box-shadow:
+    0 0 0 1px rgba(88, 166, 255, .24),
+    0 12px 30px rgba(0, 0, 0, .22),
+    0 0 24px rgba(88, 166, 255, .16);
+}
 
 .hc-icon {
   width: 46px;
