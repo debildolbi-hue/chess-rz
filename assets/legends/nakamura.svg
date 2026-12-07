@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Хикару Накамура">
+  <defs>
+    <radialGradient id="nbg" cx="50%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#3a3330"/>
+      <stop offset="1" stop-color="#151313"/>
+    </radialGradient>
+    <linearGradient id="nsuit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3c3f46"/>
+      <stop offset="1" stop-color="#25282e"/>
+    </linearGradient>
+    <linearGradient id="nskin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8bd93"/>
+      <stop offset="1" stop-color="#d3a173"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="100" cy="100" r="100" fill="url(#nbg)"/>
+
+  <!-- плечи, пиджак -->
+  <path d="M14 202 C19 156 50 136 100 132 C150 136 181 156 186 202 Z" fill="url(#nsuit)"/>
+  <!-- футболка -->
+  <path d="M80 138 C84 152 92 160 100 160 C108 160 116 152 120 138
+           C112 133 88 133 80 138 Z" fill="#b9bdc3"/>
+  <path d="M80 138 C86 146 94 150 100 150 C106 150 114 146 120 138" fill="none" stroke="#a3a8af" stroke-width="3"/>
+
+  <!-- шея -->
+  <path d="M87 114 h26 v26 c0 9 -26 9 -26 0 z" fill="#d3a173"/>
+
+  <!-- голова -->
+  <ellipse cx="100" cy="92" rx="35" ry="41" fill="url(#nskin)"/>
+  <ellipse cx="64" cy="96" rx="5" ry="8" fill="#d3a173"/>
+  <ellipse cx="136" cy="96" rx="5" ry="8" fill="#d3a173"/>
+
+  <!-- короткие тёмные волосы -->
+  <path d="M64 86 C60 57 76 36 100 36 C124 36 140 57 136 86
+           C133 72 128 64 120 60 C112 55 104 54 96 55
+           C84 57 72 66 64 86 Z" fill="#191817"/>
+  <path d="M64 86 C66 74 72 65 82 60 C76 70 72 80 71 90 Z" fill="#0f0e0e" opacity=".55"/>
+  <!-- лёгкая щетина -->
+  <path d="M78 116 C86 126 114 126 122 116 C120 130 108 136 100 136 C92 136 80 130 78 116 Z"
+        fill="#3a2a22" opacity=".22"/>
+
+  <!-- брови -->
+  <path d="M77 78 q9 -4 17 0" stroke="#191817" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  <path d="M106 78 q9 -4 17 0" stroke="#191817" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+
+  <!-- глаза -->
+  <circle cx="87" cy="88" r="2.8" fill="#1e1512"/>
+  <circle cx="113" cy="88" r="2.8" fill="#1e1512"/>
+  <circle cx="88" cy="87" r=".9" fill="#fff" opacity=".8"/>
+  <circle cx="114" cy="87" r=".9" fill="#fff" opacity=".8"/>
+
+  <!-- нос -->
+  <path d="M100 91 v10 l-4 3" stroke="#b98357" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+
+  <!-- улыбка -->
+  <path d="M91 111 q9 6 18 0" stroke="#7e4f36" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+
+  <!-- микрофон-петличка, намёк на стримы -->
+  <path d="M119 140 l4 10" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="124" cy="152" r="2.6" fill="#111"/>
+</svg>

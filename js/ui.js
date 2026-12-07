@@ -1,0 +1,2393 @@
+﻿// ------------------------------------------------------------
+//  Интерфейс игры
+// ------------------------------------------------------------
+(function () {
+    'use strict';
+
+    const E = window.RZEngine;
+    const CFG = window.RZConfig;
+    const SND = window.RZSound;
+    const RZNET = window.RZNet;
+
+    const $ = (sel, root) => (root || document).querySelector(sel);
+    const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+    // --------------------------------------------------------
+    //  Состояние
+    // --------------------------------------------------------
+    const MODE = { AI: 'ai', LEGENDS: 'legends', NET: 'net' };
+
+    // --------------------------------------------------------
+    //  Легенды: характер, сила и реплики
+    // --------------------------------------------------------
+    const LEGENDS = {
+        fischer: {
+            id: 'fischer',
+            name: 'Бобби Фишер',
+            short: 'Фишер',
+            meta: '11-й чемпион мира',
+            rating: 2785,
+            depth: 4,
+            spread: 6,
+            avatar: 'assets/legends/fischer.svg',
+            introQuotes: [
+                { text: 'Я не верю в психологию. Я верю в хорошие ходы.', source: 'цитата, 1972' },
+                { text: 'Шахматы — это война за доской.', source: 'цитата' },
+                { text: 'Я люблю момент, когда ломается эго соперника.', source: 'цитата' },
+                { text: 'Всё, чего я хочу, — играть в шахматы.', source: 'цитата' }
+            ],
+            introSays: [
+                'Договоритесь между собой. Со мной договориться не выйдет.',
+                'Доска покажет, кто здесь чемпион.',
+                'Садитесь. Попробуйте сыграть точно.'
+            ],
+            quotes: {
+                start: [
+                    'Покажем им, как играют в шахматы.',
+                    'Я не верю в психологию. Я верю в хорошие ходы.',
+                    'Доска всё расскажет.'
+                ],
+                move: [
+                    'Естественный ход.',
+                    'Позиция требует именно этого.',
+                    'Тише едешь — дальше будешь.',
+                    'Точность прежде всего.'
+                ],
+                check: ['Шах. Думай внимательнее.'],
+                mistake: [
+                    'Ошибка. Теперь я не упущу.',
+                    'Так играть нельзя.',
+                    'Спасибо за фигуру.'
+                ],
+                win: ['Хорошая партия. Но шахматы — это точность.'],
+                lose: ['Даже чемпионы проигрывают. Реванш?'],
+                draw: ['Ничья — достойный результат.']
+            }
+        },
+        nakamura: {
+            id: 'nakamura',
+            name: 'Хикару Накамура',
+            short: 'Накамура',
+            meta: '5-кратный чемпион США',
+            rating: 2816,
+            depth: 4,
+            spread: 26,
+            avatar: 'assets/legends/nakamura.svg',
+            introQuotes: [
+                { text: 'Блиц — это шахматы на скорости света.', source: 'реплика' },
+                { text: 'Пока соперник думает, я уже сделал ход.', source: 'реплика' },
+                { text: 'Тактика — это просто скорость мысли.', source: 'реплика' },
+                { text: 'Я не нервничаю. Я разгоняюсь.', source: 'реплика' },
+                { text: 'Скучных партий не бывает. Бывает медленная игра.', source: 'реплика' }
+            ],
+            introSays: [
+                'Готов? Тогда погнали. Только быстро.',
+                'Не зевай — я не жду.',
+                'Покажи свой лучший блиц.'
+            ],
+            quotes: {
+                start: [
+                    'Погнали. Только быстро!',
+                    'Блиц — это моя стихия.',
+                    'Покажи, на что способен.'
+                ],
+                move: [
+                    'Неплохо. Но я быстрее.',
+                    'Вижу тактику за секунду.',
+                    'Дальше интереснее.',
+                    'Не зевай!'
+                ],
+                check: ['Шах! Не зевай.'],
+                mistake: [
+                    'Ой, зевок! Спасибо.',
+                    'Слишком медленно!',
+                    'Так нельзя, дружище.'
+                ],
+                win: ['ГГ! Ещё?'],
+                lose: ['Ладно, ты хорош. Реванш!'],
+                draw: ['Ничья? Ну ладно, бывает.']
+            }
+        },
+        carlsen: {
+            id: 'carlsen',
+            name: 'Магнус Карлсен',
+            short: 'Карлсен',
+            meta: '16-й чемпион мира',
+            rating: 2882,
+            depth: 5,
+            spread: 0,
+            avatar: 'assets/legends/carlsen.svg',
+            introQuotes: [
+                { text: 'Я не играю идеально. Я играю лучше соперника.', source: 'цитата' },
+                { text: 'Не нужно быть гением, чтобы играть в шахматы. Достаточно быть точнее.', source: 'цитата' },
+                { text: 'Шахматы — это не про ходы. Это про идеи.', source: 'цитата' },
+                { text: 'Хорошая партия любит терпение.', source: 'цитата' }
+            ],
+            introSays: [
+                'Садитесь. Посмотрим, на что вы способны.',
+                'Не спешите. Я никуда не тороплюсь.',
+                'Я играю с пяти лет. Начнём.'
+            ],
+            quotes: {
+                start: [
+                    'Начнём. Играйте внимательно.',
+                    'Я не гонюсь за красотой. Я гонюсь за результатом.',
+                    'Посмотрим, насколько вы точны.'
+                ],
+                move: [
+                    'Логичный ход.',
+                    'Позиция подсказывает решение.',
+                    'Я просто улучшаю фигуры.',
+                    'Терпение. Всё идёт по плану.'
+                ],
+                check: ['Шах. Спокойно — у вас ещё есть защита.'],
+                mistake: [
+                    'Неточность. Этого достаточно.',
+                    'Я это учту.',
+                    'Теперь позиция играет за меня.'
+                ],
+                win: ['Спасибо за партию. Реванш?'],
+                lose: ['Хорошая игра. Вы меня переиграли.'],
+                draw: ['Ничья — честный результат.']
+            }
+        }
+    };
+
+    // Аватар-монограмма для легенды без портрета
+    function monogramAvatar(letters, from, to) {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">' +
+            '<defs><radialGradient id="g" cx="35%" cy="25%">' +
+            `<stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/>` +
+            '</radialGradient></defs>' +
+            '<circle cx="48" cy="48" r="46" fill="url(#g)" stroke="#e8c578" stroke-width="2"/>' +
+            `<text x="48" y="49" text-anchor="middle" dominant-baseline="middle" ` +
+            'font-family="Segoe UI, Arial" font-size="32" font-weight="bold" ' +
+            `fill="#f6ead0">${letters}</text></svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    const NET = { LOBBY: 0, CONNECTING: 1, WAITING: 2, PLAYING: 3, ERROR: 4 };
+
+    const S = {
+        mode: MODE.AI,
+        home: true,
+        legend: 'fischer',
+        legendsGame: false,
+        legendSayText: '',
+        seenIntro: {},
+        cutsceneAfter: null,
+        cutsceneToken: 0,
+        game: new E.Game(),
+        startPos: null,
+        san: [],
+        grades: [],
+        legal: [],
+        selected: -1,
+        flip: false,
+        humanColor: E.WHITE,
+        rating: 1200,
+        thinking: false,
+        over: false,
+        result: 0,
+        overText: '',
+        reviewPly: -1,
+        lastMove: null,
+        checkSq: -1,
+        mateSq: -1,
+        gradeSq: -1,
+        lastGrade: E.G_NONE,
+        gradePending: false,
+        hintFrom: -1,
+        hintTo: -1,
+        promoMoves: null,
+        notice: '',
+        noticeUntil: 0,
+        startFen: '',
+        // часы
+        clockMsW: 600000,
+        clockMsB: 600000,
+        clockStamp: 0,
+        clockRun: false,
+        // сеть
+        online: false,
+        onlineGame: false,
+        host: false,
+        onlineColor: E.WHITE,
+        session: '',
+        topic: '',
+        room: '',
+        netId: '',
+        netState: NET.LOBBY,
+        netStatus: '',
+        timeMinutes: CFG.defaultMinutes,
+        chatTab: false,
+        chatLog: [],
+        chatUnread: false,
+        drawOut: false,
+        drawIn: false,
+        rematchOut: false,
+        rematchIn: false,
+        netLastRecv: 0,
+        netLastPing: 0,
+        netLastCreate: 0,
+        netLastJoin: 0,
+        netWaitStart: 0,
+        netMovePending: null,
+        applyingRemote: false,
+        mqtt: null,
+        netTimer: null,
+        animating: false
+    };
+
+    // --------------------------------------------------------
+    //  Проверка допустимости действий
+    // --------------------------------------------------------
+    function isNetGame() { return S.mode === MODE.NET && S.onlineGame; }
+    function isLegends() { return S.mode === MODE.LEGENDS; }
+    function vsComputer() {
+        return S.mode === MODE.AI || S.mode === MODE.LEGENDS;
+    }
+    function canHumanMove() {
+        if (S.over || S.thinking || S.animating || S.reviewPly >= 0) return false;
+        if (vsComputer() && S.game.pos.side !== S.humanColor) return false;
+        if (isNetGame() && S.game.pos.side !== S.onlineColor) return false;
+        if (S.mode === MODE.NET && !S.onlineGame) return false;
+        if (isLegends() && !S.legendsGame) return false;
+        return true;
+    }
+    function sideName(side) { return side === E.WHITE ? 'Белые' : 'Чёрные'; }
+    function imgFor(p) {
+        if (!p) return '';
+        return 'assets/pieces/' + (p > 0 ? 'w' : 'b') +
+               ' pnbrqk'[Math.abs(p)] + '.png';
+    }
+    function gradeImg(g) {
+        if (g < 0 || g >= E.GRADE_INFO.length) return '';
+        return 'assets/grades/' + E.GRADE_INFO[g].id + '.png';
+    }
+
+    // --------------------------------------------------------
+    //  Настройки, тема
+    // --------------------------------------------------------
+    function applySettings() {
+        SND.setEnabled(CFG.settings.sound);
+        $$('.tgl[data-toggle]').forEach(t => {
+            t.classList.toggle('on', !!CFG.settings[t.dataset.toggle]);
+        });
+        $('#coordTop').style.display = CFG.settings.coords ? '' : 'none';
+        $('#coordBottom').style.display = CFG.settings.coords ? '' : 'none';
+        $('#coordLeft').style.display = CFG.settings.coords ? '' : 'none';
+        $('#coordRight').style.display = CFG.settings.coords ? '' : 'none';
+        render();
+    }
+
+    function toggleSetting(key) {
+        CFG.settings[key] = !CFG.settings[key];
+        CFG.save();
+        applySettings();
+        if (key === 'sound' && CFG.settings.sound) SND.play('move-self');
+    }
+
+    // --------------------------------------------------------
+    //  Доска
+    // --------------------------------------------------------
+    function displayOf(sq) {
+        const f = E.fileOf(sq), r = E.rankOf(sq);
+        return S.flip ? { col: 7 - f, row: r } : { col: f, row: 7 - r };
+    }
+    function squareAt(col, row) {
+        const f = S.flip ? 7 - col : col;
+        const r = S.flip ? row : 7 - row;
+        return E.sqOf(f, r);
+    }
+
+    function buildBoard() {
+        const squares = $('#squares');
+        squares.innerHTML = '';
+        for (let row = 0; row < 8; ++row) {
+            for (let col = 0; col < 8; ++col) {
+                const sq = squareAt(col, row);
+                const d = document.createElement('div');
+                d.className = 'sq ' +
+                    (((E.fileOf(sq) + E.rankOf(sq)) & 1) ? 'light' : 'dark');
+                squares.appendChild(d);
+            }
+        }
+        buildCoords();
+    }
+
+    function buildCoords() {
+        const files = S.flip ? 'hgfedcba' : 'abcdefgh';
+        const ranks = S.flip ? '12345678' : '87654321';
+        $('#coordTop').innerHTML = files.split('').map(c => `<span>${c}</span>`).join('');
+        $('#coordBottom').innerHTML = files.split('').map(c => `<span>${c}</span>`).join('');
+        $('#coordLeft').innerHTML = ranks.split('').map(c => `<span>${c}</span>`).join('');
+        $('#coordRight').innerHTML = ranks.split('').map(c => `<span>${c}</span>`).join('');
+    }
+
+    function renderPieces(hideSq) {
+        const layer = $('#pieces');
+        let html = '';
+        const pos = viewPosition().pos;
+        for (let sq = 0; sq < 64; ++sq) {
+            const p = pos.board[sq];
+            if (!p) continue;
+            if (sq === hideSq) continue;
+            const d = viewDisplay(sq);
+            html += `<div class="piece${CFG.settings.anim ? '' : ' no-anim'}"` +
+                    ` style="--col:${d.col};--row:${d.row};` +
+                    `background-image:url('${imgFor(p)}')" data-sq="${sq}"></div>`;
+        }
+        layer.innerHTML = html;
+    }
+
+    // Отображение для просмотра партии: позиция может быть исторической
+    let viewCache = null;
+    function viewPosition() {
+        if (S.reviewPly < 0) return { pos: S.game.pos, ply: S.game.moves.length };
+        if (viewCache && viewCache.ply === S.reviewPly) return viewCache;
+        const pos = E.clonePosition(S.game.startPos);
+        for (let i = 0; i < S.reviewPly; ++i) E.makeMove(pos, S.game.moves[i]);
+        viewCache = { pos, ply: S.reviewPly };
+        return viewCache;
+    }
+    function viewDisplay(sq) {
+        const f = E.fileOf(sq), r = E.rankOf(sq);
+        return S.flip ? { col: 7 - f, row: r } : { col: f, row: 7 - r };
+    }
+
+    function renderMarks() {
+        const marks = $('#marks');
+        let html = '';
+        const mark = (sq, cls, inner) => {
+            if (sq < 0) return;
+            const d = viewDisplay(sq);
+            html += `<div class="mark ${cls}" style="left:${d.col * 12.5}%;` +
+                    `top:${d.row * 12.5}%">${inner || ''}</div>`;
+        };
+
+        if (S.lastMove) {
+            mark(S.lastMove.from, 'last');
+            mark(S.lastMove.to, 'last');
+        }
+        if (S.selected >= 0) {
+            mark(S.selected, 'sel');
+            const pos = viewPosition().pos;
+            for (const m of S.legal) {
+                if (m.from !== S.selected) continue;
+                const target = pos.board[m.to] || (m.flags & E.F_EP);
+                mark(m.to, 'target', target
+                    ? '<span class="ring"></span>'
+                    : '<span class="dot"></span>');
+            }
+        }
+        if (S.hintFrom >= 0) {
+            mark(S.hintFrom, 'hint-from');
+            mark(S.hintTo, 'hint-to');
+        }
+        if (S.checkSq >= 0 && S.reviewPly < 0) mark(S.checkSq, 'check-ring');
+        if (S.mateSq >= 0 && S.reviewPly < 0) mark(S.mateSq, 'mate-flash');
+
+        if (S.gradeSq >= 0 && S.reviewPly < 0 && CFG.settings.grades &&
+            S.lastGrade >= 0) {
+            const d = viewDisplay(S.gradeSq);
+            html += `<div class="mark" style="left:${d.col * 12.5}%;top:${d.row * 12.5}%">` +
+                    `<span class="grade" style="background-image:url('${gradeImg(S.lastGrade)}')"></span></div>`;
+        }
+        marks.innerHTML = html;
+    }
+
+    // --------------------------------------------------------
+    //  Клоны/часы/статус
+    // --------------------------------------------------------
+    function resetClocks(minutes) {
+        const ms = (minutes || 10) * 60000;
+        S.clockMsW = S.clockMsB = ms;
+        S.clockStamp = performance.now();
+        S.clockRun = true;
+        updateClocks();
+    }
+
+    function tickClock() {
+        if (!S.clockRun || S.over) { S.clockStamp = performance.now(); return; }
+        const now = performance.now();
+        let dt = now - S.clockStamp;
+        S.clockStamp = now;
+        if (dt <= 0) return;
+        if (dt > 2000) dt = 2000;
+        if (S.game.pos.side === E.WHITE) S.clockMsW -= dt;
+        else S.clockMsB -= dt;
+
+        if (S.clockMsW <= 0) { S.clockMsW = 0; onTimeout(E.BLACK); }
+        else if (S.clockMsB <= 0) { S.clockMsB = 0; onTimeout(E.WHITE); }
+        else updateClocks();
+    }
+
+    function onTimeout(winner) {
+        if (S.over) return;
+        const text = winner === E.WHITE
+            ? 'Время вышло — победили белые'
+            : 'Время вышло — победили чёрные';
+        if (isNetGame()) {
+            if (S.onlineColor !== winner) netSend('TIMEOUT');
+            endOnlineGame(winner, text);
+        } else {
+            endGame(winner, text);
+        }
+    }
+
+    function fmtClock(ms) {
+        if (ms < 0) ms = 0;
+        const total = Math.ceil(ms / 1000);
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function updateClocks() {
+        const top = S.flip ? E.WHITE : E.BLACK;
+        const bottom = -top;
+        const set = (id, ms, side) => {
+            const el = $(id);
+            el.textContent = fmtClock(ms);
+            el.classList.toggle('low', ms < 60000 && !S.over);
+            const chip = $('#turn' + (id === '#clock0' ? '0' : '1'));
+            const show = !S.over && S.game.pos.side === side && !S.reviewPly;
+            chip.hidden = !show;
+            if (show) chip.textContent = 'Ход ' + (side === E.WHITE ? 'белых' : 'чёрных');
+            $(id === '#clock0' ? '#card0' : '#card1').classList.toggle('active', show);
+        };
+        set('#clock0', top === E.WHITE ? S.clockMsW : S.clockMsB, top);
+        set('#clock1', bottom === E.WHITE ? S.clockMsW : S.clockMsB, bottom);
+    }
+
+    function statusText() {
+        if (S.mode === MODE.NET && !S.onlineGame) {
+            return S.netState === NET.WAITING ? (S.netStatus || 'Ожидание соперника…')
+                                              : 'Сетевое лобби';
+        }
+        if (isLegends() && !S.legendsGame)
+            return 'LEGENDS — выберите соперника';
+        if (S.reviewPly >= 0) {
+            if (S.reviewPly === 0) return 'Начальное положение';
+            return 'Просмотр: ' + S.san[S.reviewPly - 1];
+        }
+        if (S.over && S.overText) return S.overText;
+        switch (E.gameStatus(S.game)) {
+            case E.Status.CHECKMATE:
+                return 'Мат! Победили ' +
+                    (S.game.pos.side === E.WHITE ? 'чёрные' : 'белые');
+            case E.Status.STALEMATE: return 'Пат — ничья';
+            case E.Status.DRAW50: return 'Ничья: правило 50 ходов';
+            case E.Status.DRAW_REPETITION: return 'Ничья: повторение позиции';
+            case E.Status.DRAW_MATERIAL: return 'Ничья: недостаточно материала';
+            default: break;
+        }
+        let s = 'Ход ' + (S.game.pos.side === E.WHITE ? 'белых' : 'чёрных');
+        if (E.inCheck(S.game.pos, S.game.pos.side)) s += ' — шах!';
+        return s;
+    }
+
+    function renderStatus() {
+        $('#statusText').textContent = S.thinking ? 'Компьютер думает…'
+                                                  : statusText();
+        const dot = $('#statusDot');
+        dot.classList.toggle('red', S.over);
+        dot.classList.toggle('gray', (S.mode === MODE.NET && !S.onlineGame) ||
+                                      (isLegends() && !S.legendsGame));
+    }
+
+    // --------------------------------------------------------
+    //  Карточки игроков
+    // --------------------------------------------------------
+    function legendAvatarSrc(id) {
+        const L = LEGENDS[id];
+        if (!L) return '';
+        if (L.avatar) return L.avatar;
+        return monogramAvatar(L.monogram || '?', '#8e3434', '#341919');
+    }
+
+    // Сложность компьютера: 100–3000 -> глубина + допуск случайности.
+    // Чем ниже число, тем шире выбор «не самых лучших» ходов.
+    function aiConfig(rating) {
+        const r = Math.max(100, Math.min(3000, rating));
+        if (r < 250) return { depth: 1, spread: 1100 };
+        if (r < 450) return { depth: 1, spread: 600 };
+        if (r < 650) return { depth: 2, spread: 420 };
+        if (r < 850) return { depth: 2, spread: 250 };
+        if (r < 1050) return { depth: 3, spread: 160 };
+        if (r < 1250) return { depth: 3, spread: 95 };
+        if (r < 1450) return { depth: 3, spread: 50 };
+        if (r < 1650) return { depth: 4, spread: 35 };
+        if (r < 1850) return { depth: 4, spread: 18 };
+        if (r < 2050) return { depth: 4, spread: 7 };
+        if (r < 2300) return { depth: 4, spread: 0 };
+        return { depth: 5, spread: 0 };
+    }
+
+    function renderDifficulty() {
+        const range = $('#diffRange');
+        const value = $('#diffValue');
+        if (!range || !value) return;
+        const r = Math.max(100, Math.min(3000, S.rating));
+        range.value = r;
+        value.textContent = r;
+    }
+
+    // Каждый раз новая цитата на карточках в лобби
+    function renderLegendQuotes() {
+        for (const id of Object.keys(LEGENDS)) {
+            const L = LEGENDS[id];
+            const el = document.querySelector(
+                '.legend-card[data-legend="' + id + '"] .legend-quote');
+            if (!el || !L.introQuotes || !L.introQuotes.length) continue;
+            const q = L.introQuotes[Math.floor(Math.random() * L.introQuotes.length)];
+            el.textContent = '«' + q.text + '»';
+        }
+    }
+
+    function renderCards() {
+        const top = S.flip ? E.WHITE : E.BLACK;
+        const bottom = -top;
+        const elo = $('#eloChip');
+        const sideChip = $('#sideChip');
+        const gm = $('#gmChip');
+        elo.hidden = true;
+        sideChip.hidden = true;
+        gm.hidden = true;
+        const fill = (idx, side) => {
+            const card = $('#card' + idx);
+            const name = $('#name' + idx);
+            const legendSide = isLegends() && S.legendsGame &&
+                               side !== S.humanColor;
+            const legend = legendSide ? LEGENDS[S.legend] : null;
+
+            name.textContent = legend ? legend.name : sideName(side);
+            card.dataset.side = side;
+            card.querySelector('.flag').hidden = !!legend;
+
+            const avatar = $('#avatar' + idx);
+            if (legend) {
+                avatar.src = legendAvatarSrc(legend.id);
+                avatar.classList.add('on');
+            } else {
+                avatar.classList.remove('on');
+                avatar.removeAttribute('src');
+            }
+
+            // Взятые фигуры: то, что этот игрок забрал у соперника
+            const cap = S.game.captured.filter(c => c.by === side);
+            $('#cap' + idx).innerHTML = cap.map(c =>
+                `<img src="${imgFor(c.piece)}" alt="">`).join('');
+
+            const isHuman = vsComputer() ? side === S.humanColor : true;
+            const pright = card.querySelector('.pright');
+            if (vsComputer() && !isHuman) {
+                if (legend) {
+                    pright.appendChild(gm);
+                    gm.textContent = 'GM ' + legend.rating;
+                    gm.hidden = false;
+                } else {
+                    pright.appendChild(elo);
+                    elo.textContent = S.rating;
+                    elo.hidden = false;
+                }
+            }
+            if (vsComputer() && isHuman) {
+                pright.appendChild(sideChip);
+                sideChip.textContent = S.humanColor === E.WHITE ? 'белые' : 'чёрные';
+                sideChip.hidden = false;
+            }
+        };
+        fill(0, top);
+        fill(1, bottom);
+    }
+
+    // --------------------------------------------------------
+    //  Список ходов
+    // --------------------------------------------------------
+    function renderMoves() {
+        const box = $('#moveList');
+        if (!box) return;
+        if (!S.san.length) {
+            box.innerHTML = `<div class="empty-note">${
+                isNetGame() ? 'Ходов пока нет'
+                            : 'Сделайте ход, чтобы начать'}</div>`;
+            return;
+        }
+        let html = '';
+        const rows = Math.ceil(S.san.length / 2);
+        const cur = S.reviewPly > 0 ? S.reviewPly - 1 : -1;
+        for (let r = 0; r < rows; ++r) {
+            const wi = r * 2, bi = r * 2 + 1;
+            const curRow = (cur === wi || cur === bi) ? ' current' : '';
+            html += `<div class="mrow${curRow}"><div class="num">${r + 1}.</div>`;
+            html += cell(wi);
+            if (bi < S.san.length) html += cell(bi);
+            else html += '<div class="mcell empty"></div>';
+            html += '</div>';
+        }
+        box.innerHTML = html;
+
+        function cell(i) {
+            const g = S.grades[i];
+            const badge = (CFG.settings.grades && g >= 0)
+                ? `<img src="${gradeImg(g)}" alt="">` : '';
+            return `<div class="mcell" data-ply="${i + 1}">` +
+                   `<span class="san">${S.san[i]}</span>${badge}</div>`;
+        }
+
+        const active = box.querySelector('.mrow.current');
+        if (S.reviewPly < 0) {
+            box.scrollTop = box.scrollHeight;
+        } else if (active) {
+            box.scrollTop = Math.max(0, active.offsetTop -
+                box.clientHeight / 2 + active.offsetHeight / 2);
+        }
+    }
+
+    function highlightMoves() {
+        const box = $('#moveList');
+        if (!box) return;
+        const cur = S.reviewPly > 0 ? S.reviewPly - 1 : -1;
+        $$('.mrow', box).forEach((row, idx) => {
+            row.classList.toggle('current', cur === idx * 2 || cur === idx * 2 + 1);
+        });
+    }
+
+    // --------------------------------------------------------
+    //  Кнопки, лобби, баннер
+    // --------------------------------------------------------
+    function updateButtons() {
+        const online = isNetGame();
+        const canUndo = !online && S.game.moves.length > 0 && !S.over;
+        const canResign = !S.over && (S.mode !== MODE.NET || S.onlineGame);
+        const canDraw = !S.over && (S.mode !== MODE.NET || S.onlineGame);
+        $('[data-act="resign"]').disabled = !canResign;
+        $('[data-act="draw"]').disabled = !canDraw;
+        $('[data-act="undo"]').disabled = !canUndo;
+
+        $('#actDraw').textContent = online
+            ? (S.drawIn ? 'Принять ничью' : 'Предложить ничью') : 'Предложить ничью';
+        $('#actUndo').textContent = online
+            ? (S.drawIn ? 'Отклонить ничью' : 'Отменить ход') : 'Отменить ход';
+        $('[data-act="undo"]').disabled = online ? !S.drawIn : !canUndo;
+
+        const newLabel = $('#newLabel');
+        if (S.mode === MODE.NET) {
+            if (!S.onlineGame) newLabel.textContent = 'В лобби';
+            else if (S.rematchIn) newLabel.textContent = 'Принять реванш';
+            else if (S.rematchOut) newLabel.textContent = 'Ожидание…';
+            else if (S.over) newLabel.textContent = 'Реванш';
+            else newLabel.textContent = 'Партия идёт';
+        } else {
+            newLabel.textContent = 'Новая партия';
+        }
+        // В лобби LEGENDS кнопка «Новая партия» не нужна
+        $('#btnNew').disabled = isLegends() && !S.legendsGame;
+    }
+
+    function renderNotice() {
+        const el = $('#notice');
+        if (!el) return;
+        if (S.notice && performance.now() < S.noticeUntil) {
+            el.textContent = S.notice;
+            el.classList.add('accent');
+        } else {
+            el.textContent = '';
+            el.classList.remove('accent');
+        }
+    }
+
+    function setNotice(text, ms) {
+        S.notice = text;
+        S.noticeUntil = performance.now() + (ms || 3200);
+        renderNotice();
+        clearTimeout(setNotice._t);
+        setNotice._t = setTimeout(renderNotice, (ms || 3200) + 30);
+    }
+
+    function renderBanner() {
+        const b = $('#banner');
+        if (!S.over) { b.hidden = true; return; }
+        let title, cls = '';
+        if (S.result === 2) { title = 'Ничья'; }
+        else if (isNetGame() || (isLegends() && S.legendsGame)) {
+            const myColor = isNetGame() ? S.onlineColor : S.humanColor;
+            const win = S.result === myColor;
+            const lose = S.result === -myColor;
+            title = win ? 'Вы победили' : (lose ? 'Вы проиграли' : 'Партия окончена');
+            cls = win ? 'win' : (lose ? 'lose' : '');
+        } else {
+            title = S.result === 0 ? 'Партия окончена'
+                                   : (S.result === 1 ? 'Победили белые' : 'Победили чёрные');
+        }
+        if (S.result === 0) title = S.overText ? 'Партия окончена' : title;
+
+        $('#bannerTitle').textContent = title;
+        $('#bannerTitle').className = 'banner-title ' + cls;
+        $('#bannerScore').textContent =
+            S.result === 1 ? '1–0' : S.result === -1 ? '0–1'
+            : S.result === 2 ? '½–½' : '';
+        $('#bannerText').textContent = S.overText || '';
+        let hint = '';
+        if (S.mode === MODE.NET) {
+            if (S.rematchIn) hint = 'Соперник предлагает реванш';
+            else if (S.rematchOut) hint = 'Ждём ответа соперника на реванш…';
+            else hint = '«Реванш» — справа сверху, «Сеть» — вернуться в лобби';
+        } else {
+            hint = '«Новая партия» — справа сверху';
+        }
+        $('#bannerHint').textContent = hint;
+        b.hidden = false;
+    }
+
+    // --------------------------------------------------------
+    //  Полная перерисовка
+    // --------------------------------------------------------
+    function render(hideSq) {
+        renderPieces(hideSq);
+        renderMarks();
+        renderCards();
+        renderDifficulty();
+        renderMoves();
+        updateClocks();
+        updateButtons();
+        renderStatus();
+        renderBanner();
+        renderNotice();
+        renderToggles();
+        renderLegendSay();
+    }
+
+    function renderToggles() {
+        $$('.toggle .tgl').forEach(t => {
+            const key = t.dataset.toggle;
+            t.classList.toggle('on', !!CFG.settings[key]);
+        });
+    }
+
+    // --------------------------------------------------------
+    //  Режимы
+    // --------------------------------------------------------
+    function setMode(mode) {
+        if (S.online) leaveNet(mode !== MODE.NET);
+        S.mode = mode;
+        S.legendsGame = false;
+        switchPanels();
+        updateSeg();
+        newGame();
+        if (mode === MODE.LEGENDS) {
+            S.legendSayText = '';
+            renderLegendSay();
+        }
+    }
+
+    // --------------------------------------------------------
+    //  Главное меню
+    // --------------------------------------------------------
+    function greetingText() {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 12) return 'Доброе утро';
+        if (h >= 12 && h < 18) return 'Добрый день';
+        if (h >= 18 && h < 23) return 'Добрый вечер';
+        return 'Доброй ночи';
+    }
+
+    function enterGameArea() {
+        S.home = false;
+        $('#home').hidden = true;
+        $('.main').hidden = false;
+        $('#seg').hidden = false;
+        $('#btnNew').hidden = false;
+        document.body.classList.remove('on-home');
+    }
+
+    function showHome() {
+        if (S.online) leaveNet(true);
+        S.home = true;
+        S.clockRun = false;
+        S.thinking = false;
+        closeCutscene();
+        $('#homeGreeting').textContent = greetingText();
+        renderLegendQuotes();
+        $('#home').hidden = false;
+        $('.main').hidden = true;
+        $('#seg').hidden = true;
+        $('#btnNew').hidden = true;
+        document.body.classList.add('on-home');
+        updateSeg();
+
+        // Пешка падает и приземляется; удар совпадает с пиком menu.mp3
+        const art = $('#homeArt');
+        if (art) {
+            art.classList.remove('drop');
+            void art.offsetWidth;
+            art.classList.add('drop');
+        }
+        clearTimeout(showHome._sound);
+        showHome._sound = setTimeout(() => SND.play('menu'), 460);
+    }
+
+    // Фото в правом нижнем углу: показываем, только если в файле есть
+    // непрозрачные пиксели (пустую/битую картинку не выводим).
+    function initHomePhoto() {
+        const img = $('#homePhoto');
+        const box = $('#homePhotoBox');
+        if (!img || !box) return;
+        img.onload = () => {
+            try {
+                const c = document.createElement('canvas');
+                c.width = 48;
+                c.height = 48;
+                const ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, 48, 48);
+                const d = ctx.getImageData(0, 0, 48, 48).data;
+                let visible = 0;
+                for (let i = 3; i < d.length; i += 4) if (d[i] > 24) visible++;
+                if (visible > 40) box.hidden = false;
+            } catch (e) { /* пусто или битая — не показываем */ }
+        };
+        img.onerror = () => { box.hidden = true; };
+        img.src = 'assets/photo.png';
+    }
+
+    function openMode(mode) {
+        enterGameArea();
+        setMode(mode);
+    }
+
+    function openLegend(id) {
+        enterGameArea();
+        startLegends(id, true);
+    }
+
+    function switchPanels() {
+        const netLobby = S.mode === MODE.NET && !S.onlineGame;
+        const legendsLobby = isLegends() && !S.legendsGame;
+        const lobby = netLobby || legendsLobby;
+
+        $('#cards').hidden = lobby;
+        $('#movesPanel').hidden = lobby;
+        $('#actions').hidden = lobby;
+        $('#toggles').hidden = lobby;
+        $('#lobbyPanel').hidden = !netLobby;
+        $('#legendsPanel').hidden = !legendsLobby;
+        $('#legendSay').hidden = !(isLegends() && S.legendsGame);
+        $('#difficulty').hidden = !(S.mode === MODE.AI && !S.home);
+        $('#sidebar').classList.toggle('is-lobby', lobby);
+        if (legendsLobby) renderLegendQuotes();
+        renderDifficulty();
+
+        // Чат доступен только в сетевой партии
+        $('#chatTab').hidden = !isNetGame();
+        if (!isNetGame() && S.chatTab) S.chatTab = false;
+        $('#tabs').hidden = !isNetGame();
+        $('#chatPanel').hidden = !S.chatTab;
+        $('#moveList').hidden = S.chatTab;
+        renderLegendSay();
+    }
+
+    function updateSeg() {
+        const seg = $('#seg');
+        $$('button', seg).forEach(b => {
+            const on = b.dataset.mode === S.mode;
+            b.classList.toggle('active', on);
+            if (on) {
+                const pill = $('#segPill');
+                pill.style.width = b.offsetWidth + 'px';
+                pill.style.transform = `translateX(${b.offsetLeft}px)`;
+            }
+        });
+    }
+
+    // --------------------------------------------------------
+    //  Новая игра
+    // --------------------------------------------------------
+    function newGame() {
+        cancelPromotion();
+        S.game = new E.Game(S.startFen || undefined);
+        S.startPos = E.clonePosition(S.game.pos);
+        S.san = [];
+        S.grades = [];
+        S.legal = [];
+        S.selected = -1;
+        S.flip = (S.mode === MODE.NET && S.onlineGame && S.onlineColor === E.BLACK) ||
+                 (vsComputer() && S.humanColor === E.BLACK);
+        S.over = false;
+        S.result = 0;
+        S.overText = '';
+        S.reviewPly = -1;
+        S.lastMove = null;
+        S.checkSq = -1;
+        S.mateSq = -1;
+        S.gradeSq = -1;
+        S.lastGrade = E.G_NONE;
+        S.gradePending = false;
+        S.hintFrom = S.hintTo = -1;
+        S.notice = '';
+        S.thinking = false;
+        S.animating = false;
+        S.legendSayText = '';
+        S.drawOut = S.drawIn = false;
+        S.rematchOut = S.rematchIn = false;
+        S.netMovePending = null;
+        viewCache = null;
+        resetClocks(S.mode === MODE.NET ? S.timeMinutes : 10);
+        refreshLegal();
+
+        buildBoard();
+        switchPanels();
+        updateSeg();
+        render();
+        updateClocks();
+        maybeAI();
+    }
+
+    // --------------------------------------------------------
+    //  Ходы
+    // --------------------------------------------------------
+    function refreshLegal() {
+        S.legal = E.legalMoves(S.game.pos);
+    }
+
+    function playMoveSound(m, before, isOpponent) {
+        const status = E.gameStatus(S.game);
+        if (status !== E.Status.ONGOING) {
+            if (status === E.Status.CHECKMATE) {
+                if (isNetGame()) SND.play('end');
+                else SND.play(isOpponent ? 'win' : 'lose');
+            } else {
+                SND.play('draw');
+            }
+            return;
+        }
+        if (E.inCheck(S.game.pos, S.game.pos.side)) { SND.play('check'); return; }
+        if (m.promo) { SND.play('promote'); return; }
+        if (m.flags & (E.F_CASTLE_K | E.F_CASTLE_Q)) { SND.play('castle'); return; }
+        const capture = (m.flags & E.F_EP) || before.board[m.to];
+        SND.play(capture ? 'capture' : (isOpponent ? 'move-opponent' : 'move-self'));
+    }
+
+    function animateGhost(from, to, piece, duration, cb) {
+        if (!CFG.settings.anim) { if (cb) cb(); return; }
+        const layer = $('#ghost');
+        const dFrom = viewDisplay(from), dTo = viewDisplay(to);
+        const g = document.createElement('div');
+        g.className = 'piece';
+        g.style.backgroundImage = `url('${imgFor(piece)}')`;
+        g.style.transition = 'none';
+        g.style.transform = `translate(${dFrom.col * 100}%, ${dFrom.row * 100}%)`;
+        layer.appendChild(g);
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                g.style.transition = `transform ${duration}ms cubic-bezier(.25,.8,.3,1)`;
+                g.style.transform = `translate(${dTo.col * 100}%, ${dTo.row * 100}%)`;
+                setTimeout(() => { g.remove(); if (cb) cb(); }, duration + 20);
+            });
+        });
+    }
+
+    function applyMove(m, opts) {
+        opts = opts || {};
+        if (S.over || !m) return;
+        // Жёсткая защита от рассинхронизации: в сети ходит только своя сторона,
+        // а удалённый ход применяется только когда ход у соперника.
+        if (isNetGame()) {
+            if (opts.remote && S.game.pos.side === S.onlineColor) return;
+            if (!opts.remote && S.game.pos.side !== S.onlineColor) return;
+        }
+        const before = E.clonePosition(S.game.pos);
+        const mover = S.game.pos.side;
+        const isOpponent = (vsComputer() && mover !== S.humanColor) ||
+                           !!opts.remote;
+        const san = E.sanOf(S.game.pos, m);
+        const ply = S.game.moves.length;
+        let grade = (typeof opts.grade === 'number') ? opts.grade : E.G_NONE;
+
+        // Отправка хода сопернику — до изменения позиции.
+        // Оценку считаем здесь и передаём вместе с ходом, чтобы у обоих
+        // игроков значок был одинаковым.
+        if (isNetGame() && !opts.remote) {
+            const clk = mover === E.WHITE ? S.clockMsW : S.clockMsB;
+            if (CFG.settings.grades) {
+                try { grade = E.gradeMove(before, m, 2, ply).grade; }
+                catch (e) { grade = E.G_NONE; }
+            }
+            netSend('MOVE', E.uciOf(m) + '|' + Math.max(0, Math.round(clk)) +
+                             '|' + grade);
+        }
+
+        const movingPiece = before.board[m.from];
+        const dist = Math.max(Math.abs(E.fileOf(m.to) - E.fileOf(m.from)),
+                              Math.abs(E.rankOf(m.to) - E.rankOf(m.from)));
+        const baseDur = 170 + dist * 30 + (E.ptype(movingPiece) === E.KING ? 60 : 0);
+        const duration = CFG.settings.anim ? Math.min(baseDur, 420) : 0;
+
+        S.selected = -1;
+        S.legal = [];
+        S.hintFrom = S.hintTo = -1;
+        S.game.doMove(m);
+
+        if (m.flags & (E.F_CASTLE_K | E.F_CASTLE_Q)) {
+            const us = mover;
+            if (m.flags & E.F_CASTLE_K) animateGhost(us === E.WHITE ? 7 : 63,
+                us === E.WHITE ? 5 : 61, us * E.ROOK, duration);
+            else animateGhost(us === E.WHITE ? 0 : 56,
+                us === E.WHITE ? 3 : 59, us * E.ROOK, duration);
+        }
+
+        S.san.push(san);
+        S.grades.push(E.G_NONE);
+        S.lastMove = { from: m.from, to: m.to };
+        S.reviewPly = -1;
+        viewCache = null;
+        S.gradeSq = -1;
+        S.lastGrade = E.G_NONE;
+        if (grade >= 0) {
+            S.grades[ply] = grade;
+            S.lastGrade = grade;
+            S.gradeSq = m.to;
+        }
+        S.checkSq = -1;
+        S.mateSq = -1;
+
+        if (E.inCheck(S.game.pos, S.game.pos.side))
+            S.checkSq = E.findKing(S.game.pos, S.game.pos.side);
+        const status = E.gameStatus(S.game);
+        if (status === E.Status.CHECKMATE) S.mateSq = S.checkSq;
+
+        playMoveSound(m, before, isOpponent);
+
+        S.clockRun = true;
+        S.clockStamp = performance.now();
+        refreshLegal();
+        S.animating = true;
+        render(m.to);
+        if (duration) animateGhost(m.from, m.to, movingPiece, duration, () => {
+            S.animating = false;
+            renderPieces();
+            renderMarks();
+            afterMove(m, before, ply);
+        });
+        else {
+            S.animating = false;
+            afterMove(m, before, ply);
+        }
+    }
+
+    function afterMove(m, before, ply) {
+        const status = E.gameStatus(S.game);
+        if (status !== E.Status.ONGOING) {
+            if (status === E.Status.CHECKMATE) {
+                const winner = -S.game.pos.side;
+                if (isNetGame()) endOnlineGame(winner, 'Мат! Победили ' +
+                    (winner === E.WHITE ? 'белые' : 'чёрные'));
+                else endGame(winner, 'Мат! Победили ' +
+                    (winner === E.WHITE ? 'белые' : 'чёрные'));
+            } else if (status === E.Status.STALEMATE) {
+                finishDraw('Пат — ничья');
+            } else if (status === E.Status.DRAW50) {
+                finishDraw('Ничья: правило 50 ходов');
+            } else if (status === E.Status.DRAW_MATERIAL) {
+                finishDraw('Ничья: недостаточно материала');
+            } else if (status === E.Status.DRAW_REPETITION) {
+                finishDraw('Ничья: повторение позиции');
+            }
+        }
+
+        // Ход соперника, пришедший во время анимации, применяем сейчас
+        if (S.netMovePending && !S.over) {
+            const pending = S.netMovePending;
+            S.netMovePending = null;
+            applyMove(pending.move, { remote: true, grade: pending.grade });
+            return;
+        }
+
+        if (!S.over) {
+            // Оценка хода: локально или для сетевого хода без присланной оценки
+            if (CFG.settings.grades && S.grades[ply] < 0)
+                setTimeout(() => computeGrade(before, m, ply), 0);
+
+            if (isLegends() && S.legendsGame && before.side !== S.humanColor) {
+                if (E.inCheck(S.game.pos, S.game.pos.side)) legendSay('check');
+                else if (Math.random() < 0.35) legendSay('move');
+            }
+        }
+
+        updateClocks();
+        renderStatus();
+        renderBanner();
+        maybeAI();
+    }
+
+    function finishDraw(text) {
+        if (isNetGame()) endOnlineGame(2, text);
+        else endGame(2, text);
+    }
+
+    function endGame(result, text) {
+        if (S.over) return;
+        S.over = true;
+        S.result = result;
+        S.overText = text;
+        S.clockRun = false;
+        S.thinking = false;
+        if (vsComputer()) {
+            if (result === S.humanColor) SND.play('win');
+            else if (result === -S.humanColor) SND.play('lose');
+            else if (result === 2) SND.play('draw');
+        }
+        if (isLegends() && S.legendsGame) {
+            if (result === S.humanColor) legendSay('lose');
+            else if (result === -S.humanColor) legendSay('win');
+            else if (result === 2) legendSay('draw');
+        }
+        S.selected = -1;
+        updateButtons();
+        render();
+    }
+
+    // --------------------------------------------------------
+    //  Клик по доске
+    // --------------------------------------------------------
+    function boardSquareFromEvent(ev) {
+        const board = $('#board');
+        const rect = board.getBoundingClientRect();
+        const x = (ev.clientX - rect.left) / rect.width;
+        const y = (ev.clientY - rect.top) / rect.height;
+        if (x < 0 || x >= 1 || y < 0 || y >= 1) return -1;
+        const col = Math.min(7, Math.max(0, Math.floor(x * 8)));
+        const row = Math.min(7, Math.max(0, Math.floor(y * 8)));
+        return squareAt(col, row);
+    }
+
+    function onBoardClick(ev) {
+        if (S.reviewPly >= 0) { exitReview(); return; }
+        if (!canHumanMove()) return;
+        if (!$('#promo').hidden) return;
+
+        const sq = boardSquareFromEvent(ev);
+        if (sq < 0) return;
+        const pos = S.game.pos;
+        const piece = pos.board[sq];
+
+        // Ход на подсвеченное поле
+        if (S.selected >= 0) {
+            const candidates = S.legal.filter(m =>
+                m.from === S.selected && m.to === sq);
+            if (candidates.length) {
+                if (candidates.length > 1 && candidates[0].promo) {
+                    showPromotion(candidates);
+                } else {
+                    applyMove(candidates[0]);
+                }
+                return;
+            }
+        }
+
+        if (piece && E.colorOf(piece) === pos.side) {
+            if (S.selected === sq) {
+                S.selected = -1;
+            } else {
+                S.selected = sq;
+            }
+            renderMarks();
+            return;
+        }
+        S.selected = -1;
+        renderMarks();
+    }
+
+    // --------------------------------------------------------
+    //  Превращение
+    // --------------------------------------------------------
+    function cancelPromotion() {
+        S.promoMoves = null;
+        $('#promo').hidden = true;
+    }
+
+    function showPromotion(candidates) {
+        S.promoMoves = candidates;
+        const order = [E.QUEEN, E.ROOK, E.BISHOP, E.KNIGHT];
+        const side = S.game.pos.side;
+        const list = $('#promoList');
+        list.innerHTML = order.map(t => {
+            const m = candidates.find(x => x.promo === t);
+            return `<button data-promo="${t}"><img src="${imgFor(side * t)}" alt=""></button>`;
+        }).join('');
+        $('#promo').hidden = false;
+    }
+
+    function choosePromotion(type) {
+        const m = (S.promoMoves || []).find(x => x.promo === type);
+        cancelPromotion();
+        if (m) applyMove(m);
+    }
+
+    // --------------------------------------------------------
+    //  Оценки ходов (встроенный движок)
+    // --------------------------------------------------------
+    function computeGrade(before, m, ply) {
+        if (S.gradePending) return;
+        S.gradePending = true;
+        const depth = 2;
+        let res;
+        try {
+            res = E.gradeMove(before, m, depth, ply);
+        } catch (err) {
+            S.gradePending = false;
+            return;
+        }
+        if (S.grades.length > ply) S.grades[ply] = res.grade;
+        S.gradePending = false;
+
+        if (!S.over || S.reviewPly < 0) {
+            S.lastGrade = res.grade;
+            S.gradeSq = m.to;
+        }
+        renderMarks();
+        renderMoves();
+
+        // Легенда комментирует грубый промах человека
+        if (isLegends() && S.legendsGame && before.side === S.humanColor &&
+            res.grade >= E.G_INACCURACY) {
+            legendSay('mistake');
+        }
+    }
+
+    // --------------------------------------------------------
+    //  Легенды
+    // --------------------------------------------------------
+    function legendSay(kind) {
+        if (!isLegends() || !S.legendsGame) return;
+        const L = LEGENDS[S.legend];
+        if (!L) return;
+        const pool = L.quotes[kind] || L.quotes.move || L.quotes.start;
+        if (!pool || !pool.length) return;
+        S.legendSayText = pool[Math.floor(Math.random() * pool.length)];
+        renderLegendSay();
+    }
+
+    function renderLegendSay() {
+        const box = $('#legendSay');
+        if (!box) return;
+        if (!isLegends() || !S.legendsGame) { box.hidden = true; return; }
+        const L = LEGENDS[S.legend];
+        const img = $('#legendSayAvatar');
+        if (img && L) {
+            img.src = legendAvatarSrc(L.id);
+            img.alt = L.name;
+        }
+        const text = S.legendSayText ||
+            (L && L.quotes.start.length ? L.quotes.start[0] : '');
+        $('#legendSayText').textContent = text;
+        box.hidden = false;
+    }
+
+    function buildMiniBoard() {
+        const b = $('#csMini');
+        if (!b || b.dataset.built) return;
+        let html = '';
+        for (let r = 3; r >= 0; --r) {
+            for (let f = 0; f < 4; ++f) {
+                const dark = ((f + r) & 1) === 0;
+                html += `<span class="cs-sq ${dark ? 'd' : 'l'}"></span>`;
+            }
+        }
+        const piece = (c, r, file) =>
+            `<span class="cs-pc" style="left:${c * 25}%;top:${(3 - r) * 25}%;` +
+            `background-image:url('${file}')"></span>`;
+        html += piece(1, 1, 'assets/pieces/wp.png');
+        html += piece(2, 2, 'assets/pieces/bn.png');
+        b.innerHTML = html;
+        b.dataset.built = '1';
+    }
+
+    function typeText(el, text, ms, done) {
+        el.textContent = '';
+        let i = 0;
+        clearInterval(typeText._t);
+        typeText._t = setInterval(() => {
+            el.textContent = text.slice(0, ++i);
+            if (i >= text.length) {
+                clearInterval(typeText._t);
+                if (done) done();
+            }
+        }, ms);
+    }
+
+    // Своя анимированная заставка: прожектор, портрет, имя, цитата,
+    // реплика и фрагмент доски. Без видео — текст всегда чёткий.
+    function playCutscene(legendId, after) {
+        const L = LEGENDS[legendId];
+        if (!L || !L.introQuotes || !L.introQuotes.length) {
+            if (after) after();
+            return;
+        }
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+        const line = pick(L.introQuotes);
+        const say = (L.introSays && L.introSays.length) ? pick(L.introSays) : '';
+        const box = $('#cutscene');
+        const quote = '«' + line.text + '»';
+        S.cutsceneAfter = after || null;
+        S.cutsceneToken = (S.cutsceneToken || 0) + 1;
+        const token = S.cutsceneToken;
+
+        buildMiniBoard();
+        $('#csPortrait').src = legendAvatarSrc(legendId);
+        $('#csPortrait').alt = L.name;
+        $('#csMeta').textContent = L.meta;
+        $('#csName').textContent = L.name;
+        $('#csSource').textContent = line.source ? '— ' + line.source : '';
+        $('#csSaid').textContent = say;
+        $('#csQuoteText').textContent = '';
+
+        box.hidden = false;
+        document.body.classList.add('intro-open');
+        box.classList.remove('play', 'said', 'ending');
+        void box.offsetWidth;
+        box.classList.add('play');
+
+        clearInterval(typeText._t);
+        clearTimeout(playCutscene._t);
+        setTimeout(() => {
+            if (S.cutsceneToken !== token || box.hidden) return;
+            typeText($('#csQuoteText'), quote, 24, () => {
+                if (S.cutsceneToken === token) box.classList.add('said');
+            });
+        }, 1000);
+
+        const total = 1000 + quote.length * 24 + 3800;
+        playCutscene._t = setTimeout(() => {
+            if (S.cutsceneToken === token) closeCutscene();
+        }, Math.max(6500, total));
+    }
+
+    function closeCutscene() {
+        const box = $('#cutscene');
+        if (!box || box.hidden || box.classList.contains('ending')) return;
+        box.classList.add('ending');
+        clearInterval(typeText._t);
+        clearTimeout(playCutscene._t);
+        const token = S.cutsceneToken;
+        setTimeout(() => {
+            if (S.cutsceneToken !== token) return;
+            box.hidden = true;
+            document.body.classList.remove('intro-open');
+            box.classList.remove('play', 'said', 'ending');
+            const cb = S.cutsceneAfter;
+            S.cutsceneAfter = null;
+            if (cb) cb();
+        }, 320);
+    }
+
+    function startLegends(id, withIntro) {
+        const L = LEGENDS[id];
+        if (!L) return;
+        S.legend = id;
+        S.mode = MODE.LEGENDS;
+        const begin = () => {
+            S.legendsGame = true;
+            S.mode = MODE.LEGENDS;
+            newGame();
+            switchPanels();
+            updateSeg();
+            legendSay('start');
+            renderLegendSay();
+        };
+        if (withIntro && L.introQuotes && L.introQuotes.length &&
+            !S.seenIntro[id]) {
+            S.seenIntro[id] = true;
+            playCutscene(id, begin);
+        } else {
+            begin();
+        }
+    }
+
+    // --------------------------------------------------------
+    //  ИИ
+    // --------------------------------------------------------
+    function maybeAI() {
+        if (!vsComputer() || S.over || S.animating) return;
+        if (isLegends() && !S.legendsGame) return;
+        if (S.game.pos.side === S.humanColor) return;
+        if (S.reviewPly >= 0) return;
+
+        S.thinking = true;
+        renderStatus();
+        updateButtons();
+        const expectFen = E.toFEN(S.game.pos);
+        setTimeout(() => {
+            // Позиция могла измениться (новая партия, отмена, сеть)
+            if (S.over || !vsComputer() || E.toFEN(S.game.pos) !== expectFen) {
+                S.thinking = false;
+                renderStatus();
+                return;
+            }
+            let m;
+            if (isLegends()) {
+                const L = LEGENDS[S.legend];
+                m = E.chooseMove(S.game.pos, L.depth, L.spread);
+            } else {
+                const cfg = aiConfig(S.rating);
+                m = cfg.spread > 0
+                    ? E.chooseMove(S.game.pos, cfg.depth, cfg.spread)
+                    : E.findBestMove(S.game.pos, cfg.depth);
+            }
+            S.thinking = false;
+            if (m) applyMove(m);
+            else renderStatus();
+        }, 60);
+    }
+
+    // --------------------------------------------------------
+    //  Просмотр партии
+    // --------------------------------------------------------
+    function setReview(ply) {
+        S.reviewPly = Math.max(0, Math.min(ply, S.game.moves.length));
+        S.selected = -1;
+        viewCache = null;
+        renderPieces();
+        renderMarks();
+        highlightMoves();
+        updateClocks();
+        renderStatus();
+    }
+    function exitReview() {
+        S.reviewPly = -1;
+        viewCache = null;
+        S.lastMove = S.game.moves.length
+            ? { from: S.game.moves[S.game.moves.length - 1].from,
+                to: S.game.moves[S.game.moves.length - 1].to }
+            : null;
+        renderPieces();
+        renderMarks();
+        highlightMoves();
+        updateClocks();
+        renderStatus();
+    }
+
+    // --------------------------------------------------------
+    //  Действия
+    // --------------------------------------------------------
+    function undoMove() {
+        if (S.mode === MODE.NET) {
+            if (S.drawIn) { declineDraw(); return; }
+            return;
+        }
+        if (!S.game.moves.length) return;
+        S.game.undoLast();
+        S.san.pop();
+        S.grades.pop();
+        if (vsComputer() && S.game.moves.length &&
+            S.game.pos.side !== S.humanColor) {
+            S.game.undoLast();
+            S.san.pop();
+            S.grades.pop();
+        }
+        S.over = false;
+        S.result = 0;
+        S.overText = '';
+        S.selected = -1;
+        S.lastGrade = E.G_NONE;
+        S.gradeSq = -1;
+        S.hintFrom = S.hintTo = -1;
+        S.checkSq = E.inCheck(S.game.pos, S.game.pos.side)
+            ? E.findKing(S.game.pos, S.game.pos.side) : -1;
+        S.mateSq = -1;
+        const last = S.game.moves[S.game.moves.length - 1];
+        S.lastMove = last ? { from: last.from, to: last.to } : null;
+        S.reviewPly = -1;
+        viewCache = null;
+        refreshLegal();
+        render();
+    }
+
+    function resign() {
+        if (S.over) return;
+        if (isNetGame()) {
+            netSend('RESIGN');
+            endOnlineGame(-S.onlineColor, 'Вы сдались');
+            return;
+        }
+        const loser = vsComputer() ? S.humanColor : S.game.pos.side;
+        const winner = -loser;
+        endGame(winner, 'Вы сдались');
+    }
+
+    function offerDraw() {
+        if (S.over) return;
+        if (isNetGame()) {
+            if (S.drawIn) { acceptDraw(); return; }
+            if (!S.drawOut) {
+                netSend('DRAW_OFFER');
+                S.drawOut = true;
+                setNotice('Ничья предложена');
+                updateButtons();
+            }
+            return;
+        }
+        // Против компьютера: он соглашается, если позиция равна
+        if (vsComputer()) {
+            const evalCp = E.evalRelative(S.game.pos);
+            if (Math.abs(evalCp) < 60) {
+                endGame(2, 'Ничья по согласию');
+            } else {
+                setNotice('Компьютер отклонил ничью');
+            }
+            return;
+        }
+        if (confirm('Соперник согласен на ничью?')) endGame(2, 'Ничья по согласию');
+    }
+
+    function flipBoard() {
+        S.flip = !S.flip;
+        buildBoard();
+        renderPieces();
+        renderMarks();
+        updateClocks();
+        renderBanner();
+    }
+
+    // --------------------------------------------------------
+    //  PGN и анализ
+    // --------------------------------------------------------
+    function buildPgn() {
+        const d = new Date();
+        const date = d.getFullYear() + '.' +
+            String(d.getMonth() + 1).padStart(2, '0') + '.' +
+            String(d.getDate()).padStart(2, '0');
+        const result = S.result === 1 ? '1-0' : S.result === -1 ? '0-1'
+                     : S.result === 2 ? '1/2-1/2' : '*';
+        let s = '[Event "ChessPro"]\r\n[Site "local"]\r\n' +
+                `[Date "${date}"]\r\n[White "Белые"]\r\n[Black "Чёрные"]\r\n` +
+                `[Result "${result}"]\r\n\r\n`;
+        for (let i = 0; i < S.san.length; ++i) {
+            if (i % 2 === 0) s += (i / 2 + 1) + '. ';
+            s += S.san[i] + ' ';
+        }
+        s += result + '\r\n';
+        return s;
+    }
+
+    function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+                () => setNotice('PGN скопирован'),
+                () => fallbackCopy(text));
+        } else fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); setNotice('PGN скопирован'); }
+        catch (e) { setNotice('Не удалось скопировать'); }
+        ta.remove();
+    }
+
+    function analyze() {
+        const depth = 3;
+        setNotice('Анализ…', 5000);
+        setTimeout(() => {
+            const pos = S.game.pos;
+            const r = E.evalPosition(pos, depth);
+            let text;
+            if (r.score > E.MATE - 1000) {
+                const n = Math.ceil((E.MATE - r.score) / 100);
+                text = 'Мат в ' + n;
+            } else if (r.score < -E.MATE + 1000) {
+                const n = Math.ceil((E.MATE + r.score) / 100);
+                text = 'Мат в ' + n;
+            } else {
+                const cp = r.score * (pos.side === E.WHITE ? 1 : -1);
+                const pawns = (cp / 100).toFixed(2);
+                text = 'Оценка: ' + (cp >= 0 ? '+' : '') + pawns;
+            }
+            setNotice(text, 5000);
+        }, 20);
+    }
+
+    // --------------------------------------------------------
+    //  Сеть
+    // --------------------------------------------------------
+    function netSend(type, payload) {
+        if (!S.mqtt || !S.mqtt.connected || !S.topic) return;
+        S.mqtt.publish(S.topic, RZNET.proto.encode(S.session, type, S.netId, payload || ''));
+    }
+
+    function setNetStatus(text, error) {
+        S.netStatus = text;
+        const el = $('#lobbyStatus');
+        el.textContent = text;
+        el.classList.toggle('error', !!error);
+        renderStatus();
+    }
+
+    function showLobbyRoom() {
+        const box = $('#roomBox');
+        const pretty = S.room.slice(0, 4) + '-' + S.room.slice(4);
+        $('#roomCode').textContent = pretty;
+        $('#roomHint').textContent = S.host
+            ? 'Передайте код другу или ссылку'
+            : 'Ждём подтверждения хоста…';
+        box.hidden = !S.room;
+        $('#btnCancel').hidden = S.netState === NET.LOBBY;
+        $('#btnCreate').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
+        $('#btnJoin').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
+        $('#roomInput').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
+        $('#lobbyHelp').hidden = S.netState === NET.WAITING;
+    }
+
+    function netConnect() {
+        return new Promise((resolve, reject) => {
+            if (S.mqtt && S.mqtt.connected) { resolve(); return; }
+            const mqtt = new RZNET.MqttWS(CFG.brokerUrl);
+            S.mqtt = mqtt;
+            mqtt.onMessage = (topic, text) => {
+                const msg = RZNET.proto.decode(text);
+                if (!msg) return;
+                handleNetMessage(msg);
+            };
+            mqtt.onClose = () => {
+                if (S.online && S.netState >= NET.CONNECTING) {
+                    if (S.onlineGame && !S.over)
+                        endOnlineGame(0, 'Соединение потеряно');
+                    S.netState = NET.ERROR;
+                    setNetStatus('Соединение с брокером потеряно', true);
+                    showLobbyRoom();
+                }
+            };
+            mqtt.connect(S.netId).then(resolve, reject);
+        });
+    }
+
+    function createGame() {
+        S.online = true;
+        S.room = RZNET.randomId(8);
+        S.session = RZNET.randomId(8, '0123456789abcdef');
+        S.topic = CFG.topicPrefix + S.room;
+        S.host = true;
+        S.onlineColor = E.WHITE;
+        S.netState = NET.CONNECTING;
+        setNetStatus('Подключение к брокеру…');
+        showLobbyRoom();
+
+        netConnect().then(() => {
+            S.netState = NET.WAITING;
+            setNetStatus('Ожидание соперника…');
+            S.mqtt.subscribe(S.topic);
+            netSend('CREATE', String(S.timeMinutes));
+            S.netLastCreate = performance.now();
+            S.netLastRecv = performance.now();
+            showLobbyRoom();
+            startNetTimer();
+        }, (err) => {
+            S.netState = NET.ERROR;
+            setNetStatus('Не удалось подключиться: ' + err.message, true);
+            showLobbyRoom();
+        });
+    }
+
+    function joinGame() {
+        S.online = true;
+        const code = ($('#roomInput').value || '').trim().toLowerCase()
+            .replace(/[^a-z0-9]/g, '');
+        if (code.length !== 8) {
+            setNetStatus('Введите 8-символьный код комнаты', true);
+            return;
+        }
+        S.room = code;
+        S.session = '';
+        S.topic = CFG.topicPrefix + code;
+        S.host = false;
+        S.netState = NET.CONNECTING;
+        setNetStatus('Подключение к комнате…');
+        showLobbyRoom();
+
+        netConnect().then(() => {
+            S.netState = NET.WAITING;
+            setNetStatus('Подключение к комнате…');
+            S.mqtt.subscribe(S.topic);
+            netSend('JOIN');
+            S.netLastJoin = performance.now();
+            S.netLastRecv = performance.now();
+            S.netWaitStart = performance.now();
+            showLobbyRoom();
+            startNetTimer();
+        }, (err) => {
+            S.netState = NET.ERROR;
+            setNetStatus('Не удалось подключиться: ' + err.message, true);
+            showLobbyRoom();
+        });
+    }
+
+    function startNetTimer() {
+        if (S.netTimer) clearInterval(S.netTimer);
+        S.netTimer = setInterval(netTick, 1000);
+    }
+
+    function netTick() {
+        if (!S.online && !S.mqtt) return;
+        const now = performance.now();
+        if (S.netState === NET.WAITING) {
+            if (S.host) {
+                if (now - S.netLastCreate > 2000) {
+                    netSend('CREATE', String(S.timeMinutes));
+                    S.netLastCreate = now;
+                }
+            } else {
+                if (now - S.netLastJoin > 1500) {
+                    netSend('JOIN');
+                    S.netLastJoin = now;
+                }
+                if (now - S.netWaitStart > 25000) {
+                    S.netState = NET.ERROR;
+                    setNetStatus('Хост не найден. Проверьте код комнаты.', true);
+                    if (S.mqtt) S.mqtt.close();
+                    showLobbyRoom();
+                }
+            }
+        }
+        if (S.onlineGame && S.netState === NET.PLAYING) {
+            if (now - S.netLastPing > 3000) {
+                netSend('PING');
+                S.netLastPing = now;
+            }
+            if (!S.over && S.netLastRecv && now - S.netLastRecv > 15000) {
+                endOnlineGame(0, 'Соперник отключился');
+            }
+        }
+    }
+
+    function startOnlineGame(color, minutes) {
+        S.mode = MODE.NET;
+        S.legendsGame = false;
+        S.online = true;
+        S.onlineGame = true;
+        S.onlineColor = color;
+        S.timeMinutes = minutes;
+        S.netState = NET.PLAYING;
+        S.netLastRecv = performance.now();
+        S.netLastPing = performance.now();
+        S.drawOut = S.drawIn = false;
+        S.rematchOut = S.rematchIn = false;
+        S.chatLog = [];
+        S.chatTab = false;
+        S.chatUnread = false;
+        S.flip = color === E.BLACK;
+        S.netStatus = 'Игра по сети';
+        newGame();
+        // В сетевой партии оценки не считаем
+        S.clockRun = true;
+        S.clockStamp = performance.now();
+        updateSeg();
+        switchPanels();
+        render();
+        showLobbyRoom();
+        setNotice('Партия началась', 2500);
+        if (S.onlineColor === E.BLACK) SND.play('end');
+    }
+
+    function endOnlineGame(result, text) {
+        if (S.over) return;
+        S.over = true;
+        S.result = result;
+        S.overText = text;
+        S.clockRun = false;
+        S.thinking = false;
+        S.selected = -1;
+        if (result === 0) { /* соединение */ }
+        else if (result === S.onlineColor) SND.play('win');
+        else if (result === -S.onlineColor) SND.play('lose');
+        else SND.play('draw');
+        updateButtons();
+        render();
+    }
+
+    function leaveNet(notify) {
+        if (S.mqtt) {
+            if (notify && S.mqtt.connected && S.topic) netSend('BYE');
+            S.mqtt.close();
+            S.mqtt = null;
+        }
+        if (S.netTimer) { clearInterval(S.netTimer); S.netTimer = null; }
+        S.online = false;
+        S.onlineGame = false;
+        S.netState = NET.LOBBY;
+        S.session = '';
+        S.topic = '';
+        S.room = '';
+        S.chatLog = [];
+        S.chatTab = false;
+        S.chatUnread = false;
+        S.drawOut = S.drawIn = false;
+        S.rematchOut = S.rematchIn = false;
+        S.netStatus = '';
+        $('#roomInput').value = '';
+        $('#roomBox').hidden = true;
+        $('#btnCancel').hidden = true;
+        $('#btnCreate').disabled = false;
+        $('#btnJoin').disabled = false;
+        $('#roomInput').disabled = false;
+        $('#lobbyHelp').hidden = false;
+        setNetStatus('Создайте игру или введите код друга');
+    }
+
+    function netCancel() {
+        leaveNet(true);
+        switchPanels();
+        render();
+    }
+
+    function handleNetMessage(msg) {
+        if (msg.sender === S.netId) return;
+        if (!S.online) return;
+
+        const type = msg.type;
+        if (type === 'CREATE') return;
+
+        if (type === 'JOIN') {
+            if (S.host) {
+                if (S.netState === NET.WAITING && !S.onlineGame) {
+                    netSend('START', String(S.timeMinutes));
+                    startOnlineGame(E.WHITE, S.timeMinutes);
+                } else {
+                    netSend('BYE');
+                }
+            }
+            return;
+        }
+
+        if (type === 'START') {
+            if (!S.host && S.netState === NET.WAITING && !S.onlineGame) {
+                if (msg.session) S.session = msg.session;
+                let minutes = parseInt(msg.payload, 10);
+                if (!(minutes > 0 && minutes <= 180)) minutes = S.timeMinutes;
+                startOnlineGame(E.BLACK, minutes);
+            }
+            return;
+        }
+
+        if (!S.session || msg.session !== S.session) return;
+        S.netLastRecv = performance.now();
+
+        if (type === 'MOVE' && S.onlineGame && !S.over) {
+            if (S.game.pos.side === S.onlineColor) return;
+            const parts = msg.payload.split('|');
+            const uci = parts[0] || '';
+            const clk = parseInt(parts[1], 10) || 0;
+            const grade = parseInt(parts[2], 10);
+            const m = E.uciToMove(S.game.pos, uci);
+            if (!m) return;
+            if (clk > 0) {
+                if (S.game.pos.side === E.WHITE) S.clockMsW = clk;
+                else S.clockMsB = clk;
+            }
+            const opts = { remote: true };
+            if (Number.isFinite(grade) && grade >= 0) opts.grade = grade;
+            if (S.animating) {
+                S.netMovePending = { move: m, grade: opts.grade };
+                return;
+            }
+            S.applyingRemote = true;
+            applyMove(m, opts);
+            S.applyingRemote = false;
+            return;
+        }
+
+        if (type === 'CHAT') {
+            addChat(false, msg.payload);
+            if (!S.chatTab) setNotice('Новое сообщение в чате');
+            return;
+        }
+
+        if (type === 'PING') return;
+
+        if (type === 'RESIGN' && S.onlineGame && !S.over) {
+            endOnlineGame(S.onlineColor, 'Соперник сдался');
+            return;
+        }
+
+        if (type === 'DRAW_OFFER' && S.onlineGame && !S.over) {
+            S.drawIn = true;
+            addChat(false, 'Соперник предлагает ничью');
+            setNotice('Соперник предлагает ничью');
+            if (S.drawOut) { netSend('DRAW_OK'); endOnlineGame(2, 'Ничья по согласию'); }
+            updateButtons();
+            return;
+        }
+
+        if (type === 'DRAW_OK' && S.onlineGame && !S.over) {
+            S.drawOut = false;
+            endOnlineGame(2, 'Ничья по согласию');
+            return;
+        }
+
+        if (type === 'DRAW_NO' && S.onlineGame) {
+            S.drawOut = false;
+            addChat(false, 'Соперник отклонил ничью');
+            updateButtons();
+            return;
+        }
+
+        if (type === 'TIMEOUT' && S.onlineGame && !S.over) {
+            const mover = S.game.pos.side;
+            const winner = mover === E.WHITE ? E.BLACK : E.WHITE;
+            endOnlineGame(winner, winner === E.WHITE
+                ? 'Время вышло — победили белые'
+                : 'Время вышло — победили чёрные');
+            return;
+        }
+
+        if (type === 'REMATCH' && S.onlineGame) {
+            S.rematchIn = true;
+            addChat(false, 'Соперник предлагает реванш');
+            setNotice('Соперник предлагает реванш');
+            if (S.rematchOut) {
+                netSend('REMATCH_OK');
+                startOnlineGame(-S.onlineColor, S.timeMinutes);
+            } else {
+                updateButtons();
+                renderBanner();
+            }
+            return;
+        }
+
+        if (type === 'REMATCH_OK' && S.onlineGame) {
+            startOnlineGame(-S.onlineColor, S.timeMinutes);
+            return;
+        }
+
+        if (type === 'BYE') {
+            if (S.onlineGame && !S.over) endOnlineGame(0, 'Соперник вышел');
+            if (S.mqtt) S.mqtt.close();
+            S.netState = NET.ERROR;
+            setNetStatus('Соперник вышел', true);
+            return;
+        }
+    }
+
+    function acceptDraw() {
+        netSend('DRAW_OK');
+        endOnlineGame(2, 'Ничья по согласию');
+    }
+    function declineDraw() {
+        if (!S.drawIn) return;
+        S.drawIn = false;
+        netSend('DRAW_NO');
+        addChat(false, 'Вы отклонили ничью');
+        updateButtons();
+    }
+
+    function rematch() {
+        if (!S.onlineGame || !S.over) return;
+        if (!S.mqtt || !S.mqtt.connected) { leaveNet(false); switchPanels(); render(); return; }
+        if (S.rematchIn) {
+            netSend('REMATCH_OK');
+            startOnlineGame(-S.onlineColor, S.timeMinutes);
+            return;
+        }
+        if (!S.rematchOut) {
+            netSend('REMATCH');
+            S.rematchOut = true;
+            setNotice('Реванш предложен');
+            updateButtons();
+            renderBanner();
+        }
+    }
+
+    // --------------------------------------------------------
+    //  Чат
+    // --------------------------------------------------------
+    function addChat(me, text) {
+        S.chatLog.push({ me, text });
+        if (S.chatLog.length > 40) S.chatLog.shift();
+        if (!me && !S.chatTab) S.chatUnread = true;
+        renderChat();
+    }
+
+    function renderChat() {
+        const log = $('#chatLog');
+        if (!log) return;
+        log.innerHTML = S.chatLog.map(m =>
+            `<div class="chat-msg${m.me ? ' mine' : ''}">` +
+            `<span class="who">${m.me ? 'Вы' : 'Соперник'}:</span> ` +
+            escapeHtml(m.text) + '</div>').join('');
+        log.scrollTop = log.scrollHeight;
+        $('#unread').hidden = !S.chatUnread;
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;',
+            '"': '&quot;', "'": '&#39;'
+        })[c]);
+    }
+
+    function sendChat() {
+        const input = $('#chatInput');
+        const text = input.value.trim();
+        if (!text || !S.onlineGame) return;
+        netSend('CHAT', text);
+        addChat(true, text);
+        input.value = '';
+        S.chatTab = true;
+        S.chatUnread = false;
+        switchPanels();
+        renderChat();
+    }
+
+    function setTab(chat) {
+        S.chatTab = chat;
+        if (chat) S.chatUnread = false;
+        switchPanels();
+        renderChat();
+        $('#unread').hidden = !S.chatUnread;
+    }
+
+    // --------------------------------------------------------
+    //  События
+    // --------------------------------------------------------
+    function bind() {
+        $('#btnHome').addEventListener('click', showHome);
+        $('#home').addEventListener('click', ev => {
+            if (ev.target.closest('#homeIntro')) {
+                playCutscene('fischer', null);
+                return;
+            }
+            if (ev.target.closest('#homeLegends')) {
+                openMode('legends');
+                return;
+            }
+            const card = ev.target.closest('[data-home]');
+            if (card) openMode(card.dataset.home);
+        });
+        $('#homeLegends').addEventListener('keydown', ev => {
+            if (ev.target !== ev.currentTarget) return;
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                openMode('legends');
+            }
+        });
+
+        $('#seg').addEventListener('click', ev => {
+            const btn = ev.target.closest('button[data-mode]');
+            if (!btn) return;
+            const mode = btn.dataset.mode;
+            if (mode === S.mode && mode === MODE.NET) {
+                // Повторный клик по «Сеть» — вернуться в лобби
+                if (S.onlineGame) { leaveNet(true); S.onlineGame = false; }
+                switchPanels();
+                updateSeg();
+                render();
+                return;
+            }
+            if (mode === S.mode && mode === MODE.LEGENDS) {
+                if (S.legendsGame) {
+                    S.legendsGame = false;
+                    switchPanels();
+                    updateSeg();
+                    render();
+                }
+                return;
+            }
+            if (mode === S.mode) return;
+            setMode(mode);
+        });
+
+        $('#btnNew').addEventListener('click', () => {
+            if (S.mode === MODE.NET) {
+                if (!S.onlineGame) { netCancel(); return; }
+                if (!S.over) { setNotice('Сначала завершите партию'); return; }
+                rematch();
+                return;
+            }
+            if (isLegends() && !S.legendsGame) {
+                // В лобби кнопка не нужна
+                return;
+            }
+            newGame();
+            if (isLegends()) legendSay('start');
+        });
+
+        $('#btnSettings').addEventListener('click', openSettings);
+        $('#btnSettingsClose').addEventListener('click', closeSettings);
+        $('#diffRange').addEventListener('input', ev => {
+            S.rating = Math.max(100, Math.min(3000,
+                parseInt(ev.target.value, 10) || 1200));
+            CFG.settings.aiRating = S.rating;
+            CFG.save();
+            renderDifficulty();
+            renderCards();
+        });
+        $('#settingsModal').addEventListener('click', ev => {
+            if (ev.target === $('#settingsModal')) closeSettings();
+        });
+        $$('.tgl[data-toggle], .modal .setting-row .tgl').forEach(t => {
+            t.addEventListener('click', ev => {
+                ev.stopPropagation();
+                toggleSetting(t.dataset.toggle);
+            });
+        });
+
+        $('#board').addEventListener('click', onBoardClick);
+        $('#promoList').addEventListener('click', ev => {
+            const btn = ev.target.closest('button[data-promo]');
+            if (btn) choosePromotion(parseInt(btn.dataset.promo, 10));
+        });
+
+        $('#actions').addEventListener('click', ev => {
+            const btn = ev.target.closest('button[data-act]');
+            if (!btn || btn.disabled) return;
+            const act = btn.dataset.act;
+            if (act === 'resign') resign();
+            else if (act === 'draw') offerDraw();
+            else if (act === 'undo') undoMove();
+            else if (act === 'flip') flipBoard();
+        });
+        // LEGENDS: выбор соперника и вступление
+        $('#legendsPanel').addEventListener('click', ev => {
+            const play = ev.target.closest('[data-play]');
+            if (play) {
+                startLegends(play.dataset.play, true);
+                return;
+            }
+            const intro = ev.target.closest('[data-intro]');
+            if (intro) playCutscene(intro.dataset.intro, null);
+        });
+        $('#cutscene').addEventListener('click', ev => {
+            if (ev.target.closest('#cutsceneSkip')) return;
+            closeCutscene();
+        });
+        $('#cutsceneSkip').addEventListener('click', ev => {
+            ev.stopPropagation();
+            closeCutscene();
+        });
+
+        $('#btnPgn').addEventListener('click', () => copyText(buildPgn()));
+        $('#btnAnalyze').addEventListener('click', analyze);
+
+        $('#movesPanel').addEventListener('click', ev => {
+            const tab = ev.target.closest('.tab');
+            if (tab) { setTab(tab.dataset.tab === 'chat'); return; }
+            const cell = ev.target.closest('.mcell[data-ply]');
+            if (cell && !cell.classList.contains('empty')) {
+                setReview(parseInt(cell.dataset.ply, 10));
+            }
+        });
+        // Чипы живут в карточке компьютера/человека — слушаем весь блок
+        $('#cards').addEventListener('click', ev => {
+            if (ev.target.closest('#eloChip')) {
+                const range = $('#diffRange');
+                if (range) range.focus();
+                return;
+            }
+            if (ev.target.closest('#sideChip')) {
+                S.humanColor = -S.humanColor;
+                newGame();
+            }
+        });
+
+        $('#chatInput').addEventListener('keydown', ev => {
+            if (ev.key === 'Enter') { ev.preventDefault(); sendChat(); }
+            ev.stopPropagation();
+        });
+
+        // Лобби
+        $('#btnCreate').addEventListener('click', createGame);
+        $('#btnJoin').addEventListener('click', joinGame);
+        $('#btnCancel').addEventListener('click', netCancel);
+        $('#btnCopyLink').addEventListener('click', copyRoomLink);
+        $('#roomInput').addEventListener('keydown', ev => {
+            if (ev.key === 'Enter') joinGame();
+        });
+        $('#roomInput').addEventListener('input', ev => {
+            ev.target.value = ev.target.value.toLowerCase().replace(/[^a-z0-9]/g, '');
+        });
+        $('#timePills').addEventListener('click', ev => {
+            const btn = ev.target.closest('button[data-min]');
+            if (!btn) return;
+            S.timeMinutes = parseInt(btn.dataset.min, 10);
+            $$('#timePills button').forEach(b => b.classList.toggle('active', b === btn));
+        });
+
+        // Клавиатура
+        document.addEventListener('keydown', ev => {
+            if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA') return;
+            if (ev.key === 'Escape' && !$('#cutscene').hidden) {
+                ev.preventDefault();
+                closeCutscene();
+                return;
+            }
+            if (ev.ctrlKey || ev.metaKey) {
+                if (ev.key === 'z' || ev.key === 'Z') { ev.preventDefault(); undoMove(); }
+                if (ev.key === 'n' || ev.key === 'N') {
+                    ev.preventDefault();
+                    if (isLegends() && !S.legendsGame) return;
+                    newGame();
+                    if (isLegends()) legendSay('start');
+                }
+                return;
+            }
+            if (ev.key === 'ArrowLeft') { ev.preventDefault(); stepReview(-1); }
+            else if (ev.key === 'ArrowRight') { ev.preventDefault(); stepReview(1); }
+            else if (ev.key === 'Home') { ev.preventDefault(); setReview(0); }
+            else if (ev.key === 'End') { ev.preventDefault(); exitReview(); }
+            else if (ev.key === 'Escape') {
+                S.selected = -1; cancelPromotion(); closeSettings();
+                renderMarks();
+            } else if (ev.key === 'f' || ev.key === 'F' || ev.key === 'а' || ev.key === 'А') {
+                flipBoard();
+            } else if (ev.key === 'h' || ev.key === 'H' || ev.key === 'р' || ev.key === 'Р') {
+                showHint();
+            }
+        });
+
+        // Первое действие — разблокировать звук
+        const unlock = () => { SND.unlock(); document.removeEventListener('pointerdown', unlock); };
+        document.addEventListener('pointerdown', unlock);
+
+        window.addEventListener('resize', () => {
+            updateSeg();
+            renderPieces();
+            renderMarks();
+        });
+    }
+
+    function stepReview(dir) {
+        if (S.reviewPly < 0) {
+            if (dir < 0) setReview(S.game.moves.length - 1);
+            return;
+        }
+        const next = S.reviewPly + dir;
+        if (next >= S.game.moves.length) exitReview();
+        else setReview(next);
+    }
+
+    function showHint() {
+        if (S.mode === MODE.NET) { setNotice('В сетевой партии подсказки недоступны'); return; }
+        if (S.over || S.thinking || S.animating) return;
+        if (vsComputer() && S.game.pos.side !== S.humanColor) return;
+        const m = E.findBestMove(S.game.pos, 3);
+        if (!m) return;
+        S.hintFrom = m.from;
+        S.hintTo = m.to;
+        if (isLegends()) setNotice('Подсказка: ' + E.sanOf(S.game.pos, m));
+        renderMarks();
+        setTimeout(() => {
+            if (S.hintFrom >= 0) { S.hintFrom = S.hintTo = -1; renderMarks(); }
+        }, 2500);
+    }
+
+    function openSettings() {
+        const m = $('#settingsModal');
+        m.hidden = false;
+        requestAnimationFrame(() => m.classList.add('open'));
+    }
+    function closeSettings() {
+        const m = $('#settingsModal');
+        m.classList.remove('open');
+        setTimeout(() => { m.hidden = true; }, 180);
+    }
+
+    function copyRoomLink() {
+        if (!S.room) return;
+        let link;
+        if (location.protocol === 'file:') {
+            setNotice('Код: ' + S.room + '. Ссылка появится после публикации на хостинге');
+            return;
+        }
+        link = location.origin + location.pathname + '?room=' + S.room;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(
+                () => setNotice('Ссылка скопирована'),
+                () => fallbackCopy(link));
+        } else fallbackCopy(link);
+    }
+
+    // --------------------------------------------------------
+    //  Запуск
+    // --------------------------------------------------------
+    function init() {
+        CFG.load();
+        S.rating = Math.max(100, Math.min(3000, CFG.settings.aiRating || 1200));
+        S.netId = 'rzw' + RZNET.randomId(8, '0123456789abcdef');
+        SND.init(CFG.settings.sound);
+
+        // Ссылка вида ?room=abcdefgh
+        const params = new URLSearchParams(location.search);
+        const room = (params.get('room') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (room.length === 8) {
+            S.mode = MODE.NET;
+            $('#roomInput').value = room;
+        }
+        // ?fen=... — стартовая позиция (удобно для тестов и разбора)
+        const fen = params.get('fen');
+        if (fen) S.startFen = fen;
+
+        switchPanels();
+        updateSeg();
+        bind();
+        applySettings();
+        renderChat();
+        initHomePhoto();
+        newGame();
+        setInterval(tickClock, 200);
+        setInterval(renderNotice, 500);
+        setInterval(() => {
+            if (S.home) $('#homeGreeting').textContent = greetingText();
+        }, 60000);
+
+        if (room.length === 8 || fen) {
+            enterGameArea();
+            switchPanels();
+            updateSeg();
+        } else {
+            showHome();
+        }
+
+        if (S.mode === MODE.NET) {
+            if (room.length === 8) {
+                setNetStatus('Подключаемся к комнате ' + room + '…');
+                // Ссылка ?room=... должна сразу вводить в игру
+                setTimeout(() => {
+                    if (S.mode === MODE.NET && !S.online)
+                        joinGame();
+                }, 350);
+            } else {
+                setNetStatus('Создайте игру или введите код друга');
+            }
+        }
+
+        // Пересчитать «пилюлю» режима после загрузки шрифтов
+        setTimeout(updateSeg, 60);
+        setTimeout(updateSeg, 400);
+    }
+
+    // Небольшой публичный API для отладки и встраивания
+    window.RZApp = {
+        setFen(fen) {
+            S.startFen = fen || '';
+            newGame();
+        },
+        fen() { return E.toFEN(S.game.pos); },
+        state() {
+            return {
+                mode: S.mode, home: S.home, flip: S.flip, selected: S.selected,
+                review: S.reviewPly, over: S.over, turn: S.game.pos.side,
+                online: S.online, onlineGame: S.onlineGame, room: S.room,
+                netState: S.netState, legal: S.legal.length,
+                netClose: S.mqtt ? S.mqtt.lastClose || null : null,
+                fen: E.toFEN(S.game.pos)
+            };
+        },
+        newGame
+    };
+
+    document.addEventListener('DOMContentLoaded', init);
+})();
+    

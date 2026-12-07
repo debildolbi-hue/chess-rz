@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Магнус Карлсен">
+  <defs>
+    <radialGradient id="cbg" cx="50%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#34404a"/>
+      <stop offset="1" stop-color="#12171c"/>
+    </radialGradient>
+    <linearGradient id="csuit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4452"/>
+      <stop offset="1" stop-color="#232a34"/>
+    </linearGradient>
+    <linearGradient id="cskin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0c9a2"/>
+      <stop offset="1" stop-color="#dfae82"/>
+    </linearGradient>
+    <linearGradient id="chair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9a978"/>
+      <stop offset="1" stop-color="#a8865a"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="100" cy="100" r="100" fill="url(#cbg)"/>
+
+  <!-- плечи и пиджак -->
+  <path d="M14 202 C19 156 50 136 100 132 C150 136 181 156 186 202 Z" fill="url(#csuit)"/>
+  <!-- лацканы -->
+  <path d="M84 136 L100 172 L74 202 L58 202 C60 170 68 148 84 136 Z" fill="#2c3540"/>
+  <path d="M116 136 L100 172 L126 202 L142 202 C140 170 132 148 116 136 Z" fill="#2c3540"/>
+
+  <!-- рубашка без галстука -->
+  <path d="M85 136 L100 164 L115 136 C109 132 91 132 85 136 Z" fill="#eae7df"/>
+  <path d="M96 138 L104 138 L106 172 L100 180 L94 172 Z" fill="#f5f2ec"/>
+
+  <!-- шея -->
+  <path d="M86 116 h28 v24 c0 9 -28 9 -28 0 z" fill="#dfae82"/>
+
+  <!-- голова -->
+  <ellipse cx="100" cy="92" rx="35" ry="41" fill="url(#cskin)"/>
+  <ellipse cx="64" cy="96" rx="5" ry="8" fill="#dfae82"/>
+  <ellipse cx="136" cy="96" rx="5" ry="8" fill="#dfae82"/>
+
+  <!-- светлые волосы с пробором -->
+  <path d="M63 86 C58 53 76 35 100 35 C124 35 142 53 137 86
+           C133 68 128 58 118 52 C110 47 103 46 97 47
+           C85 49 70 62 63 86 Z" fill="url(#chair)"/>
+  <path d="M63 86 C65 71 72 60 84 54 C76 65 71 76 70 90 Z" fill="#a8865a" opacity=".6"/>
+  <path d="M100 40 C110 42 120 48 126 58 C118 52 110 50 101 50 Z" fill="#dcc094" opacity=".8"/>
+
+  <!-- брови -->
+  <path d="M77 79 q8 -4 17 0" stroke="#8a6b48" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M106 79 q9 -4 17 0" stroke="#8a6b48" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+  <!-- глаза -->
+  <circle cx="87" cy="88" r="2.5" fill="#2a4a63"/>
+  <circle cx="113" cy="88" r="2.5" fill="#2a4a63"/>
+  <circle cx="88" cy="87" r=".9" fill="#fff" opacity=".85"/>
+  <circle cx="114" cy="87" r=".9" fill="#fff" opacity=".85"/>
+
+  <!-- нос и лёгкая улыбка -->
+  <path d="M100 91 v10 l-4 3" stroke="#c48f64" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M91 111 q9 4 18 -1" stroke="#8b5738" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="100" cy="110" rx="13" ry="5" fill="#cf9a6e" opacity=".28"/>
+
+  <!-- лёгкая щетина -->
+  <path d="M79 116 C87 125 113 125 121 116 C119 129 108 135 100 135 C92 135 81 129 79 116 Z"
+        fill="#8a6b48" opacity=".2"/>
+
+  <!-- платок в кармане -->
+  <path d="M146 176 l10 -4 l4 9 l-10 4 z" fill="#e8e4da" opacity=".85"/>
+</svg>
