@@ -95,19 +95,31 @@
 
 ## Публикация (хостинг)
 
-Это статические файлы, подойдёт любой хостинг с HTTPS. Сайт уже опубликован:
+Это статические файлы, подойдёт любой хостинг с HTTPS. Сайт уже опубликован
+на GitHub Pages:
 
 ```
-https://chess-romzzzeus.netlify.app/
+https://debildolbi-hue.github.io/chess-rz/
 ```
 
-Для обновления перетащите новый `ChessRZ-web.zip` в **Deploys** проекта на
-Netlify (не в `/drop` — тот создаёт новый сайт). Не используйте Cloudflare
-Quick Tunnel (`trycloudflare.com`): он временный и часто блокируется.
-Подробная инструкция — в [DEPLOY.md](DEPLOY.md):
+Репозиторий: `https://github.com/debildolbi-hue/chess-rz` (ветка `main`,
+публикуется из корня). Обновление — обычный `git push`:
 
-- **Netlify** — текущий адрес, обновление через **Deploys**;
-- **GitHub Pages** — бесплатная альтернатива, без карты;
+```bat
+cd web
+git add -A
+git commit -m "описание изменений"
+git push
+```
+
+GitHub пересоберёт сайт за 1–2 минуты. Резервная копия — на Netlify
+(`https://chess-romzzzeus.netlify.app/`), туда архив `ChessRZ-web.zip`
+загружается вручную через **Deploys**. Не используйте Cloudflare Quick Tunnel
+(`trycloudflare.com`): он временный и часто блокируется. Подробная
+инструкция — в [DEPLOY.md](DEPLOY.md):
+
+- **GitHub Pages** — основной адрес, автообновление через `git push`;
+- **Netlify** — резервная копия, обновление через **Deploys**;
 - **российский хостинг** (Timeweb, Beget, reg.ru) — гарантированно без VPN.
 
 После публикации кнопка «Скопировать ссылку» в лобби выдаёт готовую ссылку

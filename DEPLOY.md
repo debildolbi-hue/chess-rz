@@ -2,24 +2,45 @@
 
 ## Текущая ссылка
 
-Сайт уже опубликован на **Netlify** и открывается без VPN и пароля:
+Сайт опубликован на **GitHub Pages** и открывается без VPN и пароля:
 
 ```
-https://chess-romzzzeus.netlify.app/
+https://debildolbi-hue.github.io/chess-rz/
 ```
 
-Проект закреплён за аккаунтом Netlify (вход — в Firefox). Ссылка постоянная,
-пока сайт не удалён из дашборда.
+Репозиторий: [github.com/debildolbi-hue/chess-rz](https://github.com/debildolbi-hue/chess-rz)
+(публичный, ветка `main`, папка `/`).
+
+Резервная копия на Netlify: `https://chess-romzzzeus.netlify.app/`.
 
 ## Как обновить сайт после изменений
+
+### GitHub Pages (основной адрес)
+
+1. Измените файлы в папке `web`.
+2. В папке `web` выполните:
+
+   ```bat
+   git add -A
+   git commit -m "описание изменений"
+   git push
+   ```
+
+3. GitHub Pages пересоберёт сайт за 1–2 минуты. Прогресс — во вкладке
+   **Actions** репозитория, либо:
+
+   ```bat
+   gh api repos/debildolbi-hue/chess-rz/pages --jq ".status"
+   ```
+
+### Netlify (резервная копия)
 
 1. Соберите новый `ChessRZ-web.zip` (или возьмите готовый в корне проекта).
 2. В Firefox откройте [app.netlify.com](https://app.netlify.com) и войдите.
 3. Выберите сайт **chess-romzzzeus** → вкладка **Deploys**.
 4. Перетащите `ChessRZ-web.zip` в зону **«Drag and drop your site output folder
-   here»** (или нажмите и выберите файл).
-5. Дождитесь статуса **Published** — через несколько секунд изменения уже
-   на том же адресе.
+   here»**.
+5. Дождитесь статуса **Published**.
 
 Не используйте `app.netlify.com/drop` для обновления: этот экран создаёт
 **новый** сайт с новым адресом. Он подходит только для первой публикации.
@@ -34,25 +55,16 @@ https://chess-romzzzeus.netlify.app/
 поэтому для постоянной ссылки достаточно любого статического хостинга.
 Сервер и база данных не нужны.
 
-## Вариант 1. GitHub Pages (бесплатно, без карты)
+## GitHub Pages: как это настроено
 
-1. Зарегистрируйтесь на [github.com](https://github.com), если аккаунта нет.
-2. **New repository** → имя, например `chess` → **Public** → **Create**.
-3. **Add file → Upload files** → перетащите **содержимое** папки `web`
-   (`index.html`, `css`, `js`, `assets`, `README.md`, ...), но не саму папку
-   `web` → **Commit changes**.
-4. **Settings → Pages → Build and deployment → Source: Deploy from a branch**
-   → **Branch: main**, папка **/ (root)** → **Save**.
-5. Через 1–2 минуты сайт будет доступен:
+- Репозиторий публичный, сайт раздаётся из корня ветки `main`.
+- В **Settings → Pages → Build and deployment** выбрано
+  **Deploy from a branch → main → / (root)**.
+- Файл `.nojekyll` отключает обработку Jekyll и не мешает отдавать ресурсы
+  как есть.
+- `git push` в `main` автоматически запускает новую сборку.
 
-   ```
-   https://ВАШ-ЛОГИН.github.io/chess/
-   ```
-
-Файл `.nojekyll` уже лежит в папке — он отключает обработку Jekyll и не мешает
-отдавать ресурсы как есть.
-
-## Вариант 2. Netlify Drop
+## Резервная копия на Netlify
 
 1. Откройте [app.netlify.com/drop](https://app.netlify.com/drop).
 2. Перетащите папку `web` (или `ChessRZ-web.zip`).
