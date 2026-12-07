@@ -376,7 +376,7 @@
         <h2>Игра по сети</h2>
         <div class="lobby-sub">Брокер: broker.hivemq.com</div>
         <label class="field-label" for="roomInput">Код комнаты</label>
-        <input class="field" id="roomInput" placeholder="например, k7m2p9qx" maxlength="8"
+        <input class="field" id="roomInput" placeholder="например, k7m2-p9qx" maxlength="12"
                autocomplete="off" spellcheck="false">
         <div class="field-label">Время партии</div>
         <div class="time-pills" id="timePills">
@@ -392,13 +392,16 @@
         <div class="room-box" id="roomBox" hidden>
           <div class="room-code" id="roomCode">код</div>
           <div class="room-hint" id="roomHint">Передайте код другу</div>
-          <button class="ghost-btn small" id="btnCopyLink">Скопировать ссылку</button>
+          <div class="room-actions">
+            <button class="ghost-btn small" id="btnCopyCode">Скопировать код</button>
+            <button class="ghost-btn small" id="btnCopyLink">Скопировать ссылку</button>
+          </div>
         </div>
         <button class="ghost-btn small" id="btnCancel" hidden>Отмена</button>
         <div class="lobby-help" id="lobbyHelp">
-          Создайте комнату и передайте код другу — он введёт его и нажмёт
-          «Подключиться». Интернет нужен только для связи через брокер,
-          порты открывать не нужно.
+          Создайте комнату и передайте другу ссылку или код. Код можно вставлять
+          с дефисом — он уберётся сам. Интернет нужен только для связи через
+          брокер, порты открывать не нужно.
         </div>
       </div>
 

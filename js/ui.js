@@ -231,6 +231,9 @@
         netLastCreate: 0,
         netLastJoin: 0,
         netWaitStart: 0,
+        netGuestSeen: false,
+        netStartAt: 0,
+        netLastStart: 0,
         netMovePending: null,
         applyingRemote: false,
         mqtt: null,
@@ -1574,17 +1577,17 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(
                 () => setNotice('PGN скопирован'),
-                () => fallbackCopy(text));
-        } else fallbackCopy(text);
+                () => fallbackCopy(text, 'PGN скопирован'));
+        } else fallbackCopy(text, 'PGN скопирован');
     }
-    function fallbackCopy(text) {
+    function fallbackCopy(text, message) {
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); setNotice('PGN скопирован'); }
+        try { document.execCommand('copy'); setNotice(message || 'Скопировано'); }
         catch (e) { setNotice('Не удалось скопировать'); }
         ta.remove();
     }
@@ -1677,14 +1680,17 @@
         showLobbyRoom();
 
         netConnect().then(() => {
-            S.netState = NET.WAITING;
-            setNetStatus('Ожидание соперника…');
-            S.mqtt.subscribe(S.topic);
-            netSend('CREATE', String(S.timeMinutes));
-            S.netLastCreate = performance.now();
-            S.netLastRecv = performance.now();
-            showLobbyRoom();
-            startNetTimer();
+            setNetStatus('Подключение к комнате…');
+            S.mqtt.subscribe(S.topic, () => {
+                if (!S.online || !S.mqtt || !S.mqtt.connected) return;
+                S.netState = NET.WAITING;
+                setNetStatus('Ожидание соперника…');
+                netSend('CREATE', String(S.timeMinutes));
+                S.netLastCreate = performance.now();
+                S.netLastRecv = performance.now();
+                showLobbyRoom();
+                startNetTimer();
+            });
         }, (err) => {
             S.netState = NET.ERROR;
             setNetStatus('Не удалось подключиться: ' + err.message, true);
@@ -1709,15 +1715,18 @@
         showLobbyRoom();
 
         netConnect().then(() => {
-            S.netState = NET.WAITING;
             setNetStatus('Подключение к комнате…');
-            S.mqtt.subscribe(S.topic);
-            netSend('JOIN');
-            S.netLastJoin = performance.now();
-            S.netLastRecv = performance.now();
-            S.netWaitStart = performance.now();
-            showLobbyRoom();
-            startNetTimer();
+            S.mqtt.subscribe(S.topic, () => {
+                if (!S.online || !S.mqtt || !S.mqtt.connected) return;
+                S.netState = NET.WAITING;
+                setNetStatus('Подключение к комнате…');
+                netSend('JOIN');
+                S.netLastJoin = performance.now();
+                S.netLastRecv = performance.now();
+                S.netWaitStart = performance.now();
+                showLobbyRoom();
+                startNetTimer();
+            });
         }, (err) => {
             S.netState = NET.ERROR;
             setNetStatus('Не удалось подключиться: ' + err.message, true);
@@ -1744,7 +1753,7 @@
                     netSend('JOIN');
                     S.netLastJoin = now;
                 }
-                if (now - S.netWaitStart > 25000) {
+                if (now - S.netWaitStart > 35000) {
                     S.netState = NET.ERROR;
                     setNetStatus('Хост не найден. Проверьте код комнаты.', true);
                     if (S.mqtt) S.mqtt.close();
@@ -1753,11 +1762,18 @@
             }
         }
         if (S.onlineGame && S.netState === NET.PLAYING) {
+            // Хост повторяет START, пока гость не подтвердит, что вошёл:
+            // QoS 0 может потерять единственное сообщение.
+            if (S.host && !S.netGuestSeen &&
+                now - S.netStartAt < 12000 && now - S.netLastStart > 700) {
+                netSend('START', String(S.timeMinutes));
+                S.netLastStart = now;
+            }
             if (now - S.netLastPing > 3000) {
                 netSend('PING');
                 S.netLastPing = now;
             }
-            if (!S.over && S.netLastRecv && now - S.netLastRecv > 15000) {
+            if (!S.over && S.netLastRecv && now - S.netLastRecv > 20000) {
                 endOnlineGame(0, 'Соперник отключился');
             }
         }
@@ -1773,6 +1789,9 @@
         S.netState = NET.PLAYING;
         S.netLastRecv = performance.now();
         S.netLastPing = performance.now();
+        S.netGuestSeen = false;
+        S.netStartAt = performance.now();
+        S.netLastStart = 0;
         S.drawOut = S.drawIn = false;
         S.rematchOut = S.rematchIn = false;
         S.chatLog = [];
@@ -1790,6 +1809,7 @@
         showLobbyRoom();
         setNotice('Партия началась', 2500);
         if (S.onlineColor === E.BLACK) SND.play('end');
+        if (!S.host) netSend('PING');
     }
 
     function endOnlineGame(result, text) {
@@ -1855,8 +1875,9 @@
                 if (S.netState === NET.WAITING && !S.onlineGame) {
                     netSend('START', String(S.timeMinutes));
                     startOnlineGame(E.WHITE, S.timeMinutes);
-                } else {
-                    netSend('BYE');
+                } else if (S.onlineGame && !S.netGuestSeen) {
+                    // Гость не получил START — повторяем, но не выгоняем его
+                    netSend('START', String(S.timeMinutes));
                 }
             }
             return;
@@ -1874,6 +1895,7 @@
 
         if (!S.session || msg.session !== S.session) return;
         S.netLastRecv = performance.now();
+        if (S.host) S.netGuestSeen = true;
 
         if (type === 'MOVE' && S.onlineGame && !S.over) {
             if (S.game.pos.side === S.onlineColor) return;
@@ -2202,6 +2224,7 @@
         $('#btnJoin').addEventListener('click', joinGame);
         $('#btnCancel').addEventListener('click', netCancel);
         $('#btnCopyLink').addEventListener('click', copyRoomLink);
+        $('#btnCopyCode').addEventListener('click', copyRoomCode);
         $('#roomInput').addEventListener('keydown', ev => {
             if (ev.key === 'Enter') joinGame();
         });
@@ -2305,8 +2328,17 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(link).then(
                 () => setNotice('Ссылка скопирована'),
-                () => fallbackCopy(link));
-        } else fallbackCopy(link);
+                () => fallbackCopy(link, 'Ссылка скопирована'));
+        } else fallbackCopy(link, 'Ссылка скопирована');
+    }
+
+    function copyRoomCode() {
+        if (!S.room) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(S.room).then(
+                () => setNotice('Код скопирован'),
+                () => fallbackCopy(S.room, 'Код скопирован'));
+        } else fallbackCopy(S.room, 'Код скопирован');
     }
 
     // --------------------------------------------------------

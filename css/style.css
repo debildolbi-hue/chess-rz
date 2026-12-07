@@ -1387,6 +1387,7 @@ body.intro-open { overflow: hidden; }
 }
 .room-code { font-size: 22px; font-weight: 700; letter-spacing: 1px; }
 .room-hint { color: var(--muted); font-size: 12.5px; }
+.room-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .lobby-help {
   color: var(--muted); font-size: 12.5px; line-height: 1.45;
   margin-top: 6px; border-top: 1px solid var(--card-border); padding-top: 10px;

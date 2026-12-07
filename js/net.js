@@ -42,6 +42,8 @@
             this.onState = null;     // (state)
             this.pingTimer = null;
             this._connack = null;
+            this._subCb = null;
+            this._subTimer = null;
         }
 
         connect(clientId) {
@@ -98,7 +100,7 @@
 
                 setTimeout(() => {
                     if (!this.connected) done(new Error('брокер не ответил'));
-                }, 12000);
+                }, 20000);
 
                 this._connack = () => {
                     this.connected = true;
@@ -149,6 +151,16 @@
                 }
                 return;
             }
+            if (type === 9) {                 // SUBACK
+                if (this._subCb) {
+                    const cb = this._subCb;
+                    this._subCb = null;
+                    if (this._subTimer) clearTimeout(this._subTimer);
+                    this._subTimer = null;
+                    cb();
+                }
+                return;
+            }
             if (type === 3) {                 // PUBLISH
                 if (pos + 2 > pkt.length) return;
                 const topicLen = (pkt[pos] << 8) | pkt[pos + 1];
@@ -165,12 +177,24 @@
             // SUBACK / PINGRESP / остальное можно игнорировать
         }
 
-        subscribe(topic) {
+        subscribe(topic, cb) {
             if (!this.ws || this.ws.readyState !== 1) return false;
             const body = [0x00, 0x01];        // packet id = 1
             pushString(body, topic);
             body.push(0);                     // QoS 0
             this.ws.send(makePacket(0x82, body));
+            if (cb) {
+                this._subCb = cb;
+                if (this._subTimer) clearTimeout(this._subTimer);
+                // Если брокер не прислал SUBACK — не ждём вечно
+                this._subTimer = setTimeout(() => {
+                    if (this._subCb === cb) {
+                        this._subCb = null;
+                        this._subTimer = null;
+                        cb();
+                    }
+                }, 1200);
+            }
             return true;
         }
 
@@ -198,6 +222,9 @@
 
         close() {
             this._stopPing();
+            if (this._subTimer) clearTimeout(this._subTimer);
+            this._subTimer = null;
+            this._subCb = null;
             if (!this.ws) return;
             try {
                 if (this.ws.readyState === 1)
