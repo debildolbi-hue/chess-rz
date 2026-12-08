@@ -234,6 +234,7 @@
         netGuestSeen: false,
         netStartAt: 0,
         netLastStart: 0,
+        netGrades: {},
         netMovePending: null,
         applyingRemote: false,
         mqtt: null,
@@ -803,6 +804,7 @@
         $('#seg').hidden = false;
         $('#btnNew').hidden = false;
         document.body.classList.remove('on-home');
+        if (window.RZStockfish) RZStockfish.prewarm();
     }
 
     function showHome() {
@@ -851,7 +853,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2c';
+        img.src = 'assets/photo.png?v=1.1.2d';
     }
 
     function openMode(mode) {
@@ -934,6 +936,7 @@
         S.drawOut = S.drawIn = false;
         S.rematchOut = S.rematchIn = false;
         S.netMovePending = null;
+        S.netGrades = {};
         viewCache = null;
         resetClocks(S.mode === MODE.NET ? S.timeMinutes : 10);
         refreshLegal();
@@ -1041,6 +1044,10 @@
 
         S.san.push(san);
         S.grades.push(E.G_NONE);
+        if (S.netGrades[ply] !== undefined) {
+            grade = S.netGrades[ply];
+            delete S.netGrades[ply];
+        }
         S.lastMove = { from: m.from, to: m.to };
         S.reviewPly = -1;
         viewCache = null;
@@ -1070,15 +1077,15 @@
             S.animating = false;
             renderPieces();
             renderMarks();
-            afterMove(m, before, ply);
+            afterMove(m, before, ply, opts);
         });
         else {
             S.animating = false;
-            afterMove(m, before, ply);
+            afterMove(m, before, ply, opts);
         }
     }
 
-    function afterMove(m, before, ply) {
+    function afterMove(m, before, ply, opts) {
         const status = E.gameStatus(S.game);
         if (status !== E.Status.ONGOING) {
             if (status === E.Status.CHECKMATE) {
@@ -1107,9 +1114,16 @@
         }
 
         if (!S.over) {
-            // Оценка хода: локально или для сетевого хода без присланной оценки
-            if (CFG.settings.grades && S.grades[ply] < 0)
-                setTimeout(() => computeGrade(before, m, ply), 0);
+            // Сразу считается встроенный движок, затем оценку уточняет
+            // Stockfish 19; для сетевого хода уточнённая оценка уходит сопернику.
+            if (CFG.settings.grades) {
+                const remote = !!(opts && opts.remote);
+                if (remote) {
+                    if (S.grades[ply] < 0) computeGrade(before, m, ply, false, false);
+                } else {
+                    computeGrade(before, m, ply, isNetGame(), true);
+                }
+            }
 
             if (isLegends() && S.legendsGame && before.side !== S.humanColor) {
                 if (E.inCheck(S.game.pos, S.game.pos.side)) legendSay('check');
@@ -1228,34 +1242,78 @@
     }
 
     // --------------------------------------------------------
-    //  Оценки ходов (встроенный движок)
+    //  Оценки ходов (Stockfish 19 WASM + встроенный fallback)
     // --------------------------------------------------------
-    function computeGrade(before, m, ply) {
-        if (S.gradePending) return;
-        S.gradePending = true;
-        const depth = 2;
-        let res;
-        try {
-            res = E.gradeMove(before, m, depth, ply);
-        } catch (err) {
-            S.gradePending = false;
-            return;
-        }
-        if (S.grades.length > ply) S.grades[ply] = res.grade;
-        S.gradePending = false;
-
-        if (!S.over || S.reviewPly < 0) {
-            S.lastGrade = res.grade;
-            S.gradeSq = m.to;
+    function applyGrade(ply, grade) {
+        if (!(grade >= 0) || S.grades.length <= ply) return;
+        S.grades[ply] = grade;
+        if (ply === S.grades.length - 1) {
+            S.lastGrade = grade;
+            S.gradeSq = S.lastMove ? S.lastMove.to : -1;
         }
         renderMarks();
         renderMoves();
+    }
 
-        // Легенда комментирует грубый промах человека
+    function sfScoreToCp(res) {
+        if (typeof res.mate === 'number') {
+            const n = Math.max(1, Math.min(100, Math.abs(res.mate)));
+            return res.mate > 0 ? E.MATE - n : -E.MATE + n;
+        }
+        return typeof res.cp === 'number' ? res.cp : 0;
+    }
+
+    async function sfGrade(before, m, ply) {
+        if (E.isBookMove(m, ply)) return { grade: E.G_BOOK, delta: 0 };
+        if (!window.RZStockfish || !RZStockfish.supported)
+            throw new Error('Stockfish недоступен');
+
+        const beforeFen = E.toFEN(before);
+        const after = E.clonePosition(before);
+        E.makeMove(after, m);
+
+        let playedCp;
+        if (E.legalMoves(after).length === 0) {
+            playedCp = E.inCheck(after, after.side) ? E.MATE : 0;
+        } else {
+            const a = await RZStockfish.analyze(E.toFEN(after), { depth: 12 });
+            playedCp = -sfScoreToCp(a);
+        }
+
+        const b = await RZStockfish.analyze(beforeFen, { depth: 12 });
+        if (b.cp == null && b.mate == null) throw new Error('Stockfish без оценки');
+
+        const bestCp = sfScoreToCp(b);
+        const isBest = !!b.bestmove && b.bestmove === E.uciOf(m);
+        return E.classifyGrade(before, m, bestCp, playedCp, isBest, ply);
+    }
+
+    function legendGradeSay(before, grade) {
         if (isLegends() && S.legendsGame && before.side === S.humanColor &&
-            res.grade >= E.G_INACCURACY) {
+            grade >= E.G_INACCURACY) {
             legendSay('mistake');
         }
+    }
+
+    function computeGrade(before, m, ply, broadcast, useSf) {
+        let quick = null;
+        try { quick = E.gradeMove(before, m, 2, ply); } catch (e) { /* ignore */ }
+        if (quick) {
+            applyGrade(ply, quick.grade);
+            if (!useSf) legendGradeSay(before, quick.grade);
+        }
+
+        if (!useSf || !window.RZStockfish || !RZStockfish.supported) return;
+
+        if (!RZStockfish.ready) setNotice('Stockfish 19 загружается…', 2500);
+        sfGrade(before, m, ply).then(res => {
+            if (!res || res.grade < 0) return;
+            applyGrade(ply, res.grade);
+            legendGradeSay(before, res.grade);
+            if (broadcast) netSend('GRADE', ply + '|' + res.grade);
+        }).catch(() => {
+            if (quick) legendGradeSay(before, quick.grade);
+        });
     }
 
     // --------------------------------------------------------
@@ -1592,12 +1650,19 @@
         ta.remove();
     }
 
+    function evalText(cp, side) {
+        const white = cp * (side === E.WHITE ? 1 : -1);
+        const pawns = (white / 100).toFixed(2);
+        return 'Оценка: ' + (white >= 0 ? '+' : '') + pawns;
+    }
+
     function analyze() {
-        const depth = 3;
+        const pos = E.clonePosition(S.game.pos);
+        const fen = E.toFEN(pos);
         setNotice('Анализ…', 5000);
-        setTimeout(() => {
-            const pos = S.game.pos;
-            const r = E.evalPosition(pos, depth);
+
+        const fallback = () => {
+            const r = E.evalPosition(pos, 3);
             let text;
             if (r.score > E.MATE - 1000) {
                 const n = Math.ceil((E.MATE - r.score) / 100);
@@ -1606,12 +1671,25 @@
                 const n = Math.ceil((E.MATE + r.score) / 100);
                 text = 'Мат в ' + n;
             } else {
-                const cp = r.score * (pos.side === E.WHITE ? 1 : -1);
-                const pawns = (cp / 100).toFixed(2);
-                text = 'Оценка: ' + (cp >= 0 ? '+' : '') + pawns;
+                text = evalText(r.score, pos.side);
             }
             setNotice(text, 5000);
-        }, 20);
+        };
+
+        if (window.RZStockfish && RZStockfish.supported) {
+            RZStockfish.analyze(fen, { depth: 16 }).then(res => {
+                if (res.mate != null) {
+                    const n = Math.abs(res.mate);
+                    setNotice(res.mate > 0 ? 'Мат в ' + n : 'Мат соперника в ' + n, 5000);
+                } else if (res.cp != null) {
+                    setNotice(evalText(res.cp, pos.side), 5000);
+                } else {
+                    fallback();
+                }
+            }).catch(fallback);
+        } else {
+            fallback();
+        }
     }
 
     // --------------------------------------------------------
@@ -1846,6 +1924,8 @@
         S.chatUnread = false;
         S.drawOut = S.drawIn = false;
         S.rematchOut = S.rematchIn = false;
+        S.netLastRecv = 0;
+        S.netGrades = {};
         S.netStatus = '';
         $('#roomInput').value = '';
         $('#roomBox').hidden = true;
@@ -1896,6 +1976,26 @@
         if (!S.session || msg.session !== S.session) return;
         S.netLastRecv = performance.now();
         if (S.host) S.netGuestSeen = true;
+
+        if (type === 'GRADE') {
+            const parts = msg.payload.split('|');
+            const p = parseInt(parts[0], 10);
+            const g = parseInt(parts[1], 10);
+            if (p >= 0 && g >= 0 && g <= E.G_BLUNDER) {
+                if (p >= S.grades.length) {
+                    S.netGrades[p] = g;
+                } else {
+                    S.grades[p] = g;
+                    if (p === S.grades.length - 1) {
+                        S.lastGrade = g;
+                        S.gradeSq = S.lastMove ? S.lastMove.to : -1;
+                    }
+                    renderMoves();
+                    renderMarks();
+                }
+            }
+            return;
+        }
 
         if (type === 'MOVE' && S.onlineGame && !S.over) {
             if (S.game.pos.side === S.onlineColor) return;
