@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2w">
+<link rel="stylesheet" href="css/style.css?v=1.1.2x">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -248,24 +248,6 @@
         <span class="mr-captured" id="capRailWhite"></span>
         <span class="mr-eval"><span class="mr-eval-label">Оценка</span>
           <b class="mat-eval" id="matEval">0.0</b></span>
-      </div>
-
-      <!-- Шкала оценок и разбор партии -->
-      <div class="review-strip" id="reviewStrip" hidden>
-        <div class="review-head">
-          <span class="review-title" id="reviewTitle">Шкала ходов</span>
-          <span class="review-meta" id="reviewMeta"></span>
-          <button class="review-close" id="reviewClose" title="Скрыть шкалу" aria-label="Скрыть шкалу">×</button>
-        </div>
-        <div class="review-graph-wrap">
-          <canvas id="reviewCanvas" aria-label="Шкала оценок ходов"></canvas>
-          <div class="review-progress" id="reviewProgress" hidden>
-            <span id="reviewProgressText">Анализ…</span>
-            <span class="review-progress-track">
-              <span class="review-progress-bar" id="reviewProgressBar"></span>
-            </span>
-          </div>
-        </div>
       </div>
 
       <div class="bottombar">
@@ -559,6 +541,69 @@
   </div>
 </div>
 
+<div class="review-screen" id="reviewScreen" hidden>
+  <div class="rs-inner">
+    <header class="rs-head">
+      <div>
+        <h2>Разбор партии</h2>
+        <div class="rs-sub" id="rsSub"></div>
+      </div>
+      <button class="ghost-btn small" id="rsClose">← К партии</button>
+    </header>
+
+    <div class="rs-body">
+      <section class="rs-board-col">
+        <div class="rs-board" id="rsBoard">
+          <div class="rs-squares" id="rsSquares"></div>
+          <div class="rs-pieces" id="rsPieces"></div>
+          <svg class="rs-arrow" id="rsArrow" viewBox="0 0 8 8" aria-hidden="true">
+            <defs>
+              <marker id="rsArrowHead" markerWidth="0.45" markerHeight="0.45"
+                      markerUnits="userSpaceOnUse" refX="0.42" refY="0.225" orient="auto">
+                <path d="M0,0 L0.45,0.225 L0,0.45 z" fill="#e8c578"/>
+              </marker>
+            </defs>
+            <line id="rsArrowLine" x1="0" y1="0" x2="0" y2="0"
+                  style="display:none" stroke="#e8c578" stroke-width="0.09"
+                  stroke-linecap="round" marker-end="url(#rsArrowHead)"/>
+          </svg>
+        </div>
+        <div class="rs-nav">
+          <button class="ghost-btn small" id="rsStart" title="В начало">«</button>
+          <button class="ghost-btn small" id="rsPrev" title="Назад">‹</button>
+          <span class="rs-ply" id="rsPly">0 / 0</span>
+          <button class="ghost-btn small" id="rsNext" title="Вперёд">›</button>
+          <button class="ghost-btn small" id="rsEnd" title="В конец">»</button>
+        </div>
+        <div class="rs-best" id="rsBest"></div>
+      </section>
+
+      <section class="rs-report">
+        <div class="rs-accuracy" id="rsAccuracy"></div>
+        <div class="rs-graph-wrap">
+          <canvas id="rsGraph" aria-label="График оценки партии"></canvas>
+        </div>
+        <div class="rs-opening" id="rsOpening"></div>
+        <div class="rs-counts" id="rsCounts"></div>
+        <div class="rs-key" id="rsKey"></div>
+        <div class="rs-comment" id="rsComment"></div>
+        <div class="rs-moves" id="rsMoves"></div>
+      </section>
+    </div>
+
+    <div class="rs-progress" id="rsProgress" hidden>
+      <div class="rs-progress-card">
+        <div class="rs-progress-title" id="rsProgressText">Анализ партии…</div>
+        <div class="rs-progress-track">
+          <span id="rsProgressBar"></span>
+        </div>
+        <div class="rs-progress-note">Stockfish 19 · глубина 16</div>
+        <button class="ghost-btn small" id="rsProgressHide">Отменить анализ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="accountModal" hidden>
   <div class="modal-card account-card">
     <div class="modal-head">
@@ -649,14 +694,14 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2w"></script>
-<script src="js/engine.js?v=1.1.2w"></script>
-<script src="js/sound.js?v=1.1.2w"></script>
-<script src="js/net.js?v=1.1.2w"></script>
-<script src="js/sf.js?v=1.1.2w"></script>
-<script src="js/account.js?v=1.1.2w"></script>
-<script src="js/supabase.js?v=1.1.2w"></script>
-<script src="js/ui.js?v=1.1.2w"></script>
+<script src="js/config.js?v=1.1.2x"></script>
+<script src="js/engine.js?v=1.1.2x"></script>
+<script src="js/sound.js?v=1.1.2x"></script>
+<script src="js/net.js?v=1.1.2x"></script>
+<script src="js/sf.js?v=1.1.2x"></script>
+<script src="js/account.js?v=1.1.2x"></script>
+<script src="js/supabase.js?v=1.1.2x"></script>
+<script src="js/ui.js?v=1.1.2x"></script>
 </body>
 </html>
 

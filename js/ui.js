@@ -278,6 +278,8 @@
         reviewBest: [],
         reviewSummary: null,
         reviewToken: 0,
+        reviewData: null,
+        reviewAutoTimer: null,
         drag: null,
         dragSuppressUntil: 0,
         evalWhiteCp: 0,
@@ -1198,7 +1200,7 @@
         renderToggles();
         renderLegendSay();
         renderMaterial();
-        if (!$('#reviewStrip').hidden) drawReviewGraph();
+        if (S.reviewData && S.reviewData.ready) drawReviewGraph();
     }
 
     function renderToggles() {
@@ -1379,13 +1381,15 @@
         S.reviewBest = [];
         S.reviewSummary = null;
         S.reviewToken = (S.reviewToken || 0) + 1;
+        S.reviewData = null;
+        clearTimeout(S.reviewAutoTimer);
+        S.reviewAutoTimer = null;
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
         S.accountRecorded = false;
         if (S.drag) finishDrag();
         setEvalBar(0, null);
-        if ($('#reviewStrip')) $('#reviewStrip').hidden = true;
-        if ($('#reviewProgress')) $('#reviewProgress').hidden = true;
+        hideReviewScreen();
         if ($('#btnReview')) $('#btnReview').hidden = true;
         S.lastMove = null;
         S.checkSq = -1;
@@ -1683,6 +1687,7 @@
         updateButtons();
         render();
         recordAccountGame(result);
+        scheduleAutoReview();
     }
 
     // --------------------------------------------------------
@@ -2078,9 +2083,553 @@
         blunder: '#e23b3b'
     };
 
+    // --------------------------------------------------------
+    //  Разбор партии: отдельный экран
+    // --------------------------------------------------------
+    const REVIEW_ACC = {
+        brilliant: 100, great: 98, best: 100, excellent: 96,
+        good: 90, book: 100, inaccuracy: 75, mistake: 50,
+        miss: 40, blunder: 20
+    };
+
+    const REVIEW_GRADE_ORDER = [
+        E.G_BRILLIANT, E.G_GREAT, E.G_BEST, E.G_EXCELLENT, E.G_GOOD,
+        E.G_BOOK, E.G_INACCURACY, E.G_MISTAKE, E.G_MISS, E.G_BLUNDER
+    ];
+
+    function reviewEvalText(cp) {
+        if (cp >= E.MATE - 1000) {
+            const n = Math.max(1, Math.ceil((E.MATE - cp) / 2));
+            return '#' + n;
+        }
+        if (cp <= -E.MATE + 1000) {
+            const n = Math.max(1, Math.ceil((E.MATE + cp) / 2));
+            return '−#' + n;
+        }
+        const v = (cp || 0) / 100;
+        return (v > 0 ? '+' : '') + v.toFixed(2);
+    }
+
+    function reviewWinPct(cp) {
+        if (cp >= E.MATE - 1000) return 100;
+        if (cp <= -E.MATE + 1000) return 0;
+        const c = Math.max(-2000, Math.min(2000, cp || 0));
+        return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * c)) - 1);
+    }
+
+    function reviewMoveAccuracy(bestCp, playedCp, grade) {
+        if (grade === E.G_BOOK) return 100;
+        const drop = Math.max(0, reviewWinPct(bestCp) - reviewWinPct(playedCp));
+        const accWp = 100 - 0.9 * drop - 0.004 * drop * drop;
+        const cpLoss = Math.max(0, Math.min(500, bestCp - playedCp));
+        const accCp = 100 * Math.exp(-cpLoss / 320);
+        return Math.max(0, Math.min(100, Math.min(accWp, accCp)));
+    }
+
+    function reviewPhaseOf(pos, ply) {
+        if (ply < 20) return 'opening';
+        let nonPawn = 0;
+        for (let sq = 0; sq < 64; ++sq) {
+            const t = Math.abs(pos.board[sq]);
+            if (t === E.KNIGHT || t === E.BISHOP || t === E.ROOK || t === E.QUEEN)
+                nonPawn += E.VALUE[t] || 0;
+        }
+        return nonPawn <= 2400 ? 'endgame' : 'middlegame';
+    }
+
+    const OPENING_BOOK = [
+        { m: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], name: 'Испанская партия' },
+        { m: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], name: 'Итальянская партия' },
+        { m: ['e4', 'e5', 'Nf3', 'Nc6', 'd4'], name: 'Шотландская партия' },
+        { m: ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3'], name: 'Венская партия' },
+        { m: ['e4', 'e5', 'Nf3', 'Nf6'], name: 'Защита Петрова' },
+        { m: ['e4', 'e5', 'Nf3', 'd6'], name: 'Защита Филидора' },
+        { m: ['e4', 'e5', 'Nf3', 'f5'], name: 'Латышский гамбит' },
+        { m: ['e4', 'e5', 'f4'], name: 'Королевский гамбит' },
+        { m: ['e4', 'e5', 'Bc4'], name: 'Дебют слона' },
+        { m: ['e4', 'e5', 'Nc3'], name: 'Венская партия' },
+        { m: ['e4', 'c5', 'Nf3', 'd6'], name: 'Сицилианская защита' },
+        { m: ['e4', 'c5'], name: 'Сицилианская защита' },
+        { m: ['e4', 'e6'], name: 'Французская защита' },
+        { m: ['e4', 'c6'], name: 'Защита Каро-Канн' },
+        { m: ['e4', 'd5'], name: 'Скандинавская защита' },
+        { m: ['e4', 'Nf6'], name: 'Защита Алехина' },
+        { m: ['e4', 'd6'], name: 'Защита Пирца' },
+        { m: ['e4', 'g6'], name: 'Современная защита' },
+        { m: ['e4', 'e5'], name: 'Дебют королевской пешки' },
+        { m: ['d4', 'd5', 'c4', 'e6'], name: 'Отказанный ферзевый гамбит' },
+        { m: ['d4', 'd5', 'c4', 'c6'], name: 'Славянская защита' },
+        { m: ['d4', 'd5', 'c4', 'dxc4'], name: 'Принятый ферзевый гамбит' },
+        { m: ['d4', 'Nf6', 'c4', 'e6', 'Nc3', 'Bb4'], name: 'Защита Нимцовича' },
+        { m: ['d4', 'Nf6', 'c4', 'g6'], name: 'Староиндийская защита' },
+        { m: ['d4', 'Nf6', 'c4', 'e6', 'Nf3', 'b6'], name: 'Новоиндийская защита' },
+        { m: ['d4', 'f5'], name: 'Голландская защита' },
+        { m: ['d4', 'd5'], name: 'Дебют ферзевой пешки' },
+        { m: ['d4', 'Nf6'], name: 'Дебют ферзевой пешки' },
+        { m: ['c4', 'e5'], name: 'Английское начало' },
+        { m: ['c4'], name: 'Английское начало' },
+        { m: ['Nf3', 'd5', 'g3'], name: 'Дебют Рети' },
+        { m: ['Nf3'], name: 'Дебют Рети' },
+        { m: ['b3'], name: 'Дебют Ларсена' },
+        { m: ['f4'], name: 'Дебют Берда' },
+        { m: ['g3'], name: 'Дебют Бенко' },
+        { m: ['e4'], name: 'Дебют королевской пешки' },
+        { m: ['d4'], name: 'Дебют ферзевой пешки' }
+    ];
+
+    function detectOpening(san) {
+        let best = null;
+        for (const line of OPENING_BOOK) {
+            if (line.m.length > san.length) continue;
+            let ok = true;
+            for (let i = 0; i < line.m.length; ++i) {
+                if (san[i] !== line.m[i]) { ok = false; break; }
+            }
+            if (ok && (!best || line.m.length > best.m.length)) best = line;
+        }
+        return best ? best.name : (san.length ? 'Неизвестный дебют' : 'Начальная позиция');
+    }
+
+    function reviewModeLabel() {
+        if (S.mode === MODE.NET) return 'Сетевая партия';
+        if (isLegends() && S.legendsGame && LEGENDS[S.legend])
+            return 'LEGENDS · ' + LEGENDS[S.legend].short;
+        if (S.mode === MODE.AI) return 'С компьютером · ' + S.rating + ' Elo';
+        return 'Партия';
+    }
+
+    function reviewResultLabel() {
+        const me = isNetGame() ? S.onlineColor : S.humanColor;
+        if (S.result === 2) return 'Ничья';
+        if (S.result === me) return 'Победа';
+        if (S.result === -me) return 'Поражение';
+        return S.overText || 'Партия завершена';
+    }
+
+    function buildReviewComment(i, positions, data) {
+        const before = positions[i];
+        const m = S.game.moves[i];
+        const grade = data.grades[i];
+        const info = E.GRADE_INFO[grade] || { name: 'Ход', id: '' };
+        const mover = before.side;
+        const sign = mover === E.WHITE ? 1 : -1;
+        const bestCp = (data.evals[i] || 0) * sign;
+        const playedCp = (data.evals[i + 1] || 0) * sign;
+        const loss = Math.max(0, bestCp - playedCp);
+        const san = S.san[i] || '';
+        const bestSan = data.bestSan[i];
+        const parts = [];
+        const lossAmount = loss >= 1000
+            ? 'более 10 пешек'
+            : (loss / 100).toFixed(loss >= 100 ? 1 : 2) + ' пешки';
+        const lossPhrase = loss >= 1000 ? lossAmount : 'около ' + lossAmount;
+
+        if (grade === E.G_BOOK) {
+            parts.push('Теоретический ход. ' + san + ' продолжает известную дебютную линию.');
+        } else if (grade === E.G_BRILLIANT) {
+            parts.push('Блестящий ход! ' + san + ' — жертва, после которой у соперника нет ясного опровержения.');
+        } else if (grade === E.G_GREAT) {
+            parts.push('Отличный ход. ' + san + ' резко усиливает позицию и не даёт сопернику удобного плана.');
+        } else if (grade === E.G_BEST) {
+            parts.push('Лучший ход. ' + san + ' — движок не находит ничего сильнее.');
+        } else if (grade === E.G_EXCELLENT) {
+            parts.push('Превосходный ход. ' + san + ' почти не ухудшает оценку.');
+        } else if (grade === E.G_GOOD) {
+            parts.push('Хороший ход. ' + san + ' сохраняет позицию, хотя были чуть более точные продолжения.');
+        } else if (grade === E.G_INACCURACY) {
+            parts.push('Неточность. ' + san + ' — потеря ' + lossPhrase + '.');
+        } else if (grade === E.G_MISTAKE) {
+            parts.push('Ошибка. ' + san + ' — потеря ' + lossPhrase + '.');
+        } else if (grade === E.G_MISS) {
+            const mate = bestCp >= E.MATE - 1000;
+            parts.push('Промах. ' + san + ' упускает ' + (mate ? 'форсированный мат' : 'крупный перевес') + '.');
+        } else if (grade === E.G_BLUNDER) {
+            parts.push('Грубая ошибка. ' + san + ' — потеря ' + lossPhrase + ' и резкое ухудшение оценки.');
+        } else {
+            parts.push('Ход ' + san + '.');
+        }
+
+        if ((m.flags & E.F_CASTLE_K) || (m.flags & E.F_CASTLE_Q))
+            parts.push('Рокировка уводит короля в безопасность.');
+        if (m.promo)
+            parts.push('Превращение пешки усиливает атаку.');
+        if ((m.flags & E.F_CAPTURE) && grade >= E.G_INACCURACY)
+            parts.push('Взятие само по себе не решает проблем позиции.');
+        if (playedCp <= -E.MATE + 1000)
+            parts.push('После этого хода позиция становится безнадёжной.');
+        else if (bestCp >= E.MATE - 1000 && grade >= E.G_INACCURACY)
+            parts.push('Был мат: ' + (bestSan || 'лучший ход') + '.');
+
+        return {
+            grade,
+            name: info.name,
+            id: info.id,
+            text: parts.join(' '),
+            bestSan: bestSan || null,
+            san: san
+        };
+    }
+
+    function finishReviewData(data) {
+        const emptyStats = () => ({ acc: 0, n: 0, loss: 0, counts: {} });
+        data.stats = { [E.WHITE]: emptyStats(), [E.BLACK]: emptyStats() };
+        data.phases = {
+            opening: { [E.WHITE]: emptyStats(), [E.BLACK]: emptyStats() },
+            middlegame: { [E.WHITE]: emptyStats(), [E.BLACK]: emptyStats() },
+            endgame: { [E.WHITE]: emptyStats(), [E.BLACK]: emptyStats() }
+        };
+        data.grades = [];
+        data.bestSan = [];
+        data.comments = [];
+
+        for (let i = 0; i < S.game.moves.length; ++i) {
+            const before = data.positions[i];
+            const m = S.game.moves[i];
+            const mover = before.side;
+            const sign = mover === E.WHITE ? 1 : -1;
+            const bestCp = (data.evals[i] || 0) * sign;
+            const playedCp = (data.evals[i + 1] || 0) * sign;
+            const isBest = !!data.best[i] && data.best[i] === E.uciOf(m);
+            const res = E.classifyGrade(before, m, bestCp, playedCp, isBest, i);
+            const grade = res.grade;
+            data.grades[i] = grade;
+
+            const bestMove = data.best[i] ? E.uciToMove(before, data.best[i]) : null;
+            data.bestSan[i] = bestMove ? E.sanOf(before, bestMove) : null;
+
+            const acc = reviewMoveAccuracy(bestCp, playedCp, grade);
+            const loss = grade === E.G_BOOK ? 0 : Math.max(0, Math.min(1000, bestCp - playedCp));
+            const sideStats = data.stats[mover];
+            sideStats.acc += acc;
+            sideStats.n++;
+            sideStats.loss += loss;
+            const id = grade >= 0 ? E.GRADE_INFO[grade].id : 'none';
+            sideStats.counts[id] = (sideStats.counts[id] || 0) + 1;
+
+            const phase = reviewPhaseOf(before, i);
+            const ph = data.phases[phase][mover];
+            ph.acc += acc;
+            ph.n++;
+            ph.loss += loss;
+
+            data.comments[i] = buildReviewComment(i, data.positions, data);
+        }
+
+        data.accuracy = {
+            [E.WHITE]: data.stats[E.WHITE].n
+                ? Math.round(data.stats[E.WHITE].acc / data.stats[E.WHITE].n) : 100,
+            [E.BLACK]: data.stats[E.BLACK].n
+                ? Math.round(data.stats[E.BLACK].acc / data.stats[E.BLACK].n) : 100
+        };
+        data.avgLoss = {
+            [E.WHITE]: data.stats[E.WHITE].n
+                ? data.stats[E.WHITE].loss / data.stats[E.WHITE].n : 0,
+            [E.BLACK]: data.stats[E.BLACK].n
+                ? data.stats[E.BLACK].loss / data.stats[E.BLACK].n : 0
+        };
+        data.opening = detectOpening(S.san);
+        const openPly = Math.min(20, data.evals.length - 1);
+        data.openingEval = data.evals[openPly] || 0;
+        data.openingEvalLabel = data.evals.length > 20
+            ? 'Оценка после дебюта' : 'Оценка в конце партии';
+    }
+
+    function phaseAccuracy(data, phase, side) {
+        const s = data.phases[phase][side];
+        return s.n ? Math.round(s.acc / s.n) : null;
+    }
+
+    function reviewSideName(side) {
+        return side === E.WHITE ? 'Белые' : 'Чёрные';
+    }
+
+    function reviewPlural(n, one, few, many) {
+        const n10 = n % 10, n100 = n % 100;
+        if (n10 === 1 && n100 !== 11) return one;
+        if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+        return many;
+    }
+
+    function reviewGradeIcon(id) {
+        return id ? `<span class="rs-grade-ic" style="background-image:url('assets/grades/${id}.png')"></span>` : '';
+    }
+
+    function renderReviewReport() {
+        const d = S.reviewData;
+        if (!d || !d.ready) return;
+        const sub = $('#rsSub');
+        if (sub) {
+            const moves = Math.ceil(S.san.length / 2);
+            sub.textContent = reviewModeLabel() + ' · ' + reviewResultLabel() +
+                ' · ' + moves + ' ' + reviewPlural(moves, 'ход', 'хода', 'ходов');
+        }
+
+        const acc = $('#rsAccuracy');
+        if (acc) {
+            const sideHtml = side => {
+                const isBlack = side === E.BLACK;
+                const a = d.accuracy[side];
+                const loss = d.avgLoss[side] / 100;
+                return `<div class="rs-acc-side${isBlack ? ' black' : ''}">` +
+                    `<div class="rs-acc-name"><span class="rs-side-dot${isBlack ? ' black' : ''}"></span>` +
+                    `${reviewSideName(side)}</div>` +
+                    `<div class="rs-acc-value">${a}<small>%</small></div>` +
+                    `<div class="rs-acc-loss">Средняя потеря: ${loss.toFixed(2)}</div>` +
+                    `</div>`;
+            };
+            acc.innerHTML = sideHtml(E.WHITE) +
+                `<div class="rs-acc-mid"><b>VS</b><span>точность</span></div>` +
+                sideHtml(E.BLACK);
+        }
+
+        const op = $('#rsOpening');
+        if (op) {
+            const phases = [
+                ['opening', 'Дебют'],
+                ['middlegame', 'Миттельшпиль'],
+                ['endgame', 'Эндшпиль']
+            ];
+            const phaseHtml = phases.map(([id, name]) => {
+                const w = phaseAccuracy(d, id, E.WHITE);
+                const b = phaseAccuracy(d, id, E.BLACK);
+                if (w == null && b == null) return '';
+                return `<span class="rs-phase">${name} <b>Б ${w == null ? '—' : w + '%'} · Ч ${b == null ? '—' : b + '%'}</b></span>`;
+            }).join('');
+            op.innerHTML = `<div class="rs-open-title">${d.opening}</div>` +
+                `<div class="rs-open-sub">${d.openingEvalLabel || 'Оценка после дебюта'}: ${reviewEvalText(d.openingEval)}</div>` +
+                `<div class="rs-phase-row">${phaseHtml}</div>`;
+        }
+
+        const counts = $('#rsCounts');
+        if (counts) {
+            const colHtml = side => {
+                const st = d.stats[side];
+                const rows = REVIEW_GRADE_ORDER.map(g => {
+                    const info = E.GRADE_INFO[g];
+                    const n = st.counts[info.id] || 0;
+                    return `<div class="rs-count-row">${reviewGradeIcon(info.id)}` +
+                        `<span>${info.name}</span><b>${n}</b></div>`;
+                }).join('');
+                return `<div class="rs-counts-col"><h4>${reviewSideName(side)}</h4>${rows}</div>`;
+            };
+            counts.innerHTML = colHtml(E.WHITE) + colHtml(E.BLACK);
+        }
+
+        const key = $('#rsKey');
+        if (key) {
+            const priority = {
+                [E.G_BLUNDER]: 0, [E.G_MISS]: 1, [E.G_MISTAKE]: 2,
+                [E.G_BRILLIANT]: 3, [E.G_GREAT]: 4
+            };
+            const items = [];
+            for (let i = 0; i < d.grades.length; ++i) {
+                if (priority[d.grades[i]] == null) continue;
+                items.push(i);
+            }
+            items.sort((a, b) => (priority[d.grades[a]] - priority[d.grades[b]]) || (a - b));
+            if (items.length) {
+                const html = items.slice(0, 6).map(i => {
+                    const info = E.GRADE_INFO[d.grades[i]];
+                    const side = d.positions[i].side;
+                    const no = Math.floor(i / 2) + 1;
+                    return `<button class="rs-key-btn" data-rs-ply="${i + 1}" ` +
+                        `title="${info.name}">${reviewGradeIcon(info.id)}` +
+                        `<b>${no}${side === E.BLACK ? '...' : '.'} ${S.san[i]}</b>` +
+                        `<span>${side === E.WHITE ? 'Белые' : 'Чёрные'} · ${info.name}</span></button>`;
+                }).join('');
+                key.innerHTML = '<div class="rs-key-title">Ключевые моменты</div>' +
+                    '<div class="rs-key-list">' + html + '</div>';
+            } else {
+                key.innerHTML = '<div class="rs-key-title">Ключевые моменты</div>' +
+                    '<div class="rs-key-empty">Крупных ошибок и ярких тактических находок не было.</div>';
+            }
+        }
+
+        const moves = $('#rsMoves');
+        if (moves) {
+            let html = '';
+            for (let i = 0; i < S.san.length; i += 2) {
+                html += `<div class="rs-move-row"><span class="rs-move-no">${i / 2 + 1}.</span>`;
+                for (let k = 0; k < 2; ++k) {
+                    const idx = i + k;
+                    if (idx >= S.san.length) { html += '<span></span>'; continue; }
+                    const g = d.grades[idx];
+                    const info = g >= 0 ? E.GRADE_INFO[g] : null;
+                    const ev = d.evals[idx + 1] || 0;
+                    html += `<button class="rs-move" data-rs-ply="${idx + 1}" ` +
+                        `title="${info ? info.name : ''}">` +
+                        (info ? reviewGradeIcon(info.id) : '') +
+                        `<span class="rs-move-san">${S.san[idx]}</span>` +
+                        `<span class="rs-move-eval">${reviewEvalText(ev)}</span></button>`;
+                }
+                html += '</div>';
+            }
+            moves.innerHTML = html;
+        }
+        renderReviewPosition();
+    }
+
+    function buildReviewBoard() {
+        const squares = $('#rsSquares');
+        if (!squares) return;
+        const key = S.flip ? 'b' : 'w';
+        if (squares.dataset.built === key) return;
+        let html = '';
+        for (let row = 0; row < 8; ++row) {
+            for (let col = 0; col < 8; ++col) {
+                const sq = reviewSquareAt(col, row);
+                const light = ((E.fileOf(sq) + E.rankOf(sq)) & 1) !== 0;
+                html += `<div class="rs-sq ${light ? 'light' : 'dark'}"></div>`;
+            }
+        }
+        squares.innerHTML = html;
+        squares.dataset.built = key;
+    }
+
+    function reviewDisplay(sq) {
+        const f = E.fileOf(sq), r = E.rankOf(sq);
+        return S.flip ? { col: 7 - f, row: r } : { col: f, row: 7 - r };
+    }
+
+    function reviewSquareAt(col, row) {
+        const f = S.flip ? 7 - col : col;
+        const r = S.flip ? row : 7 - row;
+        return E.sqOf(f, r);
+    }
+
+    function renderReviewPosition() {
+        const d = S.reviewData;
+        if (!d || !d.positions.length) return;
+        const ply = Math.max(0, Math.min(d.ply, d.positions.length - 1));
+        const pos = d.positions[ply];
+
+        const squares = $('#rsSquares');
+        if (squares && squares.children.length === 64) {
+            const last = ply > 0 ? S.game.moves[ply - 1] : null;
+            const checked = E.inCheck(pos, pos.side);
+            for (let row = 0; row < 8; ++row) {
+                for (let col = 0; col < 8; ++col) {
+                    const el = squares.children[row * 8 + col];
+                    if (!el) continue;
+                    const sq = reviewSquareAt(col, row);
+                    el.classList.toggle('rs-last', !!last && (sq === last.from || sq === last.to));
+                    el.classList.toggle('rs-check', checked &&
+                        Math.abs(pos.board[sq]) === E.KING &&
+                        E.colorOf(pos.board[sq]) === pos.side);
+                }
+            }
+        }
+
+        const layer = $('#rsPieces');
+        if (layer) {
+            let html = '';
+            for (let sq = 0; sq < 64; ++sq) {
+                const p = pos.board[sq];
+                if (!p) continue;
+                const disp = reviewDisplay(sq);
+                html += `<div class="rs-piece" style="--col:${disp.col};--row:${disp.row};` +
+                    `background-image:url('${imgFor(p)}')"></div>`;
+            }
+            layer.innerHTML = html;
+        }
+
+        const plyEl = $('#rsPly');
+        if (plyEl) plyEl.textContent = ply + ' / ' + S.game.moves.length;
+
+        const bestEl = $('#rsBest');
+        if (bestEl) {
+            if (ply >= S.game.moves.length) {
+                bestEl.innerHTML = '<span class="rs-best-title">Партия завершена</span>' +
+                    (S.overText || 'Разбор закончен. Перейдите к любому ходу.');
+            } else {
+                const bestSan = d.bestSan[ply];
+                const played = S.san[ply];
+                const g = d.grades[ply];
+                const info = g >= 0 ? E.GRADE_INFO[g] : null;
+                const playedBest = bestSan && played && bestSan === played;
+                let line;
+                if (playedBest) {
+                    line = `Вы сыграли лучший ход <b>${played}</b>.`;
+                } else if (bestSan) {
+                    const word = g >= 0 && g <= E.G_GOOD ? 'Точнее было' : 'Лучше было';
+                    line = `${word} <b>${bestSan}</b>. Сыграно: ${played || '—'}` +
+                        (info ? ` · ${info.name}` : '') + '.';
+                } else {
+                    line = 'Лучший ход не определён.';
+                }
+                bestEl.innerHTML = '<span class="rs-best-title">Лучший ход в позиции</span>' +
+                    line + ` <span class="rs-best-eval">${reviewEvalText(d.evals[ply] || 0)}</span>`;
+            }
+        }
+
+        const comment = $('#rsComment');
+        if (comment) {
+            if (ply === 0) {
+                comment.innerHTML = '<div class="rs-comment-head"><span class="rs-comment-move">Начальная позиция</span></div>' +
+                    '<div class="rs-comment-text">Разбор показывает оценку каждого хода и подсказывает, где можно было сыграть точнее. Нажимайте на ходы или график, чтобы перейти к нужному моменту.</div>';
+            } else if (ply <= S.game.moves.length) {
+                const idx = ply - 1;
+                const c = d.comments[idx];
+                if (c) {
+                    const icon = c.id ? `<img src="assets/grades/${c.id}.png" alt="">` : '';
+                    comment.innerHTML = `<div class="rs-comment-head">${icon}` +
+                        `<span class="rs-comment-move">${Math.floor(idx / 2) + 1}${idx % 2 ? '...' : '.'} ${c.san}</span>` +
+                        `<span class="rs-comment-grade">${c.name}</span></div>` +
+                        `<div class="rs-comment-text">${c.text}</div>` +
+                        (c.bestSan && c.bestSan !== c.san
+                            ? `<div class="rs-comment-best">${c.grade >= 0 && c.grade <= E.G_GOOD ? 'Точнее было' : 'Лучше было'} <b>${c.bestSan}</b>.</div>` : '');
+                }
+            }
+        }
+
+        renderReviewArrow(pos, ply);
+        drawReviewGraph();
+
+        $$('#rsMoves .rs-move').forEach(btn => {
+            btn.classList.toggle('current',
+                parseInt(btn.dataset.rsPly, 10) === ply);
+        });
+        const current = $('#rsMoves .rs-move.current');
+        const box = $('#rsMoves');
+        if (current && box) {
+            const cr = current.getBoundingClientRect();
+            const br = box.getBoundingClientRect();
+            if (cr.top < br.top || cr.bottom > br.bottom) {
+                box.scrollTop += cr.top - br.top -
+                    Math.max(0, (br.height - cr.height) / 2);
+            }
+        }
+    }
+
+    function renderReviewArrow(pos, ply) {
+        const line = $('#rsArrowLine');
+        if (!line) return;
+        const d = S.reviewData;
+        const uci = d && ply < S.game.moves.length ? d.best[ply] : null;
+        const m = uci ? E.uciToMove(pos, uci) : null;
+        if (!m) {
+            line.style.display = 'none';
+            return;
+        }
+        const a = reviewDisplay(m.from);
+        const b = reviewDisplay(m.to);
+        const x1 = a.col + .5, y1 = a.row + .5;
+        const x2 = b.col + .5, y2 = b.row + .5;
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const sx = x1 + dx / len * .32, sy = y1 + dy / len * .32;
+        const ex = x2 - dx / len * .46, ey = y2 - dy / len * .46;
+        line.setAttribute('x1', sx);
+        line.setAttribute('y1', sy);
+        line.setAttribute('x2', ex);
+        line.setAttribute('y2', ey);
+        line.style.display = '';
+    }
+
     function drawReviewGraph() {
-        const c = $('#reviewCanvas');
+        const c = $('#rsGraph');
         if (!c) return;
+        const d = S.reviewData;
         const rect = c.getBoundingClientRect();
         const w = Math.floor(rect.width);
         const h = Math.floor(rect.height);
@@ -2096,36 +2645,48 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
+        const padL = 4, padR = 4, padT = 8, padB = 16;
+        const gw = Math.max(1, w - padL - padR);
+        const gh = Math.max(1, h - padT - padB);
         const total = Math.max(1, S.san.length);
-        const graphH = Math.max(18, h - 9);
-        const mid = graphH / 2;
-        const maxCp = 600;
-        const yFor = cp => mid -
-            Math.max(-maxCp, Math.min(maxCp, cp)) / maxCp * (mid - 4);
+        const yFor = wp => padT + gh - (Math.max(0, Math.min(100, wp)) / 100) * gh;
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, .10)';
+        ctx.strokeStyle = 'rgba(255,255,255,.09)';
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, mid + .5);
-        ctx.lineTo(w, mid + .5);
-        ctx.stroke();
-
-        const hist = S.reviewEvals || [];
-        if (hist.length) {
+        for (const p of [0, 50, 100]) {
+            const y = Math.round(yFor(p)) + .5;
             ctx.beginPath();
-            ctx.moveTo(0, mid);
-            for (let i = 0; i < hist.length; ++i)
-                ctx.lineTo((i / total) * w, yFor(hist[i] || 0));
-            const endX = ((hist.length - 1) / total) * w;
-            ctx.lineTo(endX, mid);
-            ctx.closePath();
-            ctx.fillStyle = 'rgba(232, 197, 120, .10)';
-            ctx.fill();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+        }
+
+        const evals = (d && d.evals) || [];
+        if (evals.length) {
+            for (let i = 0; i < evals.length - 1; ++i) {
+                const wp1 = reviewWinPct(evals[i] || 0);
+                const wp2 = reviewWinPct(evals[i + 1] || 0);
+                const x1 = padL + (i / total) * gw;
+                const x2 = padL + ((i + 1) / total) * gw;
+                const y1 = yFor(wp1);
+                const y2 = yFor(wp2);
+                const avg = (wp1 + wp2) / 2;
+                ctx.fillStyle = avg >= 50
+                    ? 'rgba(232,197,120,.18)'
+                    : 'rgba(120,145,175,.16)';
+                ctx.beginPath();
+                ctx.moveTo(x1, yFor(50));
+                ctx.lineTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(x2, yFor(50));
+                ctx.closePath();
+                ctx.fill();
+            }
 
             ctx.beginPath();
-            for (let i = 0; i < hist.length; ++i) {
-                const x = (i / total) * w;
-                const y = yFor(hist[i] || 0);
+            for (let i = 0; i < evals.length; ++i) {
+                const x = padL + (i / total) * gw;
+                const y = yFor(reviewWinPct(evals[i] || 0));
                 if (i === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
             }
@@ -2136,134 +2697,115 @@
         }
 
         // Полоска качества ходов
-        const sy = h - 6;
+        const sy = h - padB + 5;
+        const grades = (d && d.grades) || [];
         for (let i = 0; i < S.san.length; ++i) {
-            const g = S.grades[i];
+            const g = grades[i];
             const id = g >= 0 ? E.GRADE_INFO[g].id : '';
-            const x0 = (i / total) * w;
-            const x1 = ((i + 1) / total) * w;
-            ctx.fillStyle = REVIEW_COLORS[id] || 'rgba(255, 255, 255, .12)';
+            const x0 = padL + (i / total) * gw;
+            const x1 = padL + ((i + 1) / total) * gw;
+            ctx.fillStyle = REVIEW_COLORS[id] || 'rgba(255,255,255,.10)';
             ctx.fillRect(x0 + .3, sy, Math.max(.6, x1 - x0 - .6), 5);
         }
 
-        if (!S.san.length) {
-            ctx.fillStyle = 'rgba(255, 255, 255, .35)';
+        if (!evals.length) {
+            ctx.fillStyle = 'rgba(255,255,255,.4)';
             ctx.font = '12px system-ui, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(S.reviewLoading ? 'Анализ партии…'
-                : 'Шкала появится после разбора', w / 2, mid + 4);
+            ctx.fillText(d && d.loading ? 'Анализ партии…'
+                : 'График появится после разбора', padL + gw / 2, padT + gh / 2);
             return;
         }
 
-        const ply = S.reviewPly >= 0 ? S.reviewPly
-            : Math.max(0, hist.length - 1);
-        const mx = Math.min(w, Math.max(0, (ply / total) * w));
-        ctx.strokeStyle = 'rgba(255, 255, 255, .42)';
+        const ply = d ? Math.max(0, Math.min(d.ply, evals.length - 1)) : 0;
+        const mx = Math.min(w - padR, Math.max(padL, padL + (ply / total) * gw));
+        ctx.strokeStyle = 'rgba(255,255,255,.42)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(mx, 0);
-        ctx.lineTo(mx, graphH);
+        ctx.moveTo(mx, padT);
+        ctx.lineTo(mx, padT + gh);
         ctx.stroke();
 
-        if (hist.length) {
-            const cp = hist[Math.min(ply, hist.length - 1)] || 0;
-            ctx.beginPath();
-            ctx.arc(mx, yFor(cp), 3, 0, Math.PI * 2);
-            ctx.fillStyle = '#fff';
-            ctx.fill();
-        }
+        ctx.beginPath();
+        ctx.arc(mx, yFor(reviewWinPct(evals[ply] || 0)), 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
 
         ctx.font = '10px system-ui, sans-serif';
-        ctx.fillStyle = 'rgba(255, 255, 255, .26)';
+        ctx.fillStyle = 'rgba(255,255,255,.32)';
         ctx.textAlign = 'left';
-        ctx.fillText('+', 3, 10);
-        ctx.fillText('−', 3, graphH - 3);
+        ctx.fillText('Белые', padL + 2, padT + 9);
+        ctx.fillText('Чёрные', padL + 2, padT + gh - 3);
     }
 
-    function accuracyFor(stats, side) {
-        const s = stats && stats[side];
-        if (!s || !s.nAcc) return 100;
-        return Math.max(0, Math.min(100, Math.round(s.acc / s.nAcc)));
+    function reviewSetPly(ply) {
+        const d = S.reviewData;
+        if (!d) return;
+        d.ply = Math.max(0, Math.min(ply, S.game.moves.length));
+        renderReviewPosition();
     }
 
-    const REVIEW_ACC = {
-        brilliant: 100, great: 98, best: 100, excellent: 96,
-        good: 90, book: 100, inaccuracy: 75, mistake: 50,
-        miss: 40, blunder: 20
-    };
+    function reviewStep(dir) {
+        const d = S.reviewData;
+        if (!d) return;
+        reviewSetPly((d.ply || 0) + dir);
+    }
 
-    function finishReview(positions) {
-        const stats = {
-            [E.WHITE]: { loss: 0, n: 0, acc: 0, nAcc: 0,
-                inacc: 0, mistake: 0, blunder: 0 },
-            [E.BLACK]: { loss: 0, n: 0, acc: 0, nAcc: 0,
-                inacc: 0, mistake: 0, blunder: 0 }
-        };
-        for (let i = 0; i < S.game.moves.length; ++i) {
-            const before = positions[i];
-            const m = S.game.moves[i];
-            const mover = before.side;
-            const sign = mover === E.WHITE ? 1 : -1;
-            const best = (S.reviewEvals[i] || 0) * sign;
-            const played = (S.reviewEvals[i + 1] || 0) * sign;
-            const isBest = !!S.reviewBest[i] &&
-                S.reviewBest[i] === E.uciOf(m);
-            const res = E.classifyGrade(before, m, best, played, isBest, i);
-            S.grades[i] = res.grade;
-            const id = res.grade >= 0 ? E.GRADE_INFO[res.grade].id : '';
-            stats[mover].acc += REVIEW_ACC[id] != null ? REVIEW_ACC[id] : 100;
-            stats[mover].nAcc++;
-            if (res.grade !== E.G_BOOK) {
-                stats[mover].loss += Math.max(0, Math.min(1000, best - played));
-                stats[mover].n++;
-            }
-            if (res.grade === E.G_INACCURACY) stats[mover].inacc++;
-            else if (res.grade === E.G_MISTAKE) stats[mover].mistake++;
-            else if (res.grade === E.G_BLUNDER) stats[mover].blunder++;
+    function showReviewScreen() {
+        const screen = $('#reviewScreen');
+        if (!screen) return;
+        buildReviewBoard();
+        screen.hidden = false;
+        if (S.reviewData) {
+            if (S.reviewData.ready) renderReviewReport();
+            else renderReviewPosition();
         }
-        S.reviewSummary = stats;
     }
 
-    function reviewSummaryText() {
-        const st = S.reviewSummary;
-        if (!st) return '';
-        return 'Точность: белые ' + accuracyFor(st, E.WHITE) +
-               '% · чёрные ' + accuracyFor(st, E.BLACK) + '%';
+    function hideReviewScreen() {
+        const screen = $('#reviewScreen');
+        if (screen) screen.hidden = true;
+        const prog = $('#rsProgress');
+        if (prog) prog.hidden = true;
     }
 
-    function reviewSummaryTitle() {
-        const st = S.reviewSummary;
-        if (!st) return '';
-        const part = s => `${s.inacc} неточн., ${s.mistake} ошиб., ${s.blunder} зевк.`;
-        const loss = s => s.n ? Math.round(s.loss / s.n) : 0;
-        return 'Белые: ' + part(st[E.WHITE]) +
-               ', средняя потеря ' + loss(st[E.WHITE]) + ' сп. Чёрные: ' +
-               part(st[E.BLACK]) + ', средняя потеря ' +
-               loss(st[E.BLACK]) + ' сп.';
+    function reviewProgress(done, total, label) {
+        const prog = $('#rsProgress');
+        if (prog) prog.hidden = false;
+        const bar = $('#rsProgressBar');
+        if (bar) bar.style.width = Math.round(done / Math.max(1, total) * 100) + '%';
+        const txt = $('#rsProgressText');
+        if (txt) txt.textContent = label || ('Анализ ' + done + '/' + total);
+    }
+
+    function scheduleAutoReview() {
+        clearTimeout(S.reviewAutoTimer);
+        S.reviewAutoTimer = null;
+        if (isNetGame()) return;
+        if (!S.over || !S.san.length) return;
+        S.reviewAutoTimer = setTimeout(() => {
+            S.reviewAutoTimer = null;
+            if (!S.over || !S.san.length) return;
+            const screen = $('#reviewScreen');
+            if (screen && !screen.hidden) return;
+            const settings = $('#settingsModal');
+            if (settings && !settings.hidden) return;
+            const account = $('#accountModal');
+            if (account && !account.hidden) return;
+            openReview();
+        }, 1400);
     }
 
     async function runReview() {
-        if (!S.over || !S.san.length || S.reviewLoading) return;
+        if (!S.over || !S.san.length) return;
+        if (S.reviewData && S.reviewData.loading) {
+            showReviewScreen();
+            return;
+        }
         const token = (S.reviewToken || 0) + 1;
         S.reviewToken = token;
         S.reviewLoading = true;
         S.reviewReady = false;
-        S.reviewEvals = [];
-        S.reviewBest = [];
-        S.reviewSummary = null;
-
-        const strip = $('#reviewStrip');
-        if (strip) {
-            strip.hidden = false;
-            setTimeout(() => strip.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
-        }
-        $('#reviewTitle').textContent = 'Шкала ходов';
-        $('#reviewMeta').textContent = 'Stockfish 19 анализирует партию…';
-        $('#reviewMeta').title = '';
-        $('#reviewProgress').hidden = false;
-        $('#reviewProgressBar').style.width = '0%';
-        updateButtons();
-        drawReviewGraph();
 
         const start = S.startPos ? E.clonePosition(S.startPos)
             : E.initStart(E.newPosition());
@@ -2273,22 +2815,61 @@
             E.makeMove(walk, m);
             positions.push(E.clonePosition(walk));
         }
+
+        const data = {
+            token,
+            loading: true,
+            ready: false,
+            ply: positions.length - 1,
+            positions,
+            evals: [],
+            best: [],
+            bestSan: [],
+            grades: [],
+            comments: [],
+            stats: null,
+            phases: null,
+            accuracy: null,
+            avgLoss: null,
+            opening: '',
+            openingEval: 0,
+            depth: 16
+        };
+        S.reviewData = data;
+        S.reviewEvals = data.evals;
+        S.reviewBest = data.best;
+
+        showReviewScreen();
+        buildReviewBoard();
+        reviewProgress(0, positions.length, 'Подготовка анализа…');
+        updateButtons();
+
+        let useStockfish = !!(window.RZStockfish && RZStockfish.supported);
+        let sfFailures = 0;
         const n = positions.length;
-        $('#reviewProgressText').textContent = 'Анализ 0/' + n;
 
         for (let i = 0; i < n; ++i) {
             if (S.reviewToken !== token) return;
             const p = positions[i];
+            const legal = E.legalMoves(p);
             let cp = 0;
             let best = null;
-            if (E.legalMoves(p).length === 0) {
+
+            if (legal.length === 0) {
                 cp = E.inCheck(p, p.side) ? -E.MATE : 0;
-            } else if (window.RZStockfish && RZStockfish.supported) {
+            } else if (useStockfish) {
                 try {
-                    const r = await RZStockfish.analyze(E.toFEN(p), { depth: 10 });
+                    const r = await RZStockfish.analyze(E.toFEN(p), {
+                        depth: data.depth,
+                        timeout: 30000
+                    });
+                    if (S.reviewToken !== token) return;
                     cp = sfScoreToCp(r);
-                    best = r.bestmove;
+                    best = r.bestmove || null;
+                    sfFailures = 0;
                 } catch (e) {
+                    sfFailures++;
+                    if (sfFailures >= 2) useStockfish = false;
                     const r = E.evalPosition(p, 3);
                     cp = r.score;
                     best = r.best ? E.uciOf(r.best) : null;
@@ -2300,30 +2881,29 @@
             }
             if (S.reviewToken !== token) return;
 
-            S.reviewEvals[i] = cp * (p.side === E.WHITE ? 1 : -1);
-            S.reviewBest[i] = best;
-
-            const pct = Math.round((i + 1) / n * 100);
-            $('#reviewProgressBar').style.width = pct + '%';
-            $('#reviewProgressText').textContent = 'Анализ ' +
-                (i + 1) + '/' + n;
-            if (i === 0 || i === n - 1 || i % 2 === 0) drawReviewGraph();
-            await new Promise(r => setTimeout(r, 0));
+            data.evals[i] = cp * (p.side === E.WHITE ? 1 : -1);
+            data.best[i] = best;
+            reviewProgress(i + 1, n);
+            if (i === 0 || i === n - 1 || i % 3 === 0) drawReviewGraph();
+            if (i % 2 === 0)
+                await new Promise(r => setTimeout(r, 0));
         }
 
         if (S.reviewToken !== token) return;
-        finishReview(positions);
+
+        finishReviewData(data);
+        data.loading = false;
+        data.ready = true;
         S.reviewLoading = false;
         S.reviewReady = true;
-        $('#reviewProgress').hidden = true;
-        $('#reviewMeta').textContent = reviewSummaryText();
-        $('#reviewMeta').title = reviewSummaryTitle();
-        setReview(S.game.moves.length);
-        renderMoves();
-        renderMarks();
-        drawReviewGraph();
+
+        const prog = $('#rsProgress');
+        if (prog) prog.hidden = true;
+        data.ply = S.game.moves.length;
+        renderReviewReport();
         updateButtons();
-        setNotice('Разбор готов. Кликайте по шкале или ходам.', 4000);
+        setNotice('Разбор готов: точность ' + data.accuracy[E.WHITE] + '% / ' +
+            data.accuracy[E.BLACK] + '%.', 4500);
     }
 
     function openReview() {
@@ -2331,38 +2911,38 @@
             setNotice('Разбор доступен после окончания партии', 3000);
             return;
         }
-        if (!S.san.length || S.reviewLoading) return;
-        if (S.reviewReady) {
-            const strip = $('#reviewStrip');
-            if (strip) {
-                strip.hidden = false;
-                setTimeout(() => strip.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
-            }
-            if (S.reviewPly < 0) setReview(S.game.moves.length);
-            else { renderBanner(); drawReviewGraph(); }
+        if (!S.san.length) return;
+        if (S.reviewData && S.reviewData.loading) {
+            showReviewScreen();
+            return;
+        }
+        if (S.reviewData && S.reviewData.ready) {
+            showReviewScreen();
             return;
         }
         runReview();
     }
 
     function closeReview() {
-        if (S.reviewLoading) {
+        if (S.reviewData && S.reviewData.loading) {
             S.reviewToken = (S.reviewToken || 0) + 1;
+            S.reviewData.loading = false;
+            S.reviewData = null;
             S.reviewLoading = false;
-            $('#reviewProgress').hidden = true;
         }
-        const strip = $('#reviewStrip');
-        if (strip) strip.hidden = true;
-        if (S.reviewPly >= 0) exitReview();
+        hideReviewScreen();
         updateButtons();
     }
 
-    function onReviewClick(ev) {
-        if (!S.reviewReady || !S.san.length) return;
-        const rect = $('#reviewCanvas').getBoundingClientRect();
+    function onReviewGraphClick(ev) {
+        const d = S.reviewData;
+        if (!d || !d.ready) return;
+        const c = $('#rsGraph');
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
         if (!rect.width) return;
         const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-        setReview(Math.round(x * S.san.length));
+        reviewSetPly(Math.round(x * S.san.length));
     }
 
     // --------------------------------------------------------
@@ -3297,8 +3877,21 @@
         $('#btnPgn').addEventListener('click', () => copyText(buildPgn()));
         $('#btnAnalyze').addEventListener('click', analyze);
         $('#btnReview').addEventListener('click', openReview);
-        $('#reviewClose').addEventListener('click', closeReview);
-        $('#reviewCanvas').addEventListener('click', onReviewClick);
+        $('#rsClose').addEventListener('click', closeReview);
+        $('#rsProgressHide').addEventListener('click', closeReview);
+        $('#rsGraph').addEventListener('click', onReviewGraphClick);
+        $('#rsStart').addEventListener('click', () => reviewSetPly(0));
+        $('#rsPrev').addEventListener('click', () => reviewStep(-1));
+        $('#rsNext').addEventListener('click', () => reviewStep(1));
+        $('#rsEnd').addEventListener('click', () => reviewSetPly(S.game.moves.length));
+        $('#rsMoves').addEventListener('click', ev => {
+            const btn = ev.target.closest('[data-rs-ply]');
+            if (btn) reviewSetPly(parseInt(btn.dataset.rsPly, 10));
+        });
+        $('#rsKey').addEventListener('click', ev => {
+            const btn = ev.target.closest('[data-rs-ply]');
+            if (btn) reviewSetPly(parseInt(btn.dataset.rsPly, 10));
+        });
 
         $('#movesPanel').addEventListener('click', ev => {
             const tab = ev.target.closest('.tab');
@@ -3353,6 +3946,26 @@
                 closeCutscene();
                 return;
             }
+            const reviewScreen = $('#reviewScreen');
+            if (reviewScreen && !reviewScreen.hidden) {
+                if (ev.key === 'Escape') {
+                    ev.preventDefault();
+                    closeReview();
+                } else if (ev.key === 'ArrowLeft') {
+                    ev.preventDefault();
+                    reviewStep(-1);
+                } else if (ev.key === 'ArrowRight') {
+                    ev.preventDefault();
+                    reviewStep(1);
+                } else if (ev.key === 'Home') {
+                    ev.preventDefault();
+                    reviewSetPly(0);
+                } else if (ev.key === 'End') {
+                    ev.preventDefault();
+                    reviewSetPly(S.game.moves.length);
+                }
+                return;
+            }
             if (ev.ctrlKey || ev.metaKey) {
                 if (ev.key === 'z' || ev.key === 'Z') { ev.preventDefault(); undoMove(); }
                 if (ev.key === 'n' || ev.key === 'N') {
@@ -3386,7 +3999,7 @@
             updateSeg();
             renderPieces();
             renderMarks();
-            drawReviewGraph();
+            if (S.reviewData && S.reviewData.ready) drawReviewGraph();
         });
     }
 
