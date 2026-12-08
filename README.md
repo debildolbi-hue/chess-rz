@@ -150,7 +150,7 @@ tests/netpeer.js  тестовый соперник (Node)
 tests/nethost.js  тестовый хост (Node)
 assets/           фигуры, значки оценок, звуки
 assets/stockfish/ Stockfish 19 Lite single-threaded (JS + WASM)
-assets/legends/   портреты Фишера, Карлсена, Накамуры (SVG) и romzzzeus (PNG)
+assets/legends/   портреты Фишера, Карлсена, Накамуры и romzzzeus (PNG)
 ```
 
 ## Тесты

@@ -29,7 +29,7 @@
             rating: 2785,
             depth: 4,
             spread: 6,
-            avatar: 'assets/legends/fischer.svg',
+            avatar: 'assets/legends/fischer.png',
             introQuotes: [
                 { text: 'Я не верю в психологию. Я верю в хорошие ходы.', source: 'цитата, 1972' },
                 { text: 'Шахматы — это война за доской.', source: 'цитата' },
@@ -72,7 +72,7 @@
             rating: 2816,
             depth: 4,
             spread: 26,
-            avatar: 'assets/legends/nakamura.svg',
+            avatar: 'assets/legends/nakamura.png',
             introQuotes: [
                 { text: 'Блиц — это шахматы на скорости света.', source: 'реплика' },
                 { text: 'Пока соперник думает, я уже сделал ход.', source: 'реплика' },
@@ -116,7 +116,7 @@
             rating: 2882,
             depth: 5,
             spread: 0,
-            avatar: 'assets/legends/carlsen.svg',
+            avatar: 'assets/legends/carlsen.png',
             introQuotes: [
                 { text: 'Я не играю идеально. Я играю лучше соперника.', source: 'цитата' },
                 { text: 'Не нужно быть гением, чтобы играть в шахматы. Достаточно быть точнее.', source: 'цитата' },
@@ -889,7 +889,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2h';
+        img.src = 'assets/photo.png?v=1.1.2i';
     }
 
     function openMode(mode) {
