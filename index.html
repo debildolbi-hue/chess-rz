@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2i">
+<link rel="stylesheet" href="css/style.css?v=1.1.2j">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -213,10 +213,31 @@
         <div class="coords-ranks right" id="coordRight"></div>
       </div>
 
+      <!-- Шкала оценок и разбор партии -->
+      <div class="review-strip" id="reviewStrip" hidden>
+        <div class="review-head">
+          <span class="review-title" id="reviewTitle">Шкала ходов</span>
+          <span class="review-meta" id="reviewMeta"></span>
+          <button class="review-close" id="reviewClose" title="Скрыть шкалу" aria-label="Скрыть шкалу">×</button>
+        </div>
+        <div class="review-graph-wrap">
+          <canvas id="reviewCanvas" aria-label="Шкала оценок ходов"></canvas>
+          <div class="review-progress" id="reviewProgress" hidden>
+            <span id="reviewProgressText">Анализ…</span>
+            <span class="review-progress-track">
+              <span class="review-progress-bar" id="reviewProgressBar"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
       <div class="bottombar">
         <div class="status"><span class="status-dot" id="statusDot"></span>
           <span id="statusText">Ход белых</span></div>
         <div class="grow"></div>
+        <button class="ghost-btn" id="btnReview" hidden title="Разбор партии">
+          <svg class="ic"><use href="#i-chart"></use></svg><span>Разбор партии</span>
+        </button>
         <button class="ghost-btn" id="btnPgn">
           <svg class="ic"><use href="#i-copy"></use></svg><span>Копировать PGN</span>
         </button>
@@ -473,12 +494,12 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2i"></script>
-<script src="js/engine.js?v=1.1.2i"></script>
-<script src="js/sound.js?v=1.1.2i"></script>
-<script src="js/net.js?v=1.1.2i"></script>
-<script src="js/sf.js?v=1.1.2i"></script>
-<script src="js/ui.js?v=1.1.2i"></script>
+<script src="js/config.js?v=1.1.2j"></script>
+<script src="js/engine.js?v=1.1.2j"></script>
+<script src="js/sound.js?v=1.1.2j"></script>
+<script src="js/net.js?v=1.1.2j"></script>
+<script src="js/sf.js?v=1.1.2j"></script>
+<script src="js/ui.js?v=1.1.2j"></script>
 </body>
 </html>
 

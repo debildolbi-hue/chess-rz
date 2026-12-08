@@ -225,6 +225,12 @@
         result: 0,
         overText: '',
         reviewPly: -1,
+        reviewReady: false,
+        reviewLoading: false,
+        reviewEvals: [],
+        reviewBest: [],
+        reviewSummary: null,
+        reviewToken: 0,
         lastMove: null,
         checkSq: -1,
         mateSq: -1,
@@ -724,6 +730,14 @@
         }
         // В лобби LEGENDS кнопка «Новая партия» не нужна
         $('#btnNew').disabled = isLegends() && !S.legendsGame;
+
+        const reviewBtn = $('#btnReview');
+        if (reviewBtn) {
+            reviewBtn.hidden = !S.over || !S.san.length;
+            reviewBtn.disabled = S.reviewLoading;
+            const label = reviewBtn.querySelector('span');
+            if (label) label.textContent = S.reviewLoading ? 'Анализ…' : 'Разбор партии';
+        }
     }
 
     function renderNotice() {
@@ -749,6 +763,7 @@
     function renderBanner() {
         const b = $('#banner');
         if (!S.over) { b.hidden = true; return; }
+        if (S.reviewPly >= 0) { b.hidden = true; return; }
         let title, cls = '';
         if (S.result === 2) { title = 'Ничья'; }
         else if (isNetGame() || (isLegends() && S.legendsGame)) {
@@ -773,9 +788,9 @@
         if (S.mode === MODE.NET) {
             if (S.rematchIn) hint = 'Соперник предлагает реванш';
             else if (S.rematchOut) hint = 'Ждём ответа соперника на реванш…';
-            else hint = '«Реванш» — справа сверху, «Сеть» — вернуться в лобби';
+            else hint = '«Реванш» — справа сверху, «Разбор партии» — внизу';
         } else {
-            hint = '«Новая партия» — справа сверху';
+            hint = '«Новая партия» — справа сверху, «Разбор партии» — внизу';
         }
         $('#bannerHint').textContent = hint;
         b.hidden = false;
@@ -797,6 +812,7 @@
         renderNotice();
         renderToggles();
         renderLegendSay();
+        if (!$('#reviewStrip').hidden) drawReviewGraph();
     }
 
     function renderToggles() {
@@ -889,7 +905,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2i';
+        img.src = 'assets/photo.png?v=1.1.2j';
     }
 
     function openMode(mode) {
@@ -958,6 +974,15 @@
         S.result = 0;
         S.overText = '';
         S.reviewPly = -1;
+        S.reviewReady = false;
+        S.reviewLoading = false;
+        S.reviewEvals = [];
+        S.reviewBest = [];
+        S.reviewSummary = null;
+        S.reviewToken = (S.reviewToken || 0) + 1;
+        if ($('#reviewStrip')) $('#reviewStrip').hidden = true;
+        if ($('#reviewProgress')) $('#reviewProgress').hidden = true;
+        if ($('#btnReview')) $('#btnReview').hidden = true;
         S.lastMove = null;
         S.checkSq = -1;
         S.mateSq = -1;
@@ -1551,6 +1576,8 @@
         highlightMoves();
         updateClocks();
         renderStatus();
+        renderBanner();
+        drawReviewGraph();
     }
     function exitReview() {
         S.reviewPly = -1;
@@ -1564,6 +1591,305 @@
         highlightMoves();
         updateClocks();
         renderStatus();
+        renderBanner();
+        drawReviewGraph();
+    }
+
+    // --------------------------------------------------------
+    //  Шкала ходов и разбор партии
+    // --------------------------------------------------------
+    const REVIEW_COLORS = {
+        brilliant: '#1fc7c0',
+        great: '#4f9bd9',
+        best: '#7ac142',
+        excellent: '#6bbf59',
+        good: '#86b08a',
+        book: '#b08a5e',
+        inaccuracy: '#e6b23a',
+        mistake: '#e8873a',
+        miss: '#ee6352',
+        blunder: '#e23b3b'
+    };
+
+    function drawReviewGraph() {
+        const c = $('#reviewCanvas');
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
+        const w = Math.floor(rect.width);
+        const h = Math.floor(rect.height);
+        if (!w || !h) return;
+        const dpr = window.devicePixelRatio || 1;
+        const cw = Math.round(w * dpr);
+        const ch = Math.round(h * dpr);
+        if (c.width !== cw || c.height !== ch) {
+            c.width = cw;
+            c.height = ch;
+        }
+        const ctx = c.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const total = Math.max(1, S.san.length);
+        const graphH = Math.max(18, h - 9);
+        const mid = graphH / 2;
+        const maxCp = 600;
+        const yFor = cp => mid -
+            Math.max(-maxCp, Math.min(maxCp, cp)) / maxCp * (mid - 4);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, .10)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, mid + .5);
+        ctx.lineTo(w, mid + .5);
+        ctx.stroke();
+
+        const hist = S.reviewEvals || [];
+        if (hist.length) {
+            ctx.beginPath();
+            ctx.moveTo(0, mid);
+            for (let i = 0; i < hist.length; ++i)
+                ctx.lineTo((i / total) * w, yFor(hist[i] || 0));
+            const endX = ((hist.length - 1) / total) * w;
+            ctx.lineTo(endX, mid);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(232, 197, 120, .10)';
+            ctx.fill();
+
+            ctx.beginPath();
+            for (let i = 0; i < hist.length; ++i) {
+                const x = (i / total) * w;
+                const y = yFor(hist[i] || 0);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#e8c578';
+            ctx.lineWidth = 1.8;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        }
+
+        // Полоска качества ходов
+        const sy = h - 6;
+        for (let i = 0; i < S.san.length; ++i) {
+            const g = S.grades[i];
+            const id = g >= 0 ? E.GRADE_INFO[g].id : '';
+            const x0 = (i / total) * w;
+            const x1 = ((i + 1) / total) * w;
+            ctx.fillStyle = REVIEW_COLORS[id] || 'rgba(255, 255, 255, .12)';
+            ctx.fillRect(x0 + .3, sy, Math.max(.6, x1 - x0 - .6), 5);
+        }
+
+        if (!S.san.length) {
+            ctx.fillStyle = 'rgba(255, 255, 255, .35)';
+            ctx.font = '12px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(S.reviewLoading ? 'Анализ партии…'
+                : 'Шкала появится после разбора', w / 2, mid + 4);
+            return;
+        }
+
+        const ply = S.reviewPly >= 0 ? S.reviewPly
+            : Math.max(0, hist.length - 1);
+        const mx = Math.min(w, Math.max(0, (ply / total) * w));
+        ctx.strokeStyle = 'rgba(255, 255, 255, .42)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(mx, 0);
+        ctx.lineTo(mx, graphH);
+        ctx.stroke();
+
+        if (hist.length) {
+            const cp = hist[Math.min(ply, hist.length - 1)] || 0;
+            ctx.beginPath();
+            ctx.arc(mx, yFor(cp), 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+        }
+
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, .26)';
+        ctx.textAlign = 'left';
+        ctx.fillText('+', 3, 10);
+        ctx.fillText('−', 3, graphH - 3);
+    }
+
+    function accuracyFor(stats, side) {
+        const s = stats && stats[side];
+        if (!s || !s.nAcc) return 100;
+        return Math.max(0, Math.min(100, Math.round(s.acc / s.nAcc)));
+    }
+
+    const REVIEW_ACC = {
+        brilliant: 100, great: 98, best: 100, excellent: 96,
+        good: 90, book: 100, inaccuracy: 75, mistake: 50,
+        miss: 40, blunder: 20
+    };
+
+    function finishReview(positions) {
+        const stats = {
+            [E.WHITE]: { loss: 0, n: 0, acc: 0, nAcc: 0,
+                inacc: 0, mistake: 0, blunder: 0 },
+            [E.BLACK]: { loss: 0, n: 0, acc: 0, nAcc: 0,
+                inacc: 0, mistake: 0, blunder: 0 }
+        };
+        for (let i = 0; i < S.game.moves.length; ++i) {
+            const before = positions[i];
+            const m = S.game.moves[i];
+            const mover = before.side;
+            const sign = mover === E.WHITE ? 1 : -1;
+            const best = (S.reviewEvals[i] || 0) * sign;
+            const played = (S.reviewEvals[i + 1] || 0) * sign;
+            const isBest = !!S.reviewBest[i] &&
+                S.reviewBest[i] === E.uciOf(m);
+            const res = E.classifyGrade(before, m, best, played, isBest, i);
+            S.grades[i] = res.grade;
+            const id = res.grade >= 0 ? E.GRADE_INFO[res.grade].id : '';
+            stats[mover].acc += REVIEW_ACC[id] != null ? REVIEW_ACC[id] : 100;
+            stats[mover].nAcc++;
+            if (res.grade !== E.G_BOOK) {
+                stats[mover].loss += Math.max(0, Math.min(1000, best - played));
+                stats[mover].n++;
+            }
+            if (res.grade === E.G_INACCURACY) stats[mover].inacc++;
+            else if (res.grade === E.G_MISTAKE) stats[mover].mistake++;
+            else if (res.grade === E.G_BLUNDER) stats[mover].blunder++;
+        }
+        S.reviewSummary = stats;
+    }
+
+    function reviewSummaryText() {
+        const st = S.reviewSummary;
+        if (!st) return '';
+        return 'Точность: белые ' + accuracyFor(st, E.WHITE) +
+               '% · чёрные ' + accuracyFor(st, E.BLACK) + '%';
+    }
+
+    function reviewSummaryTitle() {
+        const st = S.reviewSummary;
+        if (!st) return '';
+        const part = s => `${s.inacc} неточн., ${s.mistake} ошиб., ${s.blunder} зевк.`;
+        const loss = s => s.n ? Math.round(s.loss / s.n) : 0;
+        return 'Белые: ' + part(st[E.WHITE]) +
+               ', средняя потеря ' + loss(st[E.WHITE]) + ' сп. Чёрные: ' +
+               part(st[E.BLACK]) + ', средняя потеря ' +
+               loss(st[E.BLACK]) + ' сп.';
+    }
+
+    async function runReview() {
+        if (!S.over || !S.san.length || S.reviewLoading) return;
+        const token = (S.reviewToken || 0) + 1;
+        S.reviewToken = token;
+        S.reviewLoading = true;
+        S.reviewReady = false;
+        S.reviewEvals = [];
+        S.reviewBest = [];
+        S.reviewSummary = null;
+
+        const strip = $('#reviewStrip');
+        if (strip) strip.hidden = false;
+        $('#reviewTitle').textContent = 'Шкала ходов';
+        $('#reviewMeta').textContent = 'Stockfish 19 анализирует партию…';
+        $('#reviewMeta').title = '';
+        $('#reviewProgress').hidden = false;
+        $('#reviewProgressBar').style.width = '0%';
+        updateButtons();
+        drawReviewGraph();
+
+        const start = S.startPos ? E.clonePosition(S.startPos)
+            : E.initStart(E.newPosition());
+        const walk = E.clonePosition(start);
+        const positions = [E.clonePosition(start)];
+        for (const m of S.game.moves) {
+            E.makeMove(walk, m);
+            positions.push(E.clonePosition(walk));
+        }
+        const n = positions.length;
+        $('#reviewProgressText').textContent = 'Анализ 0/' + n;
+
+        for (let i = 0; i < n; ++i) {
+            if (S.reviewToken !== token) return;
+            const p = positions[i];
+            let cp = 0;
+            let best = null;
+            if (E.legalMoves(p).length === 0) {
+                cp = E.inCheck(p, p.side) ? -E.MATE : 0;
+            } else if (window.RZStockfish && RZStockfish.supported) {
+                try {
+                    const r = await RZStockfish.analyze(E.toFEN(p), { depth: 10 });
+                    cp = sfScoreToCp(r);
+                    best = r.bestmove;
+                } catch (e) {
+                    const r = E.evalPosition(p, 3);
+                    cp = r.score;
+                    best = r.best ? E.uciOf(r.best) : null;
+                }
+            } else {
+                const r = E.evalPosition(p, 3);
+                cp = r.score;
+                best = r.best ? E.uciOf(r.best) : null;
+            }
+            if (S.reviewToken !== token) return;
+
+            S.reviewEvals[i] = cp * (p.side === E.WHITE ? 1 : -1);
+            S.reviewBest[i] = best;
+
+            const pct = Math.round((i + 1) / n * 100);
+            $('#reviewProgressBar').style.width = pct + '%';
+            $('#reviewProgressText').textContent = 'Анализ ' +
+                (i + 1) + '/' + n;
+            if (i === 0 || i === n - 1 || i % 2 === 0) drawReviewGraph();
+            await new Promise(r => setTimeout(r, 0));
+        }
+
+        if (S.reviewToken !== token) return;
+        finishReview(positions);
+        S.reviewLoading = false;
+        S.reviewReady = true;
+        $('#reviewProgress').hidden = true;
+        $('#reviewMeta').textContent = reviewSummaryText();
+        $('#reviewMeta').title = reviewSummaryTitle();
+        setReview(0);
+        renderMoves();
+        renderMarks();
+        drawReviewGraph();
+        updateButtons();
+        setNotice('Разбор готов. Кликайте по шкале или ходам.', 4000);
+    }
+
+    function openReview() {
+        if (!S.over) {
+            setNotice('Разбор доступен после окончания партии', 3000);
+            return;
+        }
+        if (!S.san.length || S.reviewLoading) return;
+        if (S.reviewReady) {
+            const strip = $('#reviewStrip');
+            if (strip) strip.hidden = false;
+            if (S.reviewPly < 0) setReview(0);
+            else { renderBanner(); drawReviewGraph(); }
+            return;
+        }
+        runReview();
+    }
+
+    function closeReview() {
+        if (S.reviewLoading) {
+            S.reviewToken = (S.reviewToken || 0) + 1;
+            S.reviewLoading = false;
+            $('#reviewProgress').hidden = true;
+        }
+        const strip = $('#reviewStrip');
+        if (strip) strip.hidden = true;
+        if (S.reviewPly >= 0) exitReview();
+        updateButtons();
+    }
+
+    function onReviewClick(ev) {
+        if (!S.reviewReady || !S.san.length) return;
+        const rect = $('#reviewCanvas').getBoundingClientRect();
+        if (!rect.width) return;
+        const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        setReview(Math.round(x * S.san.length));
     }
 
     // --------------------------------------------------------
@@ -2330,6 +2656,9 @@
 
         $('#btnPgn').addEventListener('click', () => copyText(buildPgn()));
         $('#btnAnalyze').addEventListener('click', analyze);
+        $('#btnReview').addEventListener('click', openReview);
+        $('#reviewClose').addEventListener('click', closeReview);
+        $('#reviewCanvas').addEventListener('click', onReviewClick);
 
         $('#movesPanel').addEventListener('click', ev => {
             const tab = ev.target.closest('.tab');
@@ -2416,6 +2745,7 @@
             updateSeg();
             renderPieces();
             renderMarks();
+            drawReviewGraph();
         });
     }
 
