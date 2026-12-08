@@ -1054,6 +1054,12 @@ body.center-board .sidebar {
 
 .pinfo { flex: 1 1 auto; min-width: 0; }
 .pname { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 15px; }
+.pname > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .flag {
   width: 20px; height: 14px; border-radius: 2px; flex: none;
   background: linear-gradient(#fff 0 33%, #2f6fed 33% 66%, #e43d3d 66% 100%);

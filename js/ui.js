@@ -306,6 +306,7 @@
         onlineGame: false,
         host: false,
         onlineColor: E.WHITE,
+        opponentName: '',
         session: '',
         topic: '',
         room: '',
@@ -969,13 +970,26 @@
                                side !== S.humanColor;
             const legend = legendSide ? LEGENDS[S.legend] : null;
 
-            name.textContent = legend ? legend.name : sideName(side);
+            let displayName = legend ? legend.name : sideName(side);
+            let accountShown = false;
+            if (!legend && isNetGame() && S.onlineGame) {
+                const n = side === S.onlineColor
+                    ? accountName() : S.opponentName;
+                if (n) { displayName = n; accountShown = true; }
+            }
+            name.textContent = displayName;
+            name.title = displayName;
             card.dataset.side = side;
             card.querySelector('.flag').hidden = !!legend;
 
             const avatar = $('#avatar' + idx);
             if (legend) {
                 avatar.src = legendAvatarSrc(legend.id);
+                avatar.classList.add('on');
+            } else if (accountShown) {
+                avatar.src = monogramAvatar(
+                    displayName.trim().charAt(0).toUpperCase(),
+                    '#3b5a7a', '#1a2634');
                 avatar.classList.add('on');
             } else {
                 avatar.classList.remove('on');
@@ -1280,7 +1294,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2s';
+        img.src = 'assets/photo.png?v=1.1.2t';
     }
 
     function openMode(mode) {
@@ -2562,8 +2576,20 @@
         });
     }
 
+    function accountName() {
+        if (!window.RZAccount) return '';
+        const cur = RZAccount.current();
+        return cur ? String(cur.name || '').slice(0, 24) : '';
+    }
+
+    function netStartPayload() {
+        const name = accountName();
+        return String(S.timeMinutes) + (name ? '|' + name : '');
+    }
+
     function createGame() {
         S.online = true;
+        S.opponentName = '';
         S.room = RZNET.randomId(8);
         S.session = RZNET.randomId(8, '0123456789abcdef');
         S.topic = CFG.topicPrefix + S.room;
@@ -2594,6 +2620,7 @@
 
     function joinGame() {
         S.online = true;
+        S.opponentName = '';
         const code = ($('#roomInput').value || '').trim().toLowerCase()
             .replace(/[^a-z0-9]/g, '');
         if (code.length !== 8) {
@@ -2614,7 +2641,7 @@
                 if (!S.online || !S.mqtt || !S.mqtt.connected) return;
                 S.netState = NET.WAITING;
                 setNetStatus('Подключение к комнате…');
-                netSend('JOIN');
+                netSend('JOIN', accountName());
                 S.netLastJoin = performance.now();
                 S.netLastRecv = performance.now();
                 S.netWaitStart = performance.now();
@@ -2644,7 +2671,7 @@
                 }
             } else {
                 if (now - S.netLastJoin > 1500) {
-                    netSend('JOIN');
+                    netSend('JOIN', accountName());
                     S.netLastJoin = now;
                 }
                 if (now - S.netWaitStart > 35000) {
@@ -2660,7 +2687,7 @@
             // QoS 0 может потерять единственное сообщение.
             if (S.host && !S.netGuestSeen &&
                 now - S.netStartAt < 12000 && now - S.netLastStart > 700) {
-                netSend('START', String(S.timeMinutes));
+                netSend('START', netStartPayload());
                 S.netLastStart = now;
             }
             if (now - S.netLastPing > 3000) {
@@ -2745,6 +2772,7 @@
         S.netLastRecv = 0;
         S.netGrades = {};
         S.netStatus = '';
+        S.opponentName = '';
         $('#roomInput').value = '';
         $('#roomBox').hidden = true;
         $('#btnCancel').hidden = true;
@@ -2770,12 +2798,15 @@
 
         if (type === 'JOIN') {
             if (S.host) {
+                const parts = String(msg.payload || '').split('|');
+                const guestName = String(parts[0] || '').trim().slice(0, 24);
+                if (guestName) S.opponentName = guestName;
                 if (S.netState === NET.WAITING && !S.onlineGame) {
-                    netSend('START', String(S.timeMinutes));
+                    netSend('START', netStartPayload());
                     startOnlineGame(E.WHITE, S.timeMinutes);
                 } else if (S.onlineGame && !S.netGuestSeen) {
                     // Гость не получил START — повторяем, но не выгоняем его
-                    netSend('START', String(S.timeMinutes));
+                    netSend('START', netStartPayload());
                 }
             }
             return;
@@ -2784,10 +2815,19 @@
         if (type === 'START') {
             if (!S.host && S.netState === NET.WAITING && !S.onlineGame) {
                 if (msg.session) S.session = msg.session;
-                let minutes = parseInt(msg.payload, 10);
+                const parts = String(msg.payload || '').split('|');
+                const hostName = String(parts[1] || '').trim().slice(0, 24);
+                if (hostName) S.opponentName = hostName;
+                let minutes = parseInt(parts[0], 10);
                 if (!(minutes > 0 && minutes <= 180)) minutes = S.timeMinutes;
                 startOnlineGame(E.BLACK, minutes);
             }
+            return;
+        }
+
+        if (type === 'PROFILE') {
+            S.opponentName = String(msg.payload || '').trim().slice(0, 24);
+            renderCards();
             return;
         }
 
@@ -3072,6 +3112,7 @@
         });
         $('#accountLogout').addEventListener('click', () => {
             if (window.RZAccount) RZAccount.logout();
+            if (S.online) netSend('PROFILE', '');
             setAccountTab('login');
             refreshAccountUI();
             setNotice('Вы вышли из аккаунта', 2500);
@@ -3086,6 +3127,7 @@
                 await RZAccount.login($('#loginName').value, $('#loginPass').value);
                 $('#loginPass').value = '';
                 refreshAccountUI();
+                if (S.online) netSend('PROFILE', accountName());
                 setNotice('Вход выполнен', 2500);
             } catch (e) {
                 err.textContent = e.message || 'Не удалось войти';
@@ -3111,6 +3153,7 @@
                 $('#regPass').value = '';
                 $('#regPass2').value = '';
                 refreshAccountUI();
+                if (S.online) netSend('PROFILE', accountName());
                 setNotice('Аккаунт создан', 2500);
             } catch (e) {
                 err.textContent = e.message || 'Не удалось создать аккаунт';
@@ -3335,6 +3378,7 @@
         if (btn) btn.title = cur
             ? cur.name + ' · ' + cur.stats.elo + ' Elo'
             : 'Аккаунт';
+        if (!S.home) renderCards();
         const auth = $('#accountAuth');
         const profile = $('#accountProfile');
         if (auth) auth.hidden = !!cur;
