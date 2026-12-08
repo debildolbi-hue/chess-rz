@@ -13,6 +13,8 @@
         grades: true,
         anim: true,
         centerBoard: false,
+        boardTheme: 'brown',
+        pieceSet: 'neo',
         aiRating: 1200
     };
 

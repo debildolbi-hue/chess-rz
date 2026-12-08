@@ -1,5 +1,5 @@
-п»ї// ------------------------------------------------------------
-//  РРЅС‚РµСЂС„РµР№СЃ РёРіСЂС‹
+// ------------------------------------------------------------
+//  Интерфейс игры
 // ------------------------------------------------------------
 (function () {
     'use strict';
@@ -13,182 +13,182 @@
     const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
     // --------------------------------------------------------
-    //  РЎРѕСЃС‚РѕСЏРЅРёРµ
+    //  Состояние
     // --------------------------------------------------------
     const MODE = { AI: 'ai', LEGENDS: 'legends', NET: 'net' };
 
     // --------------------------------------------------------
-    //  Р›РµРіРµРЅРґС‹: С…Р°СЂР°РєС‚РµСЂ, СЃРёР»Р° Рё СЂРµРїР»РёРєРё
+    //  Легенды: характер, сила и реплики
     // --------------------------------------------------------
     const LEGENDS = {
         fischer: {
             id: 'fischer',
-            name: 'Р‘РѕР±Р±Рё Р¤РёС€РµСЂ',
-            short: 'Р¤РёС€РµСЂ',
-            meta: '11-Р№ С‡РµРјРїРёРѕРЅ РјРёСЂР°',
+            name: 'Бобби Фишер',
+            short: 'Фишер',
+            meta: '11-й чемпион мира',
             rating: 2785,
             depth: 4,
             spread: 6,
             avatar: 'assets/legends/fischer.png',
             introQuotes: [
-                { text: 'РЇ РЅРµ РІРµСЂСЋ РІ РїСЃРёС…РѕР»РѕРіРёСЋ. РЇ РІРµСЂСЋ РІ С…РѕСЂРѕС€РёРµ С…РѕРґС‹.', source: 'С†РёС‚Р°С‚Р°, 1972' },
-                { text: 'РЁР°С…РјР°С‚С‹ вЂ” СЌС‚Рѕ РІРѕР№РЅР° Р·Р° РґРѕСЃРєРѕР№.', source: 'С†РёС‚Р°С‚Р°' },
-                { text: 'РЇ Р»СЋР±Р»СЋ РјРѕРјРµРЅС‚, РєРѕРіРґР° Р»РѕРјР°РµС‚СЃСЏ СЌРіРѕ СЃРѕРїРµСЂРЅРёРєР°.', source: 'С†РёС‚Р°С‚Р°' },
-                { text: 'Р’СЃС‘, С‡РµРіРѕ СЏ С…РѕС‡Сѓ, вЂ” РёРіСЂР°С‚СЊ РІ С€Р°С…РјР°С‚С‹.', source: 'С†РёС‚Р°С‚Р°' }
+                { text: 'Я не верю в психологию. Я верю в хорошие ходы.', source: 'цитата, 1972' },
+                { text: 'Шахматы — это война за доской.', source: 'цитата' },
+                { text: 'Я люблю момент, когда ломается эго соперника.', source: 'цитата' },
+                { text: 'Всё, чего я хочу, — играть в шахматы.', source: 'цитата' }
             ],
             introSays: [
-                'Р”РѕРіРѕРІРѕСЂРёС‚РµСЃСЊ РјРµР¶РґСѓ СЃРѕР±РѕР№. РЎРѕ РјРЅРѕР№ РґРѕРіРѕРІРѕСЂРёС‚СЊСЃСЏ РЅРµ РІС‹Р№РґРµС‚.',
-                'Р”РѕСЃРєР° РїРѕРєР°Р¶РµС‚, РєС‚Рѕ Р·РґРµСЃСЊ С‡РµРјРїРёРѕРЅ.',
-                'РЎР°РґРёС‚РµСЃСЊ. РџРѕРїСЂРѕР±СѓР№С‚Рµ СЃС‹РіСЂР°С‚СЊ С‚РѕС‡РЅРѕ.'
+                'Договоритесь между собой. Со мной договориться не выйдет.',
+                'Доска покажет, кто здесь чемпион.',
+                'Садитесь. Попробуйте сыграть точно.'
             ],
             quotes: {
                 start: [
-                    'РџРѕРєР°Р¶РµРј РёРј, РєР°Рє РёРіСЂР°СЋС‚ РІ С€Р°С…РјР°С‚С‹.',
-                    'РЇ РЅРµ РІРµСЂСЋ РІ РїСЃРёС…РѕР»РѕРіРёСЋ. РЇ РІРµСЂСЋ РІ С…РѕСЂРѕС€РёРµ С…РѕРґС‹.',
-                    'Р”РѕСЃРєР° РІСЃС‘ СЂР°СЃСЃРєР°Р¶РµС‚.'
+                    'Покажем им, как играют в шахматы.',
+                    'Я не верю в психологию. Я верю в хорошие ходы.',
+                    'Доска всё расскажет.'
                 ],
                 move: [
-                    'Р•СЃС‚РµСЃС‚РІРµРЅРЅС‹Р№ С…РѕРґ.',
-                    'РџРѕР·РёС†РёСЏ С‚СЂРµР±СѓРµС‚ РёРјРµРЅРЅРѕ СЌС‚РѕРіРѕ.',
-                    'РўРёС€Рµ РµРґРµС€СЊ вЂ” РґР°Р»СЊС€Рµ Р±СѓРґРµС€СЊ.',
-                    'РўРѕС‡РЅРѕСЃС‚СЊ РїСЂРµР¶РґРµ РІСЃРµРіРѕ.'
+                    'Естественный ход.',
+                    'Позиция требует именно этого.',
+                    'Тише едешь — дальше будешь.',
+                    'Точность прежде всего.'
                 ],
-                check: ['РЁР°С…. Р”СѓРјР°Р№ РІРЅРёРјР°С‚РµР»СЊРЅРµРµ.'],
+                check: ['Шах. Думай внимательнее.'],
                 mistake: [
-                    'РћС€РёР±РєР°. РўРµРїРµСЂСЊ СЏ РЅРµ СѓРїСѓС‰Сѓ.',
-                    'РўР°Рє РёРіСЂР°С‚СЊ РЅРµР»СЊР·СЏ.',
-                    'РЎРїР°СЃРёР±Рѕ Р·Р° С„РёРіСѓСЂСѓ.'
+                    'Ошибка. Теперь я не упущу.',
+                    'Так играть нельзя.',
+                    'Спасибо за фигуру.'
                 ],
-                win: ['РҐРѕСЂРѕС€Р°СЏ РїР°СЂС‚РёСЏ. РќРѕ С€Р°С…РјР°С‚С‹ вЂ” СЌС‚Рѕ С‚РѕС‡РЅРѕСЃС‚СЊ.'],
-                lose: ['Р”Р°Р¶Рµ С‡РµРјРїРёРѕРЅС‹ РїСЂРѕРёРіСЂС‹РІР°СЋС‚. Р РµРІР°РЅС€?'],
-                draw: ['РќРёС‡СЊСЏ вЂ” РґРѕСЃС‚РѕР№РЅС‹Р№ СЂРµР·СѓР»СЊС‚Р°С‚.']
+                win: ['Хорошая партия. Но шахматы — это точность.'],
+                lose: ['Даже чемпионы проигрывают. Реванш?'],
+                draw: ['Ничья — достойный результат.']
             }
         },
         nakamura: {
             id: 'nakamura',
-            name: 'РҐРёРєР°СЂСѓ РќР°РєР°РјСѓСЂР°',
-            short: 'РќР°РєР°РјСѓСЂР°',
-            meta: '5-РєСЂР°С‚РЅС‹Р№ С‡РµРјРїРёРѕРЅ РЎРЁРђ',
+            name: 'Хикару Накамура',
+            short: 'Накамура',
+            meta: '5-кратный чемпион США',
             rating: 2816,
             depth: 4,
             spread: 26,
             avatar: 'assets/legends/nakamura.png',
             introQuotes: [
-                { text: 'Р‘Р»РёС† вЂ” СЌС‚Рѕ С€Р°С…РјР°С‚С‹ РЅР° СЃРєРѕСЂРѕСЃС‚Рё СЃРІРµС‚Р°.', source: 'СЂРµРїР»РёРєР°' },
-                { text: 'РџРѕРєР° СЃРѕРїРµСЂРЅРёРє РґСѓРјР°РµС‚, СЏ СѓР¶Рµ СЃРґРµР»Р°Р» С…РѕРґ.', source: 'СЂРµРїР»РёРєР°' },
-                { text: 'РўР°РєС‚РёРєР° вЂ” СЌС‚Рѕ РїСЂРѕСЃС‚Рѕ СЃРєРѕСЂРѕСЃС‚СЊ РјС‹СЃР»Рё.', source: 'СЂРµРїР»РёРєР°' },
-                { text: 'РЇ РЅРµ РЅРµСЂРІРЅРёС‡Р°СЋ. РЇ СЂР°Р·РіРѕРЅСЏСЋСЃСЊ.', source: 'СЂРµРїР»РёРєР°' },
-                { text: 'РЎРєСѓС‡РЅС‹С… РїР°СЂС‚РёР№ РЅРµ Р±С‹РІР°РµС‚. Р‘С‹РІР°РµС‚ РјРµРґР»РµРЅРЅР°СЏ РёРіСЂР°.', source: 'СЂРµРїР»РёРєР°' }
+                { text: 'Блиц — это шахматы на скорости света.', source: 'реплика' },
+                { text: 'Пока соперник думает, я уже сделал ход.', source: 'реплика' },
+                { text: 'Тактика — это просто скорость мысли.', source: 'реплика' },
+                { text: 'Я не нервничаю. Я разгоняюсь.', source: 'реплика' },
+                { text: 'Скучных партий не бывает. Бывает медленная игра.', source: 'реплика' }
             ],
             introSays: [
-                'Р“РѕС‚РѕРІ? РўРѕРіРґР° РїРѕРіРЅР°Р»Рё. РўРѕР»СЊРєРѕ Р±С‹СЃС‚СЂРѕ.',
-                'РќРµ Р·РµРІР°Р№ вЂ” СЏ РЅРµ Р¶РґСѓ.',
-                'РџРѕРєР°Р¶Рё СЃРІРѕР№ Р»СѓС‡С€РёР№ Р±Р»РёС†.'
+                'Готов? Тогда погнали. Только быстро.',
+                'Не зевай — я не жду.',
+                'Покажи свой лучший блиц.'
             ],
             quotes: {
                 start: [
-                    'РџРѕРіРЅР°Р»Рё. РўРѕР»СЊРєРѕ Р±С‹СЃС‚СЂРѕ!',
-                    'Р‘Р»РёС† вЂ” СЌС‚Рѕ РјРѕСЏ СЃС‚РёС…РёСЏ.',
-                    'РџРѕРєР°Р¶Рё, РЅР° С‡С‚Рѕ СЃРїРѕСЃРѕР±РµРЅ.'
+                    'Погнали. Только быстро!',
+                    'Блиц — это моя стихия.',
+                    'Покажи, на что способен.'
                 ],
                 move: [
-                    'РќРµРїР»РѕС…Рѕ. РќРѕ СЏ Р±С‹СЃС‚СЂРµРµ.',
-                    'Р’РёР¶Сѓ С‚Р°РєС‚РёРєСѓ Р·Р° СЃРµРєСѓРЅРґСѓ.',
-                    'Р”Р°Р»СЊС€Рµ РёРЅС‚РµСЂРµСЃРЅРµРµ.',
-                    'РќРµ Р·РµРІР°Р№!'
+                    'Неплохо. Но я быстрее.',
+                    'Вижу тактику за секунду.',
+                    'Дальше интереснее.',
+                    'Не зевай!'
                 ],
-                check: ['РЁР°С…! РќРµ Р·РµРІР°Р№.'],
+                check: ['Шах! Не зевай.'],
                 mistake: [
-                    'РћР№, Р·РµРІРѕРє! РЎРїР°СЃРёР±Рѕ.',
-                    'РЎР»РёС€РєРѕРј РјРµРґР»РµРЅРЅРѕ!',
-                    'РўР°Рє РЅРµР»СЊР·СЏ, РґСЂСѓР¶РёС‰Рµ.'
+                    'Ой, зевок! Спасибо.',
+                    'Слишком медленно!',
+                    'Так нельзя, дружище.'
                 ],
-                win: ['Р“Р“! Р•С‰С‘?'],
-                lose: ['Р›Р°РґРЅРѕ, С‚С‹ С…РѕСЂРѕС€. Р РµРІР°РЅС€!'],
-                draw: ['РќРёС‡СЊСЏ? РќСѓ Р»Р°РґРЅРѕ, Р±С‹РІР°РµС‚.']
+                win: ['ГГ! Ещё?'],
+                lose: ['Ладно, ты хорош. Реванш!'],
+                draw: ['Ничья? Ну ладно, бывает.']
             }
         },
         carlsen: {
             id: 'carlsen',
-            name: 'РњР°РіРЅСѓСЃ РљР°СЂР»СЃРµРЅ',
-            short: 'РљР°СЂР»СЃРµРЅ',
-            meta: '16-Р№ С‡РµРјРїРёРѕРЅ РјРёСЂР°',
+            name: 'Магнус Карлсен',
+            short: 'Карлсен',
+            meta: '16-й чемпион мира',
             rating: 2882,
             depth: 5,
             spread: 0,
             avatar: 'assets/legends/carlsen.png',
             introQuotes: [
-                { text: 'РЇ РЅРµ РёРіСЂР°СЋ РёРґРµР°Р»СЊРЅРѕ. РЇ РёРіСЂР°СЋ Р»СѓС‡С€Рµ СЃРѕРїРµСЂРЅРёРєР°.', source: 'С†РёС‚Р°С‚Р°' },
-                { text: 'РќРµ РЅСѓР¶РЅРѕ Р±С‹С‚СЊ РіРµРЅРёРµРј, С‡С‚РѕР±С‹ РёРіСЂР°С‚СЊ РІ С€Р°С…РјР°С‚С‹. Р”РѕСЃС‚Р°С‚РѕС‡РЅРѕ Р±С‹С‚СЊ С‚РѕС‡РЅРµРµ.', source: 'С†РёС‚Р°С‚Р°' },
-                { text: 'РЁР°С…РјР°С‚С‹ вЂ” СЌС‚Рѕ РЅРµ РїСЂРѕ С…РѕРґС‹. Р­С‚Рѕ РїСЂРѕ РёРґРµРё.', source: 'С†РёС‚Р°С‚Р°' },
-                { text: 'РҐРѕСЂРѕС€Р°СЏ РїР°СЂС‚РёСЏ Р»СЋР±РёС‚ С‚РµСЂРїРµРЅРёРµ.', source: 'С†РёС‚Р°С‚Р°' }
+                { text: 'Я не играю идеально. Я играю лучше соперника.', source: 'цитата' },
+                { text: 'Не нужно быть гением, чтобы играть в шахматы. Достаточно быть точнее.', source: 'цитата' },
+                { text: 'Шахматы — это не про ходы. Это про идеи.', source: 'цитата' },
+                { text: 'Хорошая партия любит терпение.', source: 'цитата' }
             ],
             introSays: [
-                'РЎР°РґРёС‚РµСЃСЊ. РџРѕСЃРјРѕС‚СЂРёРј, РЅР° С‡С‚Рѕ РІС‹ СЃРїРѕСЃРѕР±РЅС‹.',
-                'РќРµ СЃРїРµС€РёС‚Рµ. РЇ РЅРёРєСѓРґР° РЅРµ С‚РѕСЂРѕРїР»СЋСЃСЊ.',
-                'РЇ РёРіСЂР°СЋ СЃ РїСЏС‚Рё Р»РµС‚. РќР°С‡РЅС‘Рј.'
+                'Садитесь. Посмотрим, на что вы способны.',
+                'Не спешите. Я никуда не тороплюсь.',
+                'Я играю с пяти лет. Начнём.'
             ],
             quotes: {
                 start: [
-                    'РќР°С‡РЅС‘Рј. РРіСЂР°Р№С‚Рµ РІРЅРёРјР°С‚РµР»СЊРЅРѕ.',
-                    'РЇ РЅРµ РіРѕРЅСЋСЃСЊ Р·Р° РєСЂР°СЃРѕС‚РѕР№. РЇ РіРѕРЅСЋСЃСЊ Р·Р° СЂРµР·СѓР»СЊС‚Р°С‚РѕРј.',
-                    'РџРѕСЃРјРѕС‚СЂРёРј, РЅР°СЃРєРѕР»СЊРєРѕ РІС‹ С‚РѕС‡РЅС‹.'
+                    'Начнём. Играйте внимательно.',
+                    'Я не гонюсь за красотой. Я гонюсь за результатом.',
+                    'Посмотрим, насколько вы точны.'
                 ],
                 move: [
-                    'Р›РѕРіРёС‡РЅС‹Р№ С…РѕРґ.',
-                    'РџРѕР·РёС†РёСЏ РїРѕРґСЃРєР°Р·С‹РІР°РµС‚ СЂРµС€РµРЅРёРµ.',
-                    'РЇ РїСЂРѕСЃС‚Рѕ СѓР»СѓС‡С€Р°СЋ С„РёРіСѓСЂС‹.',
-                    'РўРµСЂРїРµРЅРёРµ. Р’СЃС‘ РёРґС‘С‚ РїРѕ РїР»Р°РЅСѓ.'
+                    'Логичный ход.',
+                    'Позиция подсказывает решение.',
+                    'Я просто улучшаю фигуры.',
+                    'Терпение. Всё идёт по плану.'
                 ],
-                check: ['РЁР°С…. РЎРїРѕРєРѕР№РЅРѕ вЂ” Сѓ РІР°СЃ РµС‰С‘ РµСЃС‚СЊ Р·Р°С‰РёС‚Р°.'],
+                check: ['Шах. Спокойно — у вас ещё есть защита.'],
                 mistake: [
-                    'РќРµС‚РѕС‡РЅРѕСЃС‚СЊ. Р­С‚РѕРіРѕ РґРѕСЃС‚Р°С‚РѕС‡РЅРѕ.',
-                    'РЇ СЌС‚Рѕ СѓС‡С‚Сѓ.',
-                    'РўРµРїРµСЂСЊ РїРѕР·РёС†РёСЏ РёРіСЂР°РµС‚ Р·Р° РјРµРЅСЏ.'
+                    'Неточность. Этого достаточно.',
+                    'Я это учту.',
+                    'Теперь позиция играет за меня.'
                 ],
-                win: ['РЎРїР°СЃРёР±Рѕ Р·Р° РїР°СЂС‚РёСЋ. Р РµРІР°РЅС€?'],
-                lose: ['РҐРѕСЂРѕС€Р°СЏ РёРіСЂР°. Р’С‹ РјРµРЅСЏ РїРµСЂРµРёРіСЂР°Р»Рё.'],
-                draw: ['РќРёС‡СЊСЏ вЂ” С‡РµСЃС‚РЅС‹Р№ СЂРµР·СѓР»СЊС‚Р°С‚.']
+                win: ['Спасибо за партию. Реванш?'],
+                lose: ['Хорошая игра. Вы меня переиграли.'],
+                draw: ['Ничья — честный результат.']
             }
         },
         romzzzeus: {
             id: 'romzzzeus',
             name: 'romzzzeus',
             short: 'romzzzeus',
-            meta: 'VOV4IK В· 1500 Elo',
+            meta: 'VOV4IK · 1500 Elo',
             rating: 1500,
             depth: 3,
             spread: 90,
             style: 'trap',
             avatar: 'assets/legends/romzzzeus.png',
             introQuotes: [
-                { text: 'С…РѕС‚РёС‚Рµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ С‡С‚Рѕ СЌС‚РѕС‚ РґРѕР»Р±Р°РµР± Р·Р° С‡Р°СЃ РЅР°РїРёСЃР°Р»?', source: 'VOV4IK' }
+                { text: 'хотите посмотреть что этот долбаеб за час написал?', source: 'VOV4IK' }
             ],
             introSays: [
-                'С…РѕС‚РёС‚Рµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ С‡С‚Рѕ СЌС‚РѕС‚ РґРѕР»Р±Р°РµР± Р·Р° С‡Р°СЃ РЅР°РїРёСЃР°Р»?'
+                'хотите посмотреть что этот долбаеб за час написал?'
             ],
             quotes: {
                 start: [
-                    'СЏ С‚Рѕ РѕС‚СЃРѕСЃСѓ Р±С‹СЃС‚СЂРѕ Рё СЃРїР»СЋРЅСѓ, Р° РІС‹ РµС‰Рµ РґРѕР»РіРѕ РЅРµ РѕС‚РјРѕРµС‚Рµ СЃРІРѕР№ С‡Р»РµРЅ РѕС‚ РјРѕРёС… СЃР»СЋРЅРµР№',
-                    'РіРѕ РІС‹РµР±С‹РІР°С‚СЊСЃСЏ'
+                    'я то отсосу быстро и сплюну, а вы еще долго не отмоете свой член от моих слюней',
+                    'го выебываться'
                 ],
                 move: [
-                    'РїСЂРѕРєРЅРё',
-                    'СЏ РІРёРґРµР» С‚Р°РєРѕРµ Сѓ РҐРёРєР°СЂСѓ'
+                    'прокни',
+                    'я видел такое у Хикару'
                 ],
-                check: ['С€Р°С…'],
+                check: ['шах'],
                 mistake: [
-                    'РґРѕР»Р±Р°РµР±',
-                    'Р»Р°СЂРї'
+                    'долбаеб',
+                    'ларп'
                 ],
                 win: ['GG'],
-                lose: ['РєР°Рє СЏ Рё РіРѕРІРѕСЂРёР»'],
+                lose: ['как я и говорил'],
                 draw: ['GG WP']
             }
         }
     };
 
-    // РђРІР°С‚Р°СЂ-РјРѕРЅРѕРіСЂР°РјРјР° РґР»СЏ Р»РµРіРµРЅРґС‹ Р±РµР· РїРѕСЂС‚СЂРµС‚Р°
+    // Аватар-монограмма для легенды без портрета
     function monogramAvatar(letters, from, to) {
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">' +
             '<defs><radialGradient id="g" cx="35%" cy="25%">' +
@@ -201,6 +201,52 @@
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
     const NET = { LOBBY: 0, CONNECTING: 1, WAITING: 2, PLAYING: 3, ERROR: 4 };
+
+    // Темы доски и наборы фигур
+    const BOARD_THEMES = [
+        { id: 'green',   name: 'Зелёная',     light: '#ebecd0', dark: '#739552' },
+        { id: 'brown',   name: 'Коричневая',  light: '#f0d9b5', dark: '#b58863' },
+        { id: 'blue',    name: 'Синяя',       light: '#dee3e6', dark: '#8ca2ad' },
+        { id: 'gray',    name: 'Серая',       light: '#e8e8e8', dark: '#a0a0a0' },
+        { id: 'purple',  name: 'Фиолетовая',  light: '#e8e1f0', dark: '#8877a0' },
+        { id: 'wood',    name: 'Дерево',      light: '#d9b382', dark: '#9c6b3f' },
+        { id: 'marble',  name: 'Мрамор',      light: '#e8e8e8', dark: '#7a8b99' },
+        { id: 'night',   name: 'Ночь',        light: '#4a4a4a', dark: '#2b2b2b' },
+        { id: 'coffee',  name: 'Кофе',        light: '#d8c3a5', dark: '#8b6f47' }
+    ];
+
+    const PIECE_SETS = [
+        { id: 'neo',        name: 'Neo' },
+        { id: 'classic',    name: 'Classic' },
+        { id: 'wood',       name: 'Wood' },
+        { id: 'glass',      name: 'Glass' },
+        { id: 'alpha',      name: 'Alpha' },
+        { id: 'book',       name: 'Book' },
+        { id: 'bubblegum',  name: 'Bubblegum' },
+        { id: 'club',       name: 'Club' },
+        { id: 'dash',       name: 'Dash' },
+        { id: 'game_room',  name: 'Game Room' },
+        { id: 'gothic',     name: 'Gothic' },
+        { id: 'light',      name: 'Light' },
+        { id: 'maya',       name: 'Maya' },
+        { id: 'modern',     name: 'Modern' },
+        { id: 'nature',     name: 'Nature' },
+        { id: 'neo_wood',   name: 'Neo-Wood' },
+        { id: 'ocean',      name: 'Ocean' },
+        { id: 'space',      name: 'Space' },
+        { id: 'tournament', name: 'Tournament' },
+        { id: 'vintage',    name: 'Vintage' }
+    ];
+
+    function boardThemeId() {
+        const id = CFG.settings.boardTheme;
+        return BOARD_THEMES.some(t => t.id === id) ? id : 'brown';
+    }
+
+    function pieceSetId() {
+        const id = CFG.settings.pieceSet;
+        return PIECE_SETS.some(s => s.id === id) ? id : 'neo';
+    }
 
     const S = {
         mode: MODE.AI,
@@ -249,12 +295,12 @@
         notice: '',
         noticeUntil: 0,
         startFen: '',
-        // С‡Р°СЃС‹
+        // часы
         clockMsW: 600000,
         clockMsB: 600000,
         clockStamp: 0,
         clockRun: false,
-        // СЃРµС‚СЊ
+        // сеть
         online: false,
         onlineGame: false,
         host: false,
@@ -290,7 +336,7 @@
     };
 
     // --------------------------------------------------------
-    //  РџСЂРѕРІРµСЂРєР° РґРѕРїСѓСЃС‚РёРјРѕСЃС‚Рё РґРµР№СЃС‚РІРёР№
+    //  Проверка допустимости действий
     // --------------------------------------------------------
     function isNetGame() { return S.mode === MODE.NET && S.onlineGame; }
     function isLegends() { return S.mode === MODE.LEGENDS; }
@@ -306,11 +352,11 @@
         if (isLegends() && !S.legendsGame) return false;
         return true;
     }
-    function sideName(side) { return side === E.WHITE ? 'Р‘РµР»С‹Рµ' : 'Р§С‘СЂРЅС‹Рµ'; }
+    function sideName(side) { return side === E.WHITE ? 'Белые' : 'Чёрные'; }
     function imgFor(p) {
         if (!p) return '';
-        return 'assets/pieces/' + (p > 0 ? 'w' : 'b') +
-               ' pnbrqk'[Math.abs(p)] + '.png';
+        return 'assets/pieces/' + pieceSetId() + '/' +
+               (p > 0 ? 'w' : 'b') + ' pnbrqk'[Math.abs(p)] + '.png';
     }
     function gradeImg(g) {
         if (g < 0 || g >= E.GRADE_INFO.length) return '';
@@ -318,7 +364,7 @@
     }
 
     // --------------------------------------------------------
-    //  РќР°СЃС‚СЂРѕР№РєРё, С‚РµРјР°
+    //  Настройки, тема
     // --------------------------------------------------------
     function applySettings() {
         SND.setEnabled(CFG.settings.sound);
@@ -326,6 +372,12 @@
             t.classList.toggle('on', !!CFG.settings[t.dataset.toggle]);
         });
         document.body.classList.toggle('center-board', !!CFG.settings.centerBoard);
+        document.body.dataset.board = boardThemeId();
+        const mini = $('#csMini');
+        if (mini) {
+            mini.dataset.built = '';
+            mini.innerHTML = '';
+        }
         $('#coordTop').style.display = CFG.settings.coords ? '' : 'none';
         $('#coordBottom').style.display = CFG.settings.coords ? '' : 'none';
         $('#coordLeft').style.display = CFG.settings.coords ? '' : 'none';
@@ -341,7 +393,59 @@
     }
 
     // --------------------------------------------------------
-    //  Р”РѕСЃРєР°
+    //  Выбор темы доски и набора фигур
+    // --------------------------------------------------------
+    function renderThemePicker() {
+        const bg = $('#boardThemeGrid');
+        if (bg) {
+            bg.innerHTML = BOARD_THEMES.map(t =>
+                `<button class="board-theme-btn" data-board="${t.id}" title="${t.name}">` +
+                `<span class="mini-board">` +
+                `<i style="background:${t.light}"></i><i style="background:${t.dark}"></i>` +
+                `<i style="background:${t.dark}"></i><i style="background:${t.light}"></i>` +
+                `</span><span>${t.name}</span></button>`
+            ).join('');
+        }
+        const pg = $('#pieceThemeGrid');
+        if (pg) {
+            pg.innerHTML = PIECE_SETS.map(s =>
+                `<button class="piece-set-btn" data-piece="${s.id}" title="${s.name}">` +
+                `<span class="ps-preview">` +
+                `<img src="assets/pieces/${s.id}/wn.png" alt="">` +
+                `<img src="assets/pieces/${s.id}/bn.png" alt="">` +
+                `</span><span class="ps-name">${s.name}</span></button>`
+            ).join('');
+        }
+        syncThemePicker();
+    }
+
+    function syncThemePicker() {
+        const b = boardThemeId();
+        const p = pieceSetId();
+        $$('#boardThemeGrid .board-theme-btn').forEach(btn =>
+            btn.classList.toggle('active', btn.dataset.board === b));
+        $$('#pieceThemeGrid .piece-set-btn').forEach(btn =>
+            btn.classList.toggle('active', btn.dataset.piece === p));
+    }
+
+    function selectBoardTheme(id) {
+        if (!BOARD_THEMES.some(t => t.id === id)) return;
+        CFG.settings.boardTheme = id;
+        CFG.save();
+        document.body.dataset.board = id;
+        syncThemePicker();
+    }
+
+    function selectPieceSet(id) {
+        if (!PIECE_SETS.some(s => s.id === id)) return;
+        CFG.settings.pieceSet = id;
+        CFG.save();
+        applySettings();
+        syncThemePicker();
+    }
+
+    // --------------------------------------------------------
+    //  Доска
     // --------------------------------------------------------
     function displayOf(sq) {
         const f = E.fileOf(sq), r = E.rankOf(sq);
@@ -393,7 +497,7 @@
         layer.innerHTML = html;
     }
 
-    // РћС‚РѕР±СЂР°Р¶РµРЅРёРµ РґР»СЏ РїСЂРѕСЃРјРѕС‚СЂР° РїР°СЂС‚РёРё: РїРѕР·РёС†РёСЏ РјРѕР¶РµС‚ Р±С‹С‚СЊ РёСЃС‚РѕСЂРёС‡РµСЃРєРѕР№
+    // Отображение для просмотра партии: позиция может быть исторической
     let viewCache = null;
     function viewPosition() {
         if (S.reviewPly < 0) return { pos: S.game.pos, ply: S.game.moves.length };
@@ -409,7 +513,7 @@
     }
 
     // --------------------------------------------------------
-    //  РњР°С‚РµСЂРёР°Р» Рё РѕС†РµРЅРєР° РїРѕР·РёС†РёРё
+    //  Материал и оценка позиции
     // --------------------------------------------------------
     const MATERIAL_VALUE = {
         [E.PAWN]: 1, [E.KNIGHT]: 3, [E.BISHOP]: 3,
@@ -480,16 +584,16 @@
             .map(p => `<img src="${imgFor(p)}" alt="">`).join('');
 
         const top = $('#materialRailTop');
-        if (top) top.title = 'Р§С‘СЂРЅС‹Рµ: ' + m.black +
-            ', Р±РµР»С‹Рµ: ' + m.white + ', РїРµСЂРµРІРµСЃ ' + diffText(diff);
+        if (top) top.title = 'Чёрные: ' + m.black +
+            ', белые: ' + m.white + ', перевес ' + diffText(diff);
         const bottom = $('#materialRailBottom');
-        if (bottom) bottom.title = 'Р‘РµР»С‹Рµ: ' + m.white +
-            ', С‡С‘СЂРЅС‹Рµ: ' + m.black + ', РїРµСЂРµРІРµСЃ ' + diffText(diff);
+        if (bottom) bottom.title = 'Белые: ' + m.white +
+            ', чёрные: ' + m.black + ', перевес ' + diffText(diff);
     }
 
     function formatEval(cp, mate) {
         if (mate != null) {
-            return (mate > 0 ? '#' : 'в€’#') + Math.abs(mate);
+            return (mate > 0 ? '#' : '?#') + Math.abs(mate);
         }
         if (!Number.isFinite(cp)) cp = 0;
         const v = cp / 100;
@@ -508,7 +612,7 @@
         const bar = $('#evalBar');
         if (bar) {
             bar.classList.toggle('flip', !!S.flip);
-            bar.title = 'РћС†РµРЅРєР° РїРѕР·РёС†РёРё: ' + formatEval(S.evalWhiteCp, mate);
+            bar.title = 'Оценка позиции: ' + formatEval(S.evalWhiteCp, mate);
         }
         const el = $('#matEval');
         if (el) {
@@ -546,11 +650,11 @@
             const cp = sfScoreToCp(r) * sign;
             const mate = r.mate != null ? r.mate * sign : null;
             setEvalBar(cp, mate);
-        } catch (e) { /* РѕСЃС‚Р°С‘С‚СЃСЏ Р±С‹СЃС‚СЂР°СЏ РѕС†РµРЅРєР° */ }
+        } catch (e) { /* остаётся быстрая оценка */ }
     }
 
     // --------------------------------------------------------
-    //  РџРµСЂРµС‚Р°СЃРєРёРІР°РЅРёРµ С„РёРіСѓСЂ
+    //  Перетаскивание фигур
     // --------------------------------------------------------
     function onPiecePointerDown(ev) {
         if (S.drag) return;
@@ -691,7 +795,7 @@
     }
 
     // --------------------------------------------------------
-    //  РљР»РѕРЅС‹/С‡Р°СЃС‹/СЃС‚Р°С‚СѓСЃ
+    //  Клоны/часы/статус
     // --------------------------------------------------------
     function resetClocks(minutes) {
         const ms = (minutes || 10) * 60000;
@@ -719,8 +823,8 @@
     function onTimeout(winner) {
         if (S.over) return;
         const text = winner === E.WHITE
-            ? 'Р’СЂРµРјСЏ РІС‹С€Р»Рѕ вЂ” РїРѕР±РµРґРёР»Рё Р±РµР»С‹Рµ'
-            : 'Р’СЂРµРјСЏ РІС‹С€Р»Рѕ вЂ” РїРѕР±РµРґРёР»Рё С‡С‘СЂРЅС‹Рµ';
+            ? 'Время вышло — победили белые'
+            : 'Время вышло — победили чёрные';
         if (isNetGame()) {
             if (S.onlineColor !== winner) netSend('TIMEOUT');
             endOnlineGame(winner, text);
@@ -747,7 +851,7 @@
             const chip = $('#turn' + (id === '#clock0' ? '0' : '1'));
             const show = !S.over && S.game.pos.side === side && !S.reviewPly;
             chip.hidden = !show;
-            if (show) chip.textContent = 'РҐРѕРґ ' + (side === E.WHITE ? 'Р±РµР»С‹С…' : 'С‡С‘СЂРЅС‹С…');
+            if (show) chip.textContent = 'Ход ' + (side === E.WHITE ? 'белых' : 'чёрных');
             $(id === '#clock0' ? '#card0' : '#card1').classList.toggle('active', show);
         };
         set('#clock0', top === E.WHITE ? S.clockMsW : S.clockMsB, top);
@@ -755,35 +859,35 @@
     }
 
     function statusText() {
-        if (S.mode === MODE.AI && S.aiSetup) return 'Р’С‹Р±РµСЂРёС‚Рµ СЃР»РѕР¶РЅРѕСЃС‚СЊ';
+        if (S.mode === MODE.AI && S.aiSetup) return 'Выберите сложность';
         if (S.mode === MODE.NET && !S.onlineGame) {
-            return S.netState === NET.WAITING ? (S.netStatus || 'РћР¶РёРґР°РЅРёРµ СЃРѕРїРµСЂРЅРёРєР°вЂ¦')
-                                              : 'РЎРµС‚РµРІРѕРµ Р»РѕР±Р±Рё';
+            return S.netState === NET.WAITING ? (S.netStatus || 'Ожидание соперника…')
+                                              : 'Сетевое лобби';
         }
         if (isLegends() && !S.legendsGame)
-            return 'LEGENDS вЂ” РІС‹Р±РµСЂРёС‚Рµ СЃРѕРїРµСЂРЅРёРєР°';
+            return 'LEGENDS — выберите соперника';
         if (S.reviewPly >= 0) {
-            if (S.reviewPly === 0) return 'РќР°С‡Р°Р»СЊРЅРѕРµ РїРѕР»РѕР¶РµРЅРёРµ';
-            return 'РџСЂРѕСЃРјРѕС‚СЂ: ' + S.san[S.reviewPly - 1];
+            if (S.reviewPly === 0) return 'Начальное положение';
+            return 'Просмотр: ' + S.san[S.reviewPly - 1];
         }
         if (S.over && S.overText) return S.overText;
         switch (E.gameStatus(S.game)) {
             case E.Status.CHECKMATE:
-                return 'РњР°С‚! РџРѕР±РµРґРёР»Рё ' +
-                    (S.game.pos.side === E.WHITE ? 'С‡С‘СЂРЅС‹Рµ' : 'Р±РµР»С‹Рµ');
-            case E.Status.STALEMATE: return 'РџР°С‚ вЂ” РЅРёС‡СЊСЏ';
-            case E.Status.DRAW50: return 'РќРёС‡СЊСЏ: РїСЂР°РІРёР»Рѕ 50 С…РѕРґРѕРІ';
-            case E.Status.DRAW_REPETITION: return 'РќРёС‡СЊСЏ: РїРѕРІС‚РѕСЂРµРЅРёРµ РїРѕР·РёС†РёРё';
-            case E.Status.DRAW_MATERIAL: return 'РќРёС‡СЊСЏ: РЅРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РјР°С‚РµСЂРёР°Р»Р°';
+                return 'Мат! Победили ' +
+                    (S.game.pos.side === E.WHITE ? 'чёрные' : 'белые');
+            case E.Status.STALEMATE: return 'Пат — ничья';
+            case E.Status.DRAW50: return 'Ничья: правило 50 ходов';
+            case E.Status.DRAW_REPETITION: return 'Ничья: повторение позиции';
+            case E.Status.DRAW_MATERIAL: return 'Ничья: недостаточно материала';
             default: break;
         }
-        let s = 'РҐРѕРґ ' + (S.game.pos.side === E.WHITE ? 'Р±РµР»С‹С…' : 'С‡С‘СЂРЅС‹С…');
-        if (E.inCheck(S.game.pos, S.game.pos.side)) s += ' вЂ” С€Р°С…!';
+        let s = 'Ход ' + (S.game.pos.side === E.WHITE ? 'белых' : 'чёрных');
+        if (E.inCheck(S.game.pos, S.game.pos.side)) s += ' — шах!';
         return s;
     }
 
     function renderStatus() {
-        $('#statusText').textContent = S.thinking ? 'РљРѕРјРїСЊСЋС‚РµСЂ РґСѓРјР°РµС‚вЂ¦'
+        $('#statusText').textContent = S.thinking ? 'Компьютер думает…'
                                                   : statusText();
         const dot = $('#statusDot');
         dot.classList.toggle('red', S.over);
@@ -792,7 +896,7 @@
     }
 
     // --------------------------------------------------------
-    //  РљР°СЂС‚РѕС‡РєРё РёРіСЂРѕРєРѕРІ
+    //  Карточки игроков
     // --------------------------------------------------------
     function legendAvatarSrc(id) {
         const L = LEGENDS[id];
@@ -801,8 +905,8 @@
         return monogramAvatar(L.monogram || '?', '#8e3434', '#341919');
     }
 
-    // РЎР»РѕР¶РЅРѕСЃС‚СЊ РєРѕРјРїСЊСЋС‚РµСЂР°: 100вЂ“3000 -> РіР»СѓР±РёРЅР° + РґРѕРїСѓСЃРє СЃР»СѓС‡Р°Р№РЅРѕСЃС‚Рё.
-    // Р§РµРј РЅРёР¶Рµ С‡РёСЃР»Рѕ, С‚РµРј С€РёСЂРµ РІС‹Р±РѕСЂ В«РЅРµ СЃР°РјС‹С… Р»СѓС‡С€РёС…В» С…РѕРґРѕРІ.
+    // Сложность компьютера: 100–3000 -> глубина + допуск случайности.
+    // Чем ниже число, тем шире выбор «не самых лучших» ходов.
     function aiConfig(rating) {
         const r = Math.max(100, Math.min(3000, rating));
         if (r < 250) return { depth: 1, spread: 1100 };
@@ -831,7 +935,7 @@
         if (av) av.textContent = r;
     }
 
-    // РљР°Р¶РґС‹Р№ СЂР°Р· РЅРѕРІР°СЏ С†РёС‚Р°С‚Р° РЅР° РєР°СЂС‚РѕС‡РєР°С… РІ Р»РѕР±Р±Рё
+    // Каждый раз новая цитата на карточках в лобби
     function renderLegendQuotes() {
         for (const id of Object.keys(LEGENDS)) {
             const L = LEGENDS[id];
@@ -839,7 +943,7 @@
                 '.legend-card[data-legend="' + id + '"] .legend-quote');
             if (!el || !L.introQuotes || !L.introQuotes.length) continue;
             const q = L.introQuotes[Math.floor(Math.random() * L.introQuotes.length)];
-            el.textContent = 'В«' + q.text + 'В»';
+            el.textContent = '«' + q.text + '»';
         }
     }
 
@@ -877,7 +981,7 @@
                 avatar.removeAttribute('src');
             }
 
-            // Р’Р·СЏС‚С‹Рµ С„РёРіСѓСЂС‹: С‚Рѕ, С‡С‚Рѕ СЌС‚РѕС‚ РёРіСЂРѕРє Р·Р°Р±СЂР°Р» Сѓ СЃРѕРїРµСЂРЅРёРєР°
+            // Взятые фигуры: то, что этот игрок забрал у соперника
             const cap = S.game.captured.filter(c => c.by === side);
             $('#cap' + idx).innerHTML = cap.map(c =>
                 `<img src="${imgFor(c.piece)}" alt="">`).join('');
@@ -898,7 +1002,7 @@
             }
             if (vsComputer() && isHuman) {
                 pright.appendChild(sideChip);
-                sideChip.textContent = S.humanColor === E.WHITE ? 'Р±РµР»С‹Рµ' : 'С‡С‘СЂРЅС‹Рµ';
+                sideChip.textContent = S.humanColor === E.WHITE ? 'белые' : 'чёрные';
                 sideChip.hidden = false;
             }
         };
@@ -907,15 +1011,15 @@
     }
 
     // --------------------------------------------------------
-    //  РЎРїРёСЃРѕРє С…РѕРґРѕРІ
+    //  Список ходов
     // --------------------------------------------------------
     function renderMoves() {
         const box = $('#moveList');
         if (!box) return;
         if (!S.san.length) {
             box.innerHTML = `<div class="empty-note">${
-                isNetGame() ? 'РҐРѕРґРѕРІ РїРѕРєР° РЅРµС‚'
-                            : 'РЎРґРµР»Р°Р№С‚Рµ С…РѕРґ, С‡С‚РѕР±С‹ РЅР°С‡Р°С‚СЊ'}</div>`;
+                isNetGame() ? 'Ходов пока нет'
+                            : 'Сделайте ход, чтобы начать'}</div>`;
             return;
         }
         let html = '';
@@ -959,7 +1063,7 @@
     }
 
     // --------------------------------------------------------
-    //  РљРЅРѕРїРєРё, Р»РѕР±Р±Рё, Р±Р°РЅРЅРµСЂ
+    //  Кнопки, лобби, баннер
     // --------------------------------------------------------
     function updateButtons() {
         const online = isNetGame();
@@ -971,22 +1075,22 @@
         $('[data-act="undo"]').disabled = !canUndo;
 
         $('#actDraw').textContent = online
-            ? (S.drawIn ? 'РџСЂРёРЅСЏС‚СЊ РЅРёС‡СЊСЋ' : 'РџСЂРµРґР»РѕР¶РёС‚СЊ РЅРёС‡СЊСЋ') : 'РџСЂРµРґР»РѕР¶РёС‚СЊ РЅРёС‡СЊСЋ';
+            ? (S.drawIn ? 'Принять ничью' : 'Предложить ничью') : 'Предложить ничью';
         $('#actUndo').textContent = online
-            ? (S.drawIn ? 'РћС‚РєР»РѕРЅРёС‚СЊ РЅРёС‡СЊСЋ' : 'РћС‚РјРµРЅРёС‚СЊ С…РѕРґ') : 'РћС‚РјРµРЅРёС‚СЊ С…РѕРґ';
+            ? (S.drawIn ? 'Отклонить ничью' : 'Отменить ход') : 'Отменить ход';
         $('[data-act="undo"]').disabled = online ? !S.drawIn : !canUndo;
 
         const newLabel = $('#newLabel');
         if (S.mode === MODE.NET) {
-            if (!S.onlineGame) newLabel.textContent = 'Р’ Р»РѕР±Р±Рё';
-            else if (S.rematchIn) newLabel.textContent = 'РџСЂРёРЅСЏС‚СЊ СЂРµРІР°РЅС€';
-            else if (S.rematchOut) newLabel.textContent = 'РћР¶РёРґР°РЅРёРµвЂ¦';
-            else if (S.over) newLabel.textContent = 'Р РµРІР°РЅС€';
-            else newLabel.textContent = 'РџР°СЂС‚РёСЏ РёРґС‘С‚';
+            if (!S.onlineGame) newLabel.textContent = 'В лобби';
+            else if (S.rematchIn) newLabel.textContent = 'Принять реванш';
+            else if (S.rematchOut) newLabel.textContent = 'Ожидание…';
+            else if (S.over) newLabel.textContent = 'Реванш';
+            else newLabel.textContent = 'Партия идёт';
         } else {
-            newLabel.textContent = 'РќРѕРІР°СЏ РїР°СЂС‚РёСЏ';
+            newLabel.textContent = 'Новая партия';
         }
-        // Р’ Р»РѕР±Р±Рё LEGENDS РєРЅРѕРїРєР° В«РќРѕРІР°СЏ РїР°СЂС‚РёСЏВ» РЅРµ РЅСѓР¶РЅР°
+        // В лобби LEGENDS кнопка «Новая партия» не нужна
         $('#btnNew').disabled = isLegends() && !S.legendsGame;
 
         const reviewBtn = $('#btnReview');
@@ -994,7 +1098,7 @@
             reviewBtn.hidden = !S.over || !S.san.length;
             reviewBtn.disabled = S.reviewLoading;
             const label = reviewBtn.querySelector('span');
-            if (label) label.textContent = S.reviewLoading ? 'РђРЅР°Р»РёР·вЂ¦' : 'Р Р°Р·Р±РѕСЂ РїР°СЂС‚РёРё';
+            if (label) label.textContent = S.reviewLoading ? 'Анализ…' : 'Разбор партии';
         }
     }
 
@@ -1023,39 +1127,39 @@
         if (!S.over) { b.hidden = true; return; }
         if (S.reviewPly >= 0) { b.hidden = true; return; }
         let title, cls = '';
-        if (S.result === 2) { title = 'РќРёС‡СЊСЏ'; }
+        if (S.result === 2) { title = 'Ничья'; }
         else if (isNetGame() || (isLegends() && S.legendsGame)) {
             const myColor = isNetGame() ? S.onlineColor : S.humanColor;
             const win = S.result === myColor;
             const lose = S.result === -myColor;
-            title = win ? 'Р’С‹ РїРѕР±РµРґРёР»Рё' : (lose ? 'Р’С‹ РїСЂРѕРёРіСЂР°Р»Рё' : 'РџР°СЂС‚РёСЏ РѕРєРѕРЅС‡РµРЅР°');
+            title = win ? 'Вы победили' : (lose ? 'Вы проиграли' : 'Партия окончена');
             cls = win ? 'win' : (lose ? 'lose' : '');
         } else {
-            title = S.result === 0 ? 'РџР°СЂС‚РёСЏ РѕРєРѕРЅС‡РµРЅР°'
-                                   : (S.result === 1 ? 'РџРѕР±РµРґРёР»Рё Р±РµР»С‹Рµ' : 'РџРѕР±РµРґРёР»Рё С‡С‘СЂРЅС‹Рµ');
+            title = S.result === 0 ? 'Партия окончена'
+                                   : (S.result === 1 ? 'Победили белые' : 'Победили чёрные');
         }
-        if (S.result === 0) title = S.overText ? 'РџР°СЂС‚РёСЏ РѕРєРѕРЅС‡РµРЅР°' : title;
+        if (S.result === 0) title = S.overText ? 'Партия окончена' : title;
 
         $('#bannerTitle').textContent = title;
         $('#bannerTitle').className = 'banner-title ' + cls;
         $('#bannerScore').textContent =
-            S.result === 1 ? '1вЂ“0' : S.result === -1 ? '0вЂ“1'
-            : S.result === 2 ? 'ВЅвЂ“ВЅ' : '';
+            S.result === 1 ? '1–0' : S.result === -1 ? '0–1'
+            : S.result === 2 ? '?–?' : '';
         $('#bannerText').textContent = S.overText || '';
         let hint = '';
         if (S.mode === MODE.NET) {
-            if (S.rematchIn) hint = 'РЎРѕРїРµСЂРЅРёРє РїСЂРµРґР»Р°РіР°РµС‚ СЂРµРІР°РЅС€';
-            else if (S.rematchOut) hint = 'Р–РґС‘Рј РѕС‚РІРµС‚Р° СЃРѕРїРµСЂРЅРёРєР° РЅР° СЂРµРІР°РЅС€вЂ¦';
-            else hint = 'В«Р РµРІР°РЅС€В» вЂ” СЃРїСЂР°РІР° СЃРІРµСЂС…Сѓ, В«Р Р°Р·Р±РѕСЂ РїР°СЂС‚РёРёВ» вЂ” РІРЅРёР·Сѓ';
+            if (S.rematchIn) hint = 'Соперник предлагает реванш';
+            else if (S.rematchOut) hint = 'Ждём ответа соперника на реванш…';
+            else hint = '«Реванш» — справа сверху, «Разбор партии» — внизу';
         } else {
-            hint = 'В«РќРѕРІР°СЏ РїР°СЂС‚РёСЏВ» вЂ” СЃРїСЂР°РІР° СЃРІРµСЂС…Сѓ, В«Р Р°Р·Р±РѕСЂ РїР°СЂС‚РёРёВ» вЂ” РІРЅРёР·Сѓ';
+            hint = '«Новая партия» — справа сверху, «Разбор партии» — внизу';
         }
         $('#bannerHint').textContent = hint;
         b.hidden = false;
     }
 
     // --------------------------------------------------------
-    //  РџРѕР»РЅР°СЏ РїРµСЂРµСЂРёСЃРѕРІРєР°
+    //  Полная перерисовка
     // --------------------------------------------------------
     function render(hideSq) {
         renderPieces(hideSq);
@@ -1082,7 +1186,7 @@
     }
 
     // --------------------------------------------------------
-    //  Р РµР¶РёРјС‹
+    //  Режимы
     // --------------------------------------------------------
     function setMode(mode) {
         if (S.online) leaveNet(mode !== MODE.NET);
@@ -1103,18 +1207,18 @@
         S.aiSetup = false;
         newGame();
         switchPanels();
-        setNotice('РЎР»РѕР¶РЅРѕСЃС‚СЊ: ' + S.rating, 2500);
+        setNotice('Сложность: ' + S.rating, 2500);
     }
 
     // --------------------------------------------------------
-    //  Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ
+    //  Главное меню
     // --------------------------------------------------------
     function greetingText() {
         const h = new Date().getHours();
-        if (h >= 5 && h < 12) return 'Р”РѕР±СЂРѕРµ СѓС‚СЂРѕ';
-        if (h >= 12 && h < 18) return 'Р”РѕР±СЂС‹Р№ РґРµРЅСЊ';
-        if (h >= 18 && h < 23) return 'Р”РѕР±СЂС‹Р№ РІРµС‡РµСЂ';
-        return 'Р”РѕР±СЂРѕР№ РЅРѕС‡Рё';
+        if (h >= 5 && h < 12) return 'Доброе утро';
+        if (h >= 12 && h < 18) return 'Добрый день';
+        if (h >= 18 && h < 23) return 'Добрый вечер';
+        return 'Доброй ночи';
     }
 
     function enterGameArea() {
@@ -1144,7 +1248,7 @@
         updateSeg();
         renderMaterial();
 
-        // РџРµС€РєР° РїР°РґР°РµС‚ Рё РїСЂРёР·РµРјР»СЏРµС‚СЃСЏ; СѓРґР°СЂ СЃРѕРІРїР°РґР°РµС‚ СЃ РїРёРєРѕРј menu.mp3
+        // Пешка падает и приземляется; удар совпадает с пиком menu.mp3
         const art = $('#homeArt');
         if (art) {
             art.classList.remove('drop');
@@ -1155,8 +1259,8 @@
         showHome._sound = setTimeout(() => SND.play('menu'), 460);
     }
 
-    // Р¤РѕС‚Рѕ РІ РїСЂР°РІРѕРј РЅРёР¶РЅРµРј СѓРіР»Сѓ: РїРѕРєР°Р·С‹РІР°РµРј, С‚РѕР»СЊРєРѕ РµСЃР»Рё РІ С„Р°Р№Р»Рµ РµСЃС‚СЊ
-    // РЅРµРїСЂРѕР·СЂР°С‡РЅС‹Рµ РїРёРєСЃРµР»Рё (РїСѓСЃС‚СѓСЋ/Р±РёС‚СѓСЋ РєР°СЂС‚РёРЅРєСѓ РЅРµ РІС‹РІРѕРґРёРј).
+    // Фото в правом нижнем углу: показываем, только если в файле есть
+    // непрозрачные пиксели (пустую/битую картинку не выводим).
     function initHomePhoto() {
         const img = $('#homePhoto');
         const box = $('#homePhotoBox');
@@ -1172,10 +1276,10 @@
                 let visible = 0;
                 for (let i = 3; i < d.length; i += 4) if (d[i] > 24) visible++;
                 if (visible > 40) box.hidden = false;
-            } catch (e) { /* РїСѓСЃС‚Рѕ РёР»Рё Р±РёС‚Р°СЏ вЂ” РЅРµ РїРѕРєР°Р·С‹РІР°РµРј */ }
+            } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2o';
+        img.src = 'assets/photo.png?v=1.1.2p';
     }
 
     function openMode(mode) {
@@ -1207,7 +1311,7 @@
         if (legendsLobby) renderLegendQuotes();
         renderDifficulty();
 
-        // Р§Р°С‚ РґРѕСЃС‚СѓРїРµРЅ С‚РѕР»СЊРєРѕ РІ СЃРµС‚РµРІРѕР№ РїР°СЂС‚РёРё
+        // Чат доступен только в сетевой партии
         $('#chatTab').hidden = !isNetGame();
         if (!isNetGame() && S.chatTab) S.chatTab = false;
         $('#tabs').hidden = !isNetGame();
@@ -1230,7 +1334,7 @@
     }
 
     // --------------------------------------------------------
-    //  РќРѕРІР°СЏ РёРіСЂР°
+    //  Новая игра
     // --------------------------------------------------------
     function newGame() {
         cancelPromotion();
@@ -1287,7 +1391,7 @@
     }
 
     // --------------------------------------------------------
-    //  РҐРѕРґС‹
+    //  Ходы
     // --------------------------------------------------------
     function refreshLegal() {
         S.legal = E.legalMoves(S.game.pos);
@@ -1333,8 +1437,8 @@
     function applyMove(m, opts) {
         opts = opts || {};
         if (S.over || !m) return;
-        // Р–С‘СЃС‚РєР°СЏ Р·Р°С‰РёС‚Р° РѕС‚ СЂР°СЃСЃРёРЅС…СЂРѕРЅРёР·Р°С†РёРё: РІ СЃРµС‚Рё С…РѕРґРёС‚ С‚РѕР»СЊРєРѕ СЃРІРѕСЏ СЃС‚РѕСЂРѕРЅР°,
-        // Р° СѓРґР°Р»С‘РЅРЅС‹Р№ С…РѕРґ РїСЂРёРјРµРЅСЏРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РєРѕРіРґР° С…РѕРґ Сѓ СЃРѕРїРµСЂРЅРёРєР°.
+        // Жёсткая защита от рассинхронизации: в сети ходит только своя сторона,
+        // а удалённый ход применяется только когда ход у соперника.
         if (isNetGame()) {
             if (opts.remote && S.game.pos.side === S.onlineColor) return;
             if (!opts.remote && S.game.pos.side !== S.onlineColor) return;
@@ -1347,9 +1451,9 @@
         const ply = S.game.moves.length;
         let grade = (typeof opts.grade === 'number') ? opts.grade : E.G_NONE;
 
-        // РћС‚РїСЂР°РІРєР° С…РѕРґР° СЃРѕРїРµСЂРЅРёРєСѓ вЂ” РґРѕ РёР·РјРµРЅРµРЅРёСЏ РїРѕР·РёС†РёРё.
-        // РћС†РµРЅРєСѓ СЃС‡РёС‚Р°РµРј Р·РґРµСЃСЊ Рё РїРµСЂРµРґР°С‘Рј РІРјРµСЃС‚Рµ СЃ С…РѕРґРѕРј, С‡С‚РѕР±С‹ Сѓ РѕР±РѕРёС…
-        // РёРіСЂРѕРєРѕРІ Р·РЅР°С‡РѕРє Р±С‹Р» РѕРґРёРЅР°РєРѕРІС‹Рј.
+        // Отправка хода сопернику — до изменения позиции.
+        // Оценку считаем здесь и передаём вместе с ходом, чтобы у обоих
+        // игроков значок был одинаковым.
         if (isNetGame() && !opts.remote) {
             const clk = mover === E.WHITE ? S.clockMsW : S.clockMsB;
             if (CFG.settings.grades) {
@@ -1427,22 +1531,22 @@
         if (status !== E.Status.ONGOING) {
             if (status === E.Status.CHECKMATE) {
                 const winner = -S.game.pos.side;
-                if (isNetGame()) endOnlineGame(winner, 'РњР°С‚! РџРѕР±РµРґРёР»Рё ' +
-                    (winner === E.WHITE ? 'Р±РµР»С‹Рµ' : 'С‡С‘СЂРЅС‹Рµ'));
-                else endGame(winner, 'РњР°С‚! РџРѕР±РµРґРёР»Рё ' +
-                    (winner === E.WHITE ? 'Р±РµР»С‹Рµ' : 'С‡С‘СЂРЅС‹Рµ'));
+                if (isNetGame()) endOnlineGame(winner, 'Мат! Победили ' +
+                    (winner === E.WHITE ? 'белые' : 'чёрные'));
+                else endGame(winner, 'Мат! Победили ' +
+                    (winner === E.WHITE ? 'белые' : 'чёрные'));
             } else if (status === E.Status.STALEMATE) {
-                finishDraw('РџР°С‚ вЂ” РЅРёС‡СЊСЏ');
+                finishDraw('Пат — ничья');
             } else if (status === E.Status.DRAW50) {
-                finishDraw('РќРёС‡СЊСЏ: РїСЂР°РІРёР»Рѕ 50 С…РѕРґРѕРІ');
+                finishDraw('Ничья: правило 50 ходов');
             } else if (status === E.Status.DRAW_MATERIAL) {
-                finishDraw('РќРёС‡СЊСЏ: РЅРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ РјР°С‚РµСЂРёР°Р»Р°');
+                finishDraw('Ничья: недостаточно материала');
             } else if (status === E.Status.DRAW_REPETITION) {
-                finishDraw('РќРёС‡СЊСЏ: РїРѕРІС‚РѕСЂРµРЅРёРµ РїРѕР·РёС†РёРё');
+                finishDraw('Ничья: повторение позиции');
             }
         }
 
-        // РҐРѕРґ СЃРѕРїРµСЂРЅРёРєР°, РїСЂРёС€РµРґС€РёР№ РІРѕ РІСЂРµРјСЏ Р°РЅРёРјР°С†РёРё, РїСЂРёРјРµРЅСЏРµРј СЃРµР№С‡Р°СЃ
+        // Ход соперника, пришедший во время анимации, применяем сейчас
         if (S.netMovePending && !S.over) {
             const pending = S.netMovePending;
             S.netMovePending = null;
@@ -1451,8 +1555,8 @@
         }
 
         if (!S.over) {
-            // РЎСЂР°Р·Сѓ СЃС‡РёС‚Р°РµС‚СЃСЏ РІСЃС‚СЂРѕРµРЅРЅС‹Р№ РґРІРёР¶РѕРє, Р·Р°С‚РµРј РѕС†РµРЅРєСѓ СѓС‚РѕС‡РЅСЏРµС‚
-            // Stockfish 19; РґР»СЏ СЃРµС‚РµРІРѕРіРѕ С…РѕРґР° СѓС‚РѕС‡РЅС‘РЅРЅР°СЏ РѕС†РµРЅРєР° СѓС…РѕРґРёС‚ СЃРѕРїРµСЂРЅРёРєСѓ.
+            // Сразу считается встроенный движок, затем оценку уточняет
+            // Stockfish 19; для сетевого хода уточнённая оценка уходит сопернику.
             if (CFG.settings.grades) {
                 const remote = !!(opts && opts.remote);
                 if (remote) {
@@ -1503,7 +1607,7 @@
     }
 
     // --------------------------------------------------------
-    //  РљР»РёРє РїРѕ РґРѕСЃРєРµ
+    //  Клик по доске
     // --------------------------------------------------------
     function boardSquareFromEvent(ev) {
         const board = $('#board');
@@ -1527,7 +1631,7 @@
         const pos = S.game.pos;
         const piece = pos.board[sq];
 
-        // РҐРѕРґ РЅР° РїРѕРґСЃРІРµС‡РµРЅРЅРѕРµ РїРѕР»Рµ
+        // Ход на подсвеченное поле
         if (S.selected >= 0) {
             const candidates = S.legal.filter(m =>
                 m.from === S.selected && m.to === sq);
@@ -1555,7 +1659,7 @@
     }
 
     // --------------------------------------------------------
-    //  РџСЂРµРІСЂР°С‰РµРЅРёРµ
+    //  Превращение
     // --------------------------------------------------------
     function cancelPromotion() {
         S.promoMoves = null;
@@ -1581,7 +1685,7 @@
     }
 
     // --------------------------------------------------------
-    //  РћС†РµРЅРєРё С…РѕРґРѕРІ (Stockfish 19 WASM + РІСЃС‚СЂРѕРµРЅРЅС‹Р№ fallback)
+    //  Оценки ходов (Stockfish 19 WASM + встроенный fallback)
     // --------------------------------------------------------
     function applyGrade(ply, grade) {
         if (!(grade >= 0) || S.grades.length <= ply) return;
@@ -1605,7 +1709,7 @@
     async function sfGrade(before, m, ply) {
         if (E.isBookMove(m, ply)) return { grade: E.G_BOOK, delta: 0 };
         if (!window.RZStockfish || !RZStockfish.supported)
-            throw new Error('Stockfish РЅРµРґРѕСЃС‚СѓРїРµРЅ');
+            throw new Error('Stockfish недоступен');
 
         const beforeFen = E.toFEN(before);
         const after = E.clonePosition(before);
@@ -1620,7 +1724,7 @@
         }
 
         const b = await RZStockfish.analyze(beforeFen, { depth: 12 });
-        if (b.cp == null && b.mate == null) throw new Error('Stockfish Р±РµР· РѕС†РµРЅРєРё');
+        if (b.cp == null && b.mate == null) throw new Error('Stockfish без оценки');
 
         const bestCp = sfScoreToCp(b);
         const isBest = !!b.bestmove && b.bestmove === E.uciOf(m);
@@ -1644,7 +1748,7 @@
 
         if (!useSf || !window.RZStockfish || !RZStockfish.supported) return;
 
-        if (!RZStockfish.ready) setNotice('Stockfish 19 Р·Р°РіСЂСѓР¶Р°РµС‚СЃСЏвЂ¦', 2500);
+        if (!RZStockfish.ready) setNotice('Stockfish 19 загружается…', 2500);
         sfGrade(before, m, ply).then(res => {
             if (!res || res.grade < 0) return;
             applyGrade(ply, res.grade);
@@ -1656,7 +1760,7 @@
     }
 
     // --------------------------------------------------------
-    //  Р›РµРіРµРЅРґС‹
+    //  Легенды
     // --------------------------------------------------------
     function legendSay(kind) {
         if (!isLegends() || !S.legendsGame) return;
@@ -1697,8 +1801,8 @@
         const piece = (c, r, file) =>
             `<span class="cs-pc" style="left:${c * 25}%;top:${(3 - r) * 25}%;` +
             `background-image:url('${file}')"></span>`;
-        html += piece(1, 1, 'assets/pieces/wp.png');
-        html += piece(2, 2, 'assets/pieces/bn.png');
+        html += piece(1, 1, imgFor(E.WHITE * E.PAWN));
+        html += piece(2, 2, imgFor(E.BLACK * E.KNIGHT));
         b.innerHTML = html;
         b.dataset.built = '1';
     }
@@ -1716,8 +1820,8 @@
         }, ms);
     }
 
-    // РЎРІРѕСЏ Р°РЅРёРјРёСЂРѕРІР°РЅРЅР°СЏ Р·Р°СЃС‚Р°РІРєР°: РїСЂРѕР¶РµРєС‚РѕСЂ, РїРѕСЂС‚СЂРµС‚, РёРјСЏ, С†РёС‚Р°С‚Р°,
-    // СЂРµРїР»РёРєР° Рё С„СЂР°РіРјРµРЅС‚ РґРѕСЃРєРё. Р‘РµР· РІРёРґРµРѕ вЂ” С‚РµРєСЃС‚ РІСЃРµРіРґР° С‡С‘С‚РєРёР№.
+    // Своя анимированная заставка: прожектор, портрет, имя, цитата,
+    // реплика и фрагмент доски. Без видео — текст всегда чёткий.
     function playCutscene(legendId, after) {
         const L = LEGENDS[legendId];
         if (!L || !L.introQuotes || !L.introQuotes.length) {
@@ -1728,7 +1832,7 @@
         const line = pick(L.introQuotes);
         const say = (L.introSays && L.introSays.length) ? pick(L.introSays) : '';
         const box = $('#cutscene');
-        const quote = 'В«' + line.text + 'В»';
+        const quote = '«' + line.text + '»';
         S.cutsceneAfter = after || null;
         S.cutsceneToken = (S.cutsceneToken || 0) + 1;
         const token = S.cutsceneToken;
@@ -1738,7 +1842,7 @@
         $('#csPortrait').alt = L.name;
         $('#csMeta').textContent = L.meta;
         $('#csName').textContent = L.name;
-        $('#csSource').textContent = line.source ? 'вЂ” ' + line.source : '';
+        $('#csSource').textContent = line.source ? '— ' + line.source : '';
         $('#csSaid').textContent = say;
         const saidWrap = document.querySelector('.cs-said-wrap');
         if (saidWrap) saidWrap.hidden = !say || say === line.text;
@@ -1808,7 +1912,7 @@
     }
 
     // --------------------------------------------------------
-    //  РР
+    //  ИИ
     // --------------------------------------------------------
     function maybeAI() {
         if (S.aiSetup) return;
@@ -1822,7 +1926,7 @@
         updateButtons();
         const expectFen = E.toFEN(S.game.pos);
         setTimeout(() => {
-            // РџРѕР·РёС†РёСЏ РјРѕРіР»Р° РёР·РјРµРЅРёС‚СЊСЃСЏ (РЅРѕРІР°СЏ РїР°СЂС‚РёСЏ, РѕС‚РјРµРЅР°, СЃРµС‚СЊ)
+            // Позиция могла измениться (новая партия, отмена, сеть)
             if (S.over || !vsComputer() || E.toFEN(S.game.pos) !== expectFen) {
                 S.thinking = false;
                 renderStatus();
@@ -1845,7 +1949,7 @@
     }
 
     // --------------------------------------------------------
-    //  РџСЂРѕСЃРјРѕС‚СЂ РїР°СЂС‚РёРё
+    //  Просмотр партии
     // --------------------------------------------------------
     function setReview(ply) {
         S.reviewPly = Math.max(0, Math.min(ply, S.game.moves.length));
@@ -1880,7 +1984,7 @@
     }
 
     // --------------------------------------------------------
-    //  РЁРєР°Р»Р° С…РѕРґРѕРІ Рё СЂР°Р·Р±РѕСЂ РїР°СЂС‚РёРё
+    //  Шкала ходов и разбор партии
     // --------------------------------------------------------
     const REVIEW_COLORS = {
         brilliant: '#1fc7c0',
@@ -1952,7 +2056,7 @@
             ctx.stroke();
         }
 
-        // РџРѕР»РѕСЃРєР° РєР°С‡РµСЃС‚РІР° С…РѕРґРѕРІ
+        // Полоска качества ходов
         const sy = h - 6;
         for (let i = 0; i < S.san.length; ++i) {
             const g = S.grades[i];
@@ -1967,8 +2071,8 @@
             ctx.fillStyle = 'rgba(255, 255, 255, .35)';
             ctx.font = '12px system-ui, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(S.reviewLoading ? 'РђРЅР°Р»РёР· РїР°СЂС‚РёРёвЂ¦'
-                : 'РЁРєР°Р»Р° РїРѕСЏРІРёС‚СЃСЏ РїРѕСЃР»Рµ СЂР°Р·Р±РѕСЂР°', w / 2, mid + 4);
+            ctx.fillText(S.reviewLoading ? 'Анализ партии…'
+                : 'Шкала появится после разбора', w / 2, mid + 4);
             return;
         }
 
@@ -1994,7 +2098,7 @@
         ctx.fillStyle = 'rgba(255, 255, 255, .26)';
         ctx.textAlign = 'left';
         ctx.fillText('+', 3, 10);
-        ctx.fillText('в€’', 3, graphH - 3);
+        ctx.fillText('?', 3, graphH - 3);
     }
 
     function accuracyFor(stats, side) {
@@ -2044,19 +2148,19 @@
     function reviewSummaryText() {
         const st = S.reviewSummary;
         if (!st) return '';
-        return 'РўРѕС‡РЅРѕСЃС‚СЊ: Р±РµР»С‹Рµ ' + accuracyFor(st, E.WHITE) +
-               '% В· С‡С‘СЂРЅС‹Рµ ' + accuracyFor(st, E.BLACK) + '%';
+        return 'Точность: белые ' + accuracyFor(st, E.WHITE) +
+               '% · чёрные ' + accuracyFor(st, E.BLACK) + '%';
     }
 
     function reviewSummaryTitle() {
         const st = S.reviewSummary;
         if (!st) return '';
-        const part = s => `${s.inacc} РЅРµС‚РѕС‡РЅ., ${s.mistake} РѕС€РёР±., ${s.blunder} Р·РµРІРє.`;
+        const part = s => `${s.inacc} неточн., ${s.mistake} ошиб., ${s.blunder} зевк.`;
         const loss = s => s.n ? Math.round(s.loss / s.n) : 0;
-        return 'Р‘РµР»С‹Рµ: ' + part(st[E.WHITE]) +
-               ', СЃСЂРµРґРЅСЏСЏ РїРѕС‚РµСЂСЏ ' + loss(st[E.WHITE]) + ' СЃРї. Р§С‘СЂРЅС‹Рµ: ' +
-               part(st[E.BLACK]) + ', СЃСЂРµРґРЅСЏСЏ РїРѕС‚РµСЂСЏ ' +
-               loss(st[E.BLACK]) + ' СЃРї.';
+        return 'Белые: ' + part(st[E.WHITE]) +
+               ', средняя потеря ' + loss(st[E.WHITE]) + ' сп. Чёрные: ' +
+               part(st[E.BLACK]) + ', средняя потеря ' +
+               loss(st[E.BLACK]) + ' сп.';
     }
 
     async function runReview() {
@@ -2074,8 +2178,8 @@
             strip.hidden = false;
             setTimeout(() => strip.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
         }
-        $('#reviewTitle').textContent = 'РЁРєР°Р»Р° С…РѕРґРѕРІ';
-        $('#reviewMeta').textContent = 'Stockfish 19 Р°РЅР°Р»РёР·РёСЂСѓРµС‚ РїР°СЂС‚РёСЋвЂ¦';
+        $('#reviewTitle').textContent = 'Шкала ходов';
+        $('#reviewMeta').textContent = 'Stockfish 19 анализирует партию…';
         $('#reviewMeta').title = '';
         $('#reviewProgress').hidden = false;
         $('#reviewProgressBar').style.width = '0%';
@@ -2091,7 +2195,7 @@
             positions.push(E.clonePosition(walk));
         }
         const n = positions.length;
-        $('#reviewProgressText').textContent = 'РђРЅР°Р»РёР· 0/' + n;
+        $('#reviewProgressText').textContent = 'Анализ 0/' + n;
 
         for (let i = 0; i < n; ++i) {
             if (S.reviewToken !== token) return;
@@ -2122,7 +2226,7 @@
 
             const pct = Math.round((i + 1) / n * 100);
             $('#reviewProgressBar').style.width = pct + '%';
-            $('#reviewProgressText').textContent = 'РђРЅР°Р»РёР· ' +
+            $('#reviewProgressText').textContent = 'Анализ ' +
                 (i + 1) + '/' + n;
             if (i === 0 || i === n - 1 || i % 2 === 0) drawReviewGraph();
             await new Promise(r => setTimeout(r, 0));
@@ -2140,12 +2244,12 @@
         renderMarks();
         drawReviewGraph();
         updateButtons();
-        setNotice('Р Р°Р·Р±РѕСЂ РіРѕС‚РѕРІ. РљР»РёРєР°Р№С‚Рµ РїРѕ С€РєР°Р»Рµ РёР»Рё С…РѕРґР°Рј.', 4000);
+        setNotice('Разбор готов. Кликайте по шкале или ходам.', 4000);
     }
 
     function openReview() {
         if (!S.over) {
-            setNotice('Р Р°Р·Р±РѕСЂ РґРѕСЃС‚СѓРїРµРЅ РїРѕСЃР»Рµ РѕРєРѕРЅС‡Р°РЅРёСЏ РїР°СЂС‚РёРё', 3000);
+            setNotice('Разбор доступен после окончания партии', 3000);
             return;
         }
         if (!S.san.length || S.reviewLoading) return;
@@ -2183,7 +2287,7 @@
     }
 
     // --------------------------------------------------------
-    //  Р”РµР№СЃС‚РІРёСЏ
+    //  Действия
     // --------------------------------------------------------
     function undoMove() {
         if (S.mode === MODE.NET) {
@@ -2223,12 +2327,12 @@
         if (S.over) return;
         if (isNetGame()) {
             netSend('RESIGN');
-            endOnlineGame(-S.onlineColor, 'Р’С‹ СЃРґР°Р»РёСЃСЊ');
+            endOnlineGame(-S.onlineColor, 'Вы сдались');
             return;
         }
         const loser = vsComputer() ? S.humanColor : S.game.pos.side;
         const winner = -loser;
-        endGame(winner, 'Р’С‹ СЃРґР°Р»РёСЃСЊ');
+        endGame(winner, 'Вы сдались');
     }
 
     function offerDraw() {
@@ -2238,22 +2342,22 @@
             if (!S.drawOut) {
                 netSend('DRAW_OFFER');
                 S.drawOut = true;
-                setNotice('РќРёС‡СЊСЏ РїСЂРµРґР»РѕР¶РµРЅР°');
+                setNotice('Ничья предложена');
                 updateButtons();
             }
             return;
         }
-        // РџСЂРѕС‚РёРІ РєРѕРјРїСЊСЋС‚РµСЂР°: РѕРЅ СЃРѕРіР»Р°С€Р°РµС‚СЃСЏ, РµСЃР»Рё РїРѕР·РёС†РёСЏ СЂР°РІРЅР°
+        // Против компьютера: он соглашается, если позиция равна
         if (vsComputer()) {
             const evalCp = E.evalRelative(S.game.pos);
             if (Math.abs(evalCp) < 60) {
-                endGame(2, 'РќРёС‡СЊСЏ РїРѕ СЃРѕРіР»Р°СЃРёСЋ');
+                endGame(2, 'Ничья по согласию');
             } else {
-                setNotice('РљРѕРјРїСЊСЋС‚РµСЂ РѕС‚РєР»РѕРЅРёР» РЅРёС‡СЊСЋ');
+                setNotice('Компьютер отклонил ничью');
             }
             return;
         }
-        if (confirm('РЎРѕРїРµСЂРЅРёРє СЃРѕРіР»Р°СЃРµРЅ РЅР° РЅРёС‡СЊСЋ?')) endGame(2, 'РќРёС‡СЊСЏ РїРѕ СЃРѕРіР»Р°СЃРёСЋ');
+        if (confirm('Соперник согласен на ничью?')) endGame(2, 'Ничья по согласию');
     }
 
     function flipBoard() {
@@ -2267,7 +2371,7 @@
     }
 
     // --------------------------------------------------------
-    //  PGN Рё Р°РЅР°Р»РёР·
+    //  PGN и анализ
     // --------------------------------------------------------
     function buildPgn() {
         const d = new Date();
@@ -2277,7 +2381,7 @@
         const result = S.result === 1 ? '1-0' : S.result === -1 ? '0-1'
                      : S.result === 2 ? '1/2-1/2' : '*';
         let s = '[Event "ChessPro"]\r\n[Site "local"]\r\n' +
-                `[Date "${date}"]\r\n[White "Р‘РµР»С‹Рµ"]\r\n[Black "Р§С‘СЂРЅС‹Рµ"]\r\n` +
+                `[Date "${date}"]\r\n[White "Белые"]\r\n[Black "Чёрные"]\r\n` +
                 `[Result "${result}"]\r\n\r\n`;
         for (let i = 0; i < S.san.length; ++i) {
             if (i % 2 === 0) s += (i / 2 + 1) + '. ';
@@ -2290,9 +2394,9 @@
     function copyText(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(
-                () => setNotice('PGN СЃРєРѕРїРёСЂРѕРІР°РЅ'),
-                () => fallbackCopy(text, 'PGN СЃРєРѕРїРёСЂРѕРІР°РЅ'));
-        } else fallbackCopy(text, 'PGN СЃРєРѕРїРёСЂРѕРІР°РЅ');
+                () => setNotice('PGN скопирован'),
+                () => fallbackCopy(text, 'PGN скопирован'));
+        } else fallbackCopy(text, 'PGN скопирован');
     }
     function fallbackCopy(text, message) {
         const ta = document.createElement('textarea');
@@ -2301,31 +2405,31 @@
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); setNotice(message || 'РЎРєРѕРїРёСЂРѕРІР°РЅРѕ'); }
-        catch (e) { setNotice('РќРµ СѓРґР°Р»РѕСЃСЊ СЃРєРѕРїРёСЂРѕРІР°С‚СЊ'); }
+        try { document.execCommand('copy'); setNotice(message || 'Скопировано'); }
+        catch (e) { setNotice('Не удалось скопировать'); }
         ta.remove();
     }
 
     function evalText(cp, side) {
         const white = cp * (side === E.WHITE ? 1 : -1);
         const pawns = (white / 100).toFixed(2);
-        return 'РћС†РµРЅРєР°: ' + (white >= 0 ? '+' : '') + pawns;
+        return 'Оценка: ' + (white >= 0 ? '+' : '') + pawns;
     }
 
     function analyze() {
         const pos = E.clonePosition(S.game.pos);
         const fen = E.toFEN(pos);
-        setNotice('РђРЅР°Р»РёР·вЂ¦', 5000);
+        setNotice('Анализ…', 5000);
 
         const fallback = () => {
             const r = E.evalPosition(pos, 3);
             let text;
             if (r.score > E.MATE - 1000) {
                 const n = Math.ceil((E.MATE - r.score) / 100);
-                text = 'РњР°С‚ РІ ' + n;
+                text = 'Мат в ' + n;
             } else if (r.score < -E.MATE + 1000) {
                 const n = Math.ceil((E.MATE + r.score) / 100);
-                text = 'РњР°С‚ РІ ' + n;
+                text = 'Мат в ' + n;
             } else {
                 text = evalText(r.score, pos.side);
             }
@@ -2336,7 +2440,7 @@
             RZStockfish.analyze(fen, { depth: 16 }).then(res => {
                 if (res.mate != null) {
                     const n = Math.abs(res.mate);
-                    setNotice(res.mate > 0 ? 'РњР°С‚ РІ ' + n : 'РњР°С‚ СЃРѕРїРµСЂРЅРёРєР° РІ ' + n, 5000);
+                    setNotice(res.mate > 0 ? 'Мат в ' + n : 'Мат соперника в ' + n, 5000);
                 } else if (res.cp != null) {
                     setNotice(evalText(res.cp, pos.side), 5000);
                 } else {
@@ -2349,7 +2453,7 @@
     }
 
     // --------------------------------------------------------
-    //  РЎРµС‚СЊ
+    //  Сеть
     // --------------------------------------------------------
     function netSend(type, payload) {
         if (!S.mqtt || !S.mqtt.connected || !S.topic) return;
@@ -2369,8 +2473,8 @@
         const pretty = S.room.slice(0, 4) + '-' + S.room.slice(4);
         $('#roomCode').textContent = pretty;
         $('#roomHint').textContent = S.host
-            ? 'РџРµСЂРµРґР°Р№С‚Рµ РєРѕРґ РґСЂСѓРіСѓ РёР»Рё СЃСЃС‹Р»РєСѓ'
-            : 'Р–РґС‘Рј РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ С…РѕСЃС‚Р°вЂ¦';
+            ? 'Передайте код другу или ссылку'
+            : 'Ждём подтверждения хоста…';
         box.hidden = !S.room;
         $('#btnCancel').hidden = S.netState === NET.LOBBY;
         $('#btnCreate').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
@@ -2392,9 +2496,9 @@
             mqtt.onClose = () => {
                 if (S.online && S.netState >= NET.CONNECTING) {
                     if (S.onlineGame && !S.over)
-                        endOnlineGame(0, 'РЎРѕРµРґРёРЅРµРЅРёРµ РїРѕС‚РµСЂСЏРЅРѕ');
+                        endOnlineGame(0, 'Соединение потеряно');
                     S.netState = NET.ERROR;
-                    setNetStatus('РЎРѕРµРґРёРЅРµРЅРёРµ СЃ Р±СЂРѕРєРµСЂРѕРј РїРѕС‚РµСЂСЏРЅРѕ', true);
+                    setNetStatus('Соединение с брокером потеряно', true);
                     showLobbyRoom();
                 }
             };
@@ -2410,15 +2514,15 @@
         S.host = true;
         S.onlineColor = E.WHITE;
         S.netState = NET.CONNECTING;
-        setNetStatus('РџРѕРґРєР»СЋС‡РµРЅРёРµ Рє Р±СЂРѕРєРµСЂСѓвЂ¦');
+        setNetStatus('Подключение к брокеру…');
         showLobbyRoom();
 
         netConnect().then(() => {
-            setNetStatus('РџРѕРґРєР»СЋС‡РµРЅРёРµ Рє РєРѕРјРЅР°С‚РµвЂ¦');
+            setNetStatus('Подключение к комнате…');
             S.mqtt.subscribe(S.topic, () => {
                 if (!S.online || !S.mqtt || !S.mqtt.connected) return;
                 S.netState = NET.WAITING;
-                setNetStatus('РћР¶РёРґР°РЅРёРµ СЃРѕРїРµСЂРЅРёРєР°вЂ¦');
+                setNetStatus('Ожидание соперника…');
                 netSend('CREATE', String(S.timeMinutes));
                 S.netLastCreate = performance.now();
                 S.netLastRecv = performance.now();
@@ -2427,7 +2531,7 @@
             });
         }, (err) => {
             S.netState = NET.ERROR;
-            setNetStatus('РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕРґРєР»СЋС‡РёС‚СЊСЃСЏ: ' + err.message, true);
+            setNetStatus('Не удалось подключиться: ' + err.message, true);
             showLobbyRoom();
         });
     }
@@ -2437,7 +2541,7 @@
         const code = ($('#roomInput').value || '').trim().toLowerCase()
             .replace(/[^a-z0-9]/g, '');
         if (code.length !== 8) {
-            setNetStatus('Р’РІРµРґРёС‚Рµ 8-СЃРёРјРІРѕР»СЊРЅС‹Р№ РєРѕРґ РєРѕРјРЅР°С‚С‹', true);
+            setNetStatus('Введите 8-символьный код комнаты', true);
             return;
         }
         S.room = code;
@@ -2445,15 +2549,15 @@
         S.topic = CFG.topicPrefix + code;
         S.host = false;
         S.netState = NET.CONNECTING;
-        setNetStatus('РџРѕРґРєР»СЋС‡РµРЅРёРµ Рє РєРѕРјРЅР°С‚РµвЂ¦');
+        setNetStatus('Подключение к комнате…');
         showLobbyRoom();
 
         netConnect().then(() => {
-            setNetStatus('РџРѕРґРєР»СЋС‡РµРЅРёРµ Рє РєРѕРјРЅР°С‚РµвЂ¦');
+            setNetStatus('Подключение к комнате…');
             S.mqtt.subscribe(S.topic, () => {
                 if (!S.online || !S.mqtt || !S.mqtt.connected) return;
                 S.netState = NET.WAITING;
-                setNetStatus('РџРѕРґРєР»СЋС‡РµРЅРёРµ Рє РєРѕРјРЅР°С‚РµвЂ¦');
+                setNetStatus('Подключение к комнате…');
                 netSend('JOIN');
                 S.netLastJoin = performance.now();
                 S.netLastRecv = performance.now();
@@ -2463,7 +2567,7 @@
             });
         }, (err) => {
             S.netState = NET.ERROR;
-            setNetStatus('РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕРґРєР»СЋС‡РёС‚СЊСЃСЏ: ' + err.message, true);
+            setNetStatus('Не удалось подключиться: ' + err.message, true);
             showLobbyRoom();
         });
     }
@@ -2489,15 +2593,15 @@
                 }
                 if (now - S.netWaitStart > 35000) {
                     S.netState = NET.ERROR;
-                    setNetStatus('РҐРѕСЃС‚ РЅРµ РЅР°Р№РґРµРЅ. РџСЂРѕРІРµСЂСЊС‚Рµ РєРѕРґ РєРѕРјРЅР°С‚С‹.', true);
+                    setNetStatus('Хост не найден. Проверьте код комнаты.', true);
                     if (S.mqtt) S.mqtt.close();
                     showLobbyRoom();
                 }
             }
         }
         if (S.onlineGame && S.netState === NET.PLAYING) {
-            // РҐРѕСЃС‚ РїРѕРІС‚РѕСЂСЏРµС‚ START, РїРѕРєР° РіРѕСЃС‚СЊ РЅРµ РїРѕРґС‚РІРµСЂРґРёС‚, С‡С‚Рѕ РІРѕС€С‘Р»:
-            // QoS 0 РјРѕР¶РµС‚ РїРѕС‚РµСЂСЏС‚СЊ РµРґРёРЅСЃС‚РІРµРЅРЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ.
+            // Хост повторяет START, пока гость не подтвердит, что вошёл:
+            // QoS 0 может потерять единственное сообщение.
             if (S.host && !S.netGuestSeen &&
                 now - S.netStartAt < 12000 && now - S.netLastStart > 700) {
                 netSend('START', String(S.timeMinutes));
@@ -2508,7 +2612,7 @@
                 S.netLastPing = now;
             }
             if (!S.over && S.netLastRecv && now - S.netLastRecv > 20000) {
-                endOnlineGame(0, 'РЎРѕРїРµСЂРЅРёРє РѕС‚РєР»СЋС‡РёР»СЃСЏ');
+                endOnlineGame(0, 'Соперник отключился');
             }
         }
     }
@@ -2533,16 +2637,16 @@
         S.chatTab = false;
         S.chatUnread = false;
         S.flip = color === E.BLACK;
-        S.netStatus = 'РРіСЂР° РїРѕ СЃРµС‚Рё';
+        S.netStatus = 'Игра по сети';
         newGame();
-        // Р’ СЃРµС‚РµРІРѕР№ РїР°СЂС‚РёРё РѕС†РµРЅРєРё РЅРµ СЃС‡РёС‚Р°РµРј
+        // В сетевой партии оценки не считаем
         S.clockRun = true;
         S.clockStamp = performance.now();
         updateSeg();
         switchPanels();
         render();
         showLobbyRoom();
-        setNotice('РџР°СЂС‚РёСЏ РЅР°С‡Р°Р»Р°СЃСЊ', 2500);
+        setNotice('Партия началась', 2500);
         if (S.onlineColor === E.BLACK) SND.play('end');
         if (!S.host) netSend('PING');
     }
@@ -2555,7 +2659,7 @@
         S.clockRun = false;
         S.thinking = false;
         S.selected = -1;
-        if (result === 0) { /* СЃРѕРµРґРёРЅРµРЅРёРµ */ }
+        if (result === 0) { /* соединение */ }
         else if (result === S.onlineColor) SND.play('win');
         else if (result === -S.onlineColor) SND.play('lose');
         else SND.play('draw');
@@ -2591,7 +2695,7 @@
         $('#btnJoin').disabled = false;
         $('#roomInput').disabled = false;
         $('#lobbyHelp').hidden = false;
-        setNetStatus('РЎРѕР·РґР°Р№С‚Рµ РёРіСЂСѓ РёР»Рё РІРІРµРґРёС‚Рµ РєРѕРґ РґСЂСѓРіР°');
+        setNetStatus('Создайте игру или введите код друга');
     }
 
     function netCancel() {
@@ -2613,7 +2717,7 @@
                     netSend('START', String(S.timeMinutes));
                     startOnlineGame(E.WHITE, S.timeMinutes);
                 } else if (S.onlineGame && !S.netGuestSeen) {
-                    // Р“РѕСЃС‚СЊ РЅРµ РїРѕР»СѓС‡РёР» START вЂ” РїРѕРІС‚РѕСЂСЏРµРј, РЅРѕ РЅРµ РІС‹РіРѕРЅСЏРµРј РµРіРѕ
+                    // Гость не получил START — повторяем, но не выгоняем его
                     netSend('START', String(S.timeMinutes));
                 }
             }
@@ -2680,35 +2784,35 @@
 
         if (type === 'CHAT') {
             addChat(false, msg.payload);
-            if (!S.chatTab) setNotice('РќРѕРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ РІ С‡Р°С‚Рµ');
+            if (!S.chatTab) setNotice('Новое сообщение в чате');
             return;
         }
 
         if (type === 'PING') return;
 
         if (type === 'RESIGN' && S.onlineGame && !S.over) {
-            endOnlineGame(S.onlineColor, 'РЎРѕРїРµСЂРЅРёРє СЃРґР°Р»СЃСЏ');
+            endOnlineGame(S.onlineColor, 'Соперник сдался');
             return;
         }
 
         if (type === 'DRAW_OFFER' && S.onlineGame && !S.over) {
             S.drawIn = true;
-            addChat(false, 'РЎРѕРїРµСЂРЅРёРє РїСЂРµРґР»Р°РіР°РµС‚ РЅРёС‡СЊСЋ');
-            setNotice('РЎРѕРїРµСЂРЅРёРє РїСЂРµРґР»Р°РіР°РµС‚ РЅРёС‡СЊСЋ');
-            if (S.drawOut) { netSend('DRAW_OK'); endOnlineGame(2, 'РќРёС‡СЊСЏ РїРѕ СЃРѕРіР»Р°СЃРёСЋ'); }
+            addChat(false, 'Соперник предлагает ничью');
+            setNotice('Соперник предлагает ничью');
+            if (S.drawOut) { netSend('DRAW_OK'); endOnlineGame(2, 'Ничья по согласию'); }
             updateButtons();
             return;
         }
 
         if (type === 'DRAW_OK' && S.onlineGame && !S.over) {
             S.drawOut = false;
-            endOnlineGame(2, 'РќРёС‡СЊСЏ РїРѕ СЃРѕРіР»Р°СЃРёСЋ');
+            endOnlineGame(2, 'Ничья по согласию');
             return;
         }
 
         if (type === 'DRAW_NO' && S.onlineGame) {
             S.drawOut = false;
-            addChat(false, 'РЎРѕРїРµСЂРЅРёРє РѕС‚РєР»РѕРЅРёР» РЅРёС‡СЊСЋ');
+            addChat(false, 'Соперник отклонил ничью');
             updateButtons();
             return;
         }
@@ -2717,15 +2821,15 @@
             const mover = S.game.pos.side;
             const winner = mover === E.WHITE ? E.BLACK : E.WHITE;
             endOnlineGame(winner, winner === E.WHITE
-                ? 'Р’СЂРµРјСЏ РІС‹С€Р»Рѕ вЂ” РїРѕР±РµРґРёР»Рё Р±РµР»С‹Рµ'
-                : 'Р’СЂРµРјСЏ РІС‹С€Р»Рѕ вЂ” РїРѕР±РµРґРёР»Рё С‡С‘СЂРЅС‹Рµ');
+                ? 'Время вышло — победили белые'
+                : 'Время вышло — победили чёрные');
             return;
         }
 
         if (type === 'REMATCH' && S.onlineGame) {
             S.rematchIn = true;
-            addChat(false, 'РЎРѕРїРµСЂРЅРёРє РїСЂРµРґР»Р°РіР°РµС‚ СЂРµРІР°РЅС€');
-            setNotice('РЎРѕРїРµСЂРЅРёРє РїСЂРµРґР»Р°РіР°РµС‚ СЂРµРІР°РЅС€');
+            addChat(false, 'Соперник предлагает реванш');
+            setNotice('Соперник предлагает реванш');
             if (S.rematchOut) {
                 netSend('REMATCH_OK');
                 startOnlineGame(-S.onlineColor, S.timeMinutes);
@@ -2742,23 +2846,23 @@
         }
 
         if (type === 'BYE') {
-            if (S.onlineGame && !S.over) endOnlineGame(0, 'РЎРѕРїРµСЂРЅРёРє РІС‹С€РµР»');
+            if (S.onlineGame && !S.over) endOnlineGame(0, 'Соперник вышел');
             if (S.mqtt) S.mqtt.close();
             S.netState = NET.ERROR;
-            setNetStatus('РЎРѕРїРµСЂРЅРёРє РІС‹С€РµР»', true);
+            setNetStatus('Соперник вышел', true);
             return;
         }
     }
 
     function acceptDraw() {
         netSend('DRAW_OK');
-        endOnlineGame(2, 'РќРёС‡СЊСЏ РїРѕ СЃРѕРіР»Р°СЃРёСЋ');
+        endOnlineGame(2, 'Ничья по согласию');
     }
     function declineDraw() {
         if (!S.drawIn) return;
         S.drawIn = false;
         netSend('DRAW_NO');
-        addChat(false, 'Р’С‹ РѕС‚РєР»РѕРЅРёР»Рё РЅРёС‡СЊСЋ');
+        addChat(false, 'Вы отклонили ничью');
         updateButtons();
     }
 
@@ -2773,14 +2877,14 @@
         if (!S.rematchOut) {
             netSend('REMATCH');
             S.rematchOut = true;
-            setNotice('Р РµРІР°РЅС€ РїСЂРµРґР»РѕР¶РµРЅ');
+            setNotice('Реванш предложен');
             updateButtons();
             renderBanner();
         }
     }
 
     // --------------------------------------------------------
-    //  Р§Р°С‚
+    //  Чат
     // --------------------------------------------------------
     function addChat(me, text) {
         S.chatLog.push({ me, text });
@@ -2794,7 +2898,7 @@
         if (!log) return;
         log.innerHTML = S.chatLog.map(m =>
             `<div class="chat-msg${m.me ? ' mine' : ''}">` +
-            `<span class="who">${m.me ? 'Р’С‹' : 'РЎРѕРїРµСЂРЅРёРє'}:</span> ` +
+            `<span class="who">${m.me ? 'Вы' : 'Соперник'}:</span> ` +
             escapeHtml(m.text) + '</div>').join('');
         log.scrollTop = log.scrollHeight;
         $('#unread').hidden = !S.chatUnread;
@@ -2829,7 +2933,7 @@
     }
 
     // --------------------------------------------------------
-    //  РЎРѕР±С‹С‚РёСЏ
+    //  События
     // --------------------------------------------------------
     function bind() {
         $('#btnHome').addEventListener('click', showHome);
@@ -2858,7 +2962,7 @@
             if (!btn) return;
             const mode = btn.dataset.mode;
             if (mode === S.mode && mode === MODE.NET) {
-                // РџРѕРІС‚РѕСЂРЅС‹Р№ РєР»РёРє РїРѕ В«РЎРµС‚СЊВ» вЂ” РІРµСЂРЅСѓС‚СЊСЃСЏ РІ Р»РѕР±Р±Рё
+                // Повторный клик по «Сеть» — вернуться в лобби
                 if (S.onlineGame) { leaveNet(true); S.onlineGame = false; }
                 switchPanels();
                 updateSeg();
@@ -2881,12 +2985,12 @@
         $('#btnNew').addEventListener('click', () => {
             if (S.mode === MODE.NET) {
                 if (!S.onlineGame) { netCancel(); return; }
-                if (!S.over) { setNotice('РЎРЅР°С‡Р°Р»Р° Р·Р°РІРµСЂС€РёС‚Рµ РїР°СЂС‚РёСЋ'); return; }
+                if (!S.over) { setNotice('Сначала завершите партию'); return; }
                 rematch();
                 return;
             }
             if (isLegends() && !S.legendsGame) {
-                // Р’ Р»РѕР±Р±Рё РєРЅРѕРїРєР° РЅРµ РЅСѓР¶РЅР°
+                // В лобби кнопка не нужна
                 return;
             }
             if (S.mode === MODE.AI) {
@@ -2914,6 +3018,14 @@
         $('#settingsModal').addEventListener('click', ev => {
             if (ev.target === $('#settingsModal')) closeSettings();
         });
+        $('#boardThemeGrid').addEventListener('click', ev => {
+            const btn = ev.target.closest('[data-board]');
+            if (btn) selectBoardTheme(btn.dataset.board);
+        });
+        $('#pieceThemeGrid').addEventListener('click', ev => {
+            const btn = ev.target.closest('[data-piece]');
+            if (btn) selectPieceSet(btn.dataset.piece);
+        });
         $$('.tgl[data-toggle], .modal .setting-row .tgl').forEach(t => {
             t.addEventListener('click', ev => {
                 ev.stopPropagation();
@@ -2937,7 +3049,7 @@
             else if (act === 'undo') undoMove();
             else if (act === 'flip') flipBoard();
         });
-        // LEGENDS: РІС‹Р±РѕСЂ СЃРѕРїРµСЂРЅРёРєР° Рё РІСЃС‚СѓРїР»РµРЅРёРµ
+        // LEGENDS: выбор соперника и вступление
         $('#legendsPanel').addEventListener('click', ev => {
             const play = ev.target.closest('[data-play]');
             if (play) {
@@ -2970,7 +3082,7 @@
                 setReview(parseInt(cell.dataset.ply, 10));
             }
         });
-        // Р§РёРїС‹ Р¶РёРІСѓС‚ РІ РєР°СЂС‚РѕС‡РєРµ РєРѕРјРїСЊСЋС‚РµСЂР°/С‡РµР»РѕРІРµРєР° вЂ” СЃР»СѓС€Р°РµРј РІРµСЃСЊ Р±Р»РѕРє
+        // Чипы живут в карточке компьютера/человека — слушаем весь блок
         $('#cards').addEventListener('click', ev => {
             if (ev.target.closest('#eloChip')) {
                 const range = $('#diffRange');
@@ -2988,7 +3100,7 @@
             ev.stopPropagation();
         });
 
-        // Р›РѕР±Р±Рё
+        // Лобби
         $('#btnCreate').addEventListener('click', createGame);
         $('#btnJoin').addEventListener('click', joinGame);
         $('#btnCancel').addEventListener('click', netCancel);
@@ -3007,7 +3119,7 @@
             $$('#timePills button').forEach(b => b.classList.toggle('active', b === btn));
         });
 
-        // РљР»Р°РІРёР°С‚СѓСЂР°
+        // Клавиатура
         document.addEventListener('keydown', ev => {
             if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA') return;
             if (ev.key === 'Escape' && !$('#cutscene').hidden) {
@@ -3033,14 +3145,14 @@
             else if (ev.key === 'Escape') {
                 S.selected = -1; cancelPromotion(); closeSettings();
                 renderMarks();
-            } else if (ev.key === 'f' || ev.key === 'F' || ev.key === 'Р°' || ev.key === 'Рђ') {
+            } else if (ev.key === 'f' || ev.key === 'F' || ev.key === 'а' || ev.key === 'А') {
                 flipBoard();
-            } else if (ev.key === 'h' || ev.key === 'H' || ev.key === 'СЂ' || ev.key === 'Р ') {
+            } else if (ev.key === 'h' || ev.key === 'H' || ev.key === 'р' || ev.key === 'Р') {
                 showHint();
             }
         });
 
-        // РџРµСЂРІРѕРµ РґРµР№СЃС‚РІРёРµ вЂ” СЂР°Р·Р±Р»РѕРєРёСЂРѕРІР°С‚СЊ Р·РІСѓРє
+        // Первое действие — разблокировать звук
         const unlock = () => { SND.unlock(); document.removeEventListener('pointerdown', unlock); };
         document.addEventListener('pointerdown', unlock);
 
@@ -3063,14 +3175,14 @@
     }
 
     function showHint() {
-        if (S.mode === MODE.NET) { setNotice('Р’ СЃРµС‚РµРІРѕР№ РїР°СЂС‚РёРё РїРѕРґСЃРєР°Р·РєРё РЅРµРґРѕСЃС‚СѓРїРЅС‹'); return; }
+        if (S.mode === MODE.NET) { setNotice('В сетевой партии подсказки недоступны'); return; }
         if (S.over || S.thinking || S.animating) return;
         if (vsComputer() && S.game.pos.side !== S.humanColor) return;
         const m = E.findBestMove(S.game.pos, 3);
         if (!m) return;
         S.hintFrom = m.from;
         S.hintTo = m.to;
-        if (isLegends()) setNotice('РџРѕРґСЃРєР°Р·РєР°: ' + E.sanOf(S.game.pos, m));
+        if (isLegends()) setNotice('Подсказка: ' + E.sanOf(S.game.pos, m));
         renderMarks();
         setTimeout(() => {
             if (S.hintFrom >= 0) { S.hintFrom = S.hintTo = -1; renderMarks(); }
@@ -3079,6 +3191,7 @@
 
     function openSettings() {
         const m = $('#settingsModal');
+        renderThemePicker();
         m.hidden = false;
         requestAnimationFrame(() => m.classList.add('open'));
     }
@@ -3092,28 +3205,28 @@
         if (!S.room) return;
         let link;
         if (location.protocol === 'file:') {
-            setNotice('РљРѕРґ: ' + S.room + '. РЎСЃС‹Р»РєР° РїРѕСЏРІРёС‚СЃСЏ РїРѕСЃР»Рµ РїСѓР±Р»РёРєР°С†РёРё РЅР° С…РѕСЃС‚РёРЅРіРµ');
+            setNotice('Код: ' + S.room + '. Ссылка появится после публикации на хостинге');
             return;
         }
         link = location.origin + location.pathname + '?room=' + S.room;
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(link).then(
-                () => setNotice('РЎСЃС‹Р»РєР° СЃРєРѕРїРёСЂРѕРІР°РЅР°'),
-                () => fallbackCopy(link, 'РЎСЃС‹Р»РєР° СЃРєРѕРїРёСЂРѕРІР°РЅР°'));
-        } else fallbackCopy(link, 'РЎСЃС‹Р»РєР° СЃРєРѕРїРёСЂРѕРІР°РЅР°');
+                () => setNotice('Ссылка скопирована'),
+                () => fallbackCopy(link, 'Ссылка скопирована'));
+        } else fallbackCopy(link, 'Ссылка скопирована');
     }
 
     function copyRoomCode() {
         if (!S.room) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(S.room).then(
-                () => setNotice('РљРѕРґ СЃРєРѕРїРёСЂРѕРІР°РЅ'),
-                () => fallbackCopy(S.room, 'РљРѕРґ СЃРєРѕРїРёСЂРѕРІР°РЅ'));
-        } else fallbackCopy(S.room, 'РљРѕРґ СЃРєРѕРїРёСЂРѕРІР°РЅ');
+                () => setNotice('Код скопирован'),
+                () => fallbackCopy(S.room, 'Код скопирован'));
+        } else fallbackCopy(S.room, 'Код скопирован');
     }
 
     // --------------------------------------------------------
-    //  Р—Р°РїСѓСЃРє
+    //  Запуск
     // --------------------------------------------------------
     function init() {
         CFG.load();
@@ -3121,14 +3234,14 @@
         S.netId = 'rzw' + RZNET.randomId(8, '0123456789abcdef');
         SND.init(CFG.settings.sound);
 
-        // РЎСЃС‹Р»РєР° РІРёРґР° ?room=abcdefgh
+        // Ссылка вида ?room=abcdefgh
         const params = new URLSearchParams(location.search);
         const room = (params.get('room') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         if (room.length === 8) {
             S.mode = MODE.NET;
             $('#roomInput').value = room;
         }
-        // ?fen=... вЂ” СЃС‚Р°СЂС‚РѕРІР°СЏ РїРѕР·РёС†РёСЏ (СѓРґРѕР±РЅРѕ РґР»СЏ С‚РµСЃС‚РѕРІ Рё СЂР°Р·Р±РѕСЂР°)
+        // ?fen=... — стартовая позиция (удобно для тестов и разбора)
         const fen = params.get('fen');
         if (fen) S.startFen = fen;
 
@@ -3155,23 +3268,23 @@
 
         if (S.mode === MODE.NET) {
             if (room.length === 8) {
-                setNetStatus('РџРѕРґРєР»СЋС‡Р°РµРјСЃСЏ Рє РєРѕРјРЅР°С‚Рµ ' + room + 'вЂ¦');
-                // РЎСЃС‹Р»РєР° ?room=... РґРѕР»Р¶РЅР° СЃСЂР°Р·Сѓ РІРІРѕРґРёС‚СЊ РІ РёРіСЂСѓ
+                setNetStatus('Подключаемся к комнате ' + room + '…');
+                // Ссылка ?room=... должна сразу вводить в игру
                 setTimeout(() => {
                     if (S.mode === MODE.NET && !S.online)
                         joinGame();
                 }, 350);
             } else {
-                setNetStatus('РЎРѕР·РґР°Р№С‚Рµ РёРіСЂСѓ РёР»Рё РІРІРµРґРёС‚Рµ РєРѕРґ РґСЂСѓРіР°');
+                setNetStatus('Создайте игру или введите код друга');
             }
         }
 
-        // РџРµСЂРµСЃС‡РёС‚Р°С‚СЊ В«РїРёР»СЋР»СЋВ» СЂРµР¶РёРјР° РїРѕСЃР»Рµ Р·Р°РіСЂСѓР·РєРё С€СЂРёС„С‚РѕРІ
+        // Пересчитать «пилюлю» режима после загрузки шрифтов
         setTimeout(updateSeg, 60);
         setTimeout(updateSeg, 400);
     }
 
-    // РќРµР±РѕР»СЊС€РѕР№ РїСѓР±Р»РёС‡РЅС‹Р№ API РґР»СЏ РѕС‚Р»Р°РґРєРё Рё РІСЃС‚СЂР°РёРІР°РЅРёСЏ
+    // Небольшой публичный API для отладки и встраивания
     window.RZApp = {
         setFen(fen) {
             S.startFen = fen || '';
