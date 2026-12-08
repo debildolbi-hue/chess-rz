@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2l">
+<link rel="stylesheet" href="css/style.css?v=1.1.2m">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -80,14 +80,6 @@
         <span class="brand-name">Chess r/z</span>
         <span class="brand-sub">beta 1.1.2 · web</span>
       </div>
-    </div>
-
-    <div class="material-top" id="materialTop" hidden title="Материал">
-      <span class="mt-label">Материал</span>
-      <span class="mt-white" id="matTopWhite">39</span>
-      <span class="mt-sep">:</span>
-      <span class="mt-black" id="matTopBlack">39</span>
-      <span class="mt-diff" id="matTopDiff">0</span>
     </div>
 
     <button class="ghost-btn settings-btn" id="btnSettings">
@@ -194,6 +186,13 @@
   <main class="main" hidden>
 
     <section class="board-col">
+      <div class="material-rail top" id="materialRailTop">
+        <span class="mr-side black">Чёрные</span>
+        <span class="mr-score" id="matBlackRail">39</span>
+        <span class="mr-adv" id="matAdvBlack"></span>
+        <span class="mr-captured" id="capRailBlack"></span>
+      </div>
+
       <div class="board-frame">
         <div class="coords-files top" id="coordTop"></div>
         <div class="coords-ranks left" id="coordLeft"></div>
@@ -225,13 +224,13 @@
         <div class="coords-ranks right" id="coordRight"></div>
       </div>
 
-      <div class="material-strip" id="materialStrip">
-        <span class="mat-title">Материал</span>
-        <span class="mat-side white"><b id="matWhite">39</b></span>
-        <span class="mat-side black"><b id="matBlack">39</b></span>
-        <span class="mat-diff" id="matDiff">0</span>
-        <span class="mat-eval-label">Оценка</span>
-        <span class="mat-eval" id="matEval">0.0</span>
+      <div class="material-rail bottom" id="materialRailBottom">
+        <span class="mr-side white">Белые</span>
+        <span class="mr-score" id="matWhiteRail">39</span>
+        <span class="mr-adv" id="matAdvWhite"></span>
+        <span class="mr-captured" id="capRailWhite"></span>
+        <span class="mr-eval"><span class="mr-eval-label">Оценка</span>
+          <b class="mat-eval" id="matEval">0.0</b></span>
       </div>
 
       <!-- Шкала оценок и разбор партии -->
@@ -430,6 +429,25 @@
         </div>
       </div>
 
+      <!-- Лобби «С компьютером» -->
+      <div class="panel lobby ai-setup" id="aiSetup" hidden>
+        <h2>С компьютером</h2>
+        <div class="lobby-sub">Выберите сложность перед началом</div>
+        <div class="diff-row">
+          <span class="diff-label">Сложность</span>
+          <span class="diff-value" id="aiDiffValue">1200</span>
+        </div>
+        <input type="range" id="aiDiffRange" min="100" max="3000" step="50" value="1200"
+               aria-label="Сложность компьютера">
+        <div class="diff-scale"><span>100</span><span>3000</span></div>
+        <div class="lobby-buttons">
+          <button class="primary-btn" id="btnStartAI">Начать игру</button>
+        </div>
+        <div class="lobby-help">
+          Чем выше число, тем сильнее компьютер. В этом режиме часы не используются.
+        </div>
+      </div>
+
       <!-- Лобби сетевой игры -->
       <div class="panel lobby" id="lobbyPanel" hidden>
         <h2>Игра по сети</h2>
@@ -511,16 +529,18 @@
       <span class="tgl" data-toggle="grades"></span></div>
     <div class="setting-row"><span>Плавные анимации</span>
       <span class="tgl" data-toggle="anim"></span></div>
+    <div class="setting-row"><span>Доска по центру</span>
+      <span class="tgl" data-toggle="centerBoard"></span></div>
 
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2l"></script>
-<script src="js/engine.js?v=1.1.2l"></script>
-<script src="js/sound.js?v=1.1.2l"></script>
-<script src="js/net.js?v=1.1.2l"></script>
-<script src="js/sf.js?v=1.1.2l"></script>
-<script src="js/ui.js?v=1.1.2l"></script>
+<script src="js/config.js?v=1.1.2m"></script>
+<script src="js/engine.js?v=1.1.2m"></script>
+<script src="js/sound.js?v=1.1.2m"></script>
+<script src="js/net.js?v=1.1.2m"></script>
+<script src="js/sf.js?v=1.1.2m"></script>
+<script src="js/ui.js?v=1.1.2m"></script>
 </body>
 </html>
 

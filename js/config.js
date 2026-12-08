@@ -12,6 +12,7 @@
         hints: true,
         grades: true,
         anim: true,
+        centerBoard: false,
         aiRating: 1200
     };
 

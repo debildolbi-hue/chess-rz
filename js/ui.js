@@ -205,6 +205,7 @@
     const S = {
         mode: MODE.AI,
         home: true,
+        aiSetup: false,
         legend: 'fischer',
         legendsGame: false,
         legendSayText: '',
@@ -298,6 +299,7 @@
     }
     function canHumanMove() {
         if (S.over || S.thinking || S.animating || S.reviewPly >= 0) return false;
+        if (S.aiSetup) return false;
         if (vsComputer() && S.game.pos.side !== S.humanColor) return false;
         if (isNetGame() && S.game.pos.side !== S.onlineColor) return false;
         if (S.mode === MODE.NET && !S.onlineGame) return false;
@@ -323,6 +325,7 @@
         $$('.tgl[data-toggle]').forEach(t => {
             t.classList.toggle('on', !!CFG.settings[t.dataset.toggle]);
         });
+        document.body.classList.toggle('center-board', !!CFG.settings.centerBoard);
         $('#coordTop').style.display = CFG.settings.coords ? '' : 'none';
         $('#coordBottom').style.display = CFG.settings.coords ? '' : 'none';
         $('#coordLeft').style.display = CFG.settings.coords ? '' : 'none';
@@ -429,37 +432,59 @@
         return d > 0 ? '+' + d : d < 0 ? String(d) : '0';
     }
 
-    function setDiff(el, d) {
-        if (!el) return;
-        el.textContent = diffText(d);
-        el.classList.toggle('plus', d > 0);
-        el.classList.toggle('minus', d < 0);
+    const PIECE_ORDER = [E.QUEEN, E.ROOK, E.BISHOP, E.KNIGHT, E.PAWN];
+
+    function pieceCounts(pos) {
+        const out = { [E.WHITE]: {}, [E.BLACK]: {} };
+        for (let sq = 0; sq < 64; ++sq) {
+            const p = pos.board[sq];
+            if (!p) continue;
+            const c = E.colorOf(p);
+            const t = E.ptype(p);
+            out[c][t] = (out[c][t] || 0) + 1;
+        }
+        return out;
+    }
+
+    function missingPieces(pos, side) {
+        const start = pieceCounts(S.startPos || S.game.startPos);
+        const now = pieceCounts(pos);
+        const out = [];
+        for (const t of PIECE_ORDER) {
+            let n = (start[side][t] || 0) - (now[side][t] || 0);
+            while (n-- > 0) out.push(side * t);
+        }
+        return out;
     }
 
     function renderMaterial() {
-        const m = materialOf(viewPosition().pos);
-        const w = $('#matWhite');
-        const b = $('#matBlack');
-        if (w) w.textContent = m.white;
-        if (b) b.textContent = m.black;
-        setDiff($('#matDiff'), m.diff);
+        const pos = viewPosition().pos;
+        const m = materialOf(pos);
+        const diff = m.white - m.black;
 
-        const top = $('#materialTop');
-        if (top) {
-            top.hidden = S.home;
-            top.title = 'Материал: белые ' + m.white +
-                ', чёрные ' + m.black + ', перевес ' + diffText(m.diff);
-            const tw = $('#matTopWhite');
-            const tb = $('#matTopBlack');
-            if (tw) tw.textContent = m.white;
-            if (tb) tb.textContent = m.black;
-            setDiff($('#matTopDiff'), m.diff);
-        }
-        const strip = $('#materialStrip');
-        if (strip) {
-            strip.title = 'Материал: белые ' + m.white +
-                ', чёрные ' + m.black + ', перевес ' + diffText(m.diff);
-        }
+        const wr = $('#matWhiteRail');
+        const br = $('#matBlackRail');
+        if (wr) wr.textContent = m.white;
+        if (br) br.textContent = m.black;
+
+        const aw = $('#matAdvWhite');
+        const ab = $('#matAdvBlack');
+        if (aw) aw.textContent = diff > 0 ? diffText(diff) : '';
+        if (ab) ab.textContent = diff < 0 ? diffText(-diff) : '';
+
+        const capW = $('#capRailWhite');
+        const capB = $('#capRailBlack');
+        if (capW) capW.innerHTML = missingPieces(pos, E.BLACK)
+            .map(p => `<img src="${imgFor(p)}" alt="">`).join('');
+        if (capB) capB.innerHTML = missingPieces(pos, E.WHITE)
+            .map(p => `<img src="${imgFor(p)}" alt="">`).join('');
+
+        const top = $('#materialRailTop');
+        if (top) top.title = 'Чёрные: ' + m.black +
+            ', белые: ' + m.white + ', перевес ' + diffText(diff);
+        const bottom = $('#materialRailBottom');
+        if (bottom) bottom.title = 'Белые: ' + m.white +
+            ', чёрные: ' + m.black + ', перевес ' + diffText(diff);
     }
 
     function formatEval(cp, mate) {
@@ -672,7 +697,7 @@
         const ms = (minutes || 10) * 60000;
         S.clockMsW = S.clockMsB = ms;
         S.clockStamp = performance.now();
-        S.clockRun = true;
+        S.clockRun = S.mode !== MODE.AI;
         updateClocks();
     }
 
@@ -730,6 +755,7 @@
     }
 
     function statusText() {
+        if (S.mode === MODE.AI && S.aiSetup) return 'Выберите сложность';
         if (S.mode === MODE.NET && !S.onlineGame) {
             return S.netState === NET.WAITING ? (S.netStatus || 'Ожидание соперника…')
                                               : 'Сетевое лобби';
@@ -794,12 +820,15 @@
     }
 
     function renderDifficulty() {
+        const r = Math.max(100, Math.min(3000, S.rating));
         const range = $('#diffRange');
         const value = $('#diffValue');
-        if (!range || !value) return;
-        const r = Math.max(100, Math.min(3000, S.rating));
-        range.value = r;
-        value.textContent = r;
+        if (range) range.value = r;
+        if (value) value.textContent = r;
+        const ar = $('#aiDiffRange');
+        const av = $('#aiDiffValue');
+        if (ar) ar.value = r;
+        if (av) av.textContent = r;
     }
 
     // Каждый раз новая цитата на карточках в лобби
@@ -817,6 +846,11 @@
     function renderCards() {
         const top = S.flip ? E.WHITE : E.BLACK;
         const bottom = -top;
+        const hideClocks = S.mode === MODE.AI;
+        const clock0 = $('#clock0');
+        const clock1 = $('#clock1');
+        if (clock0) clock0.hidden = hideClocks;
+        if (clock1) clock1.hidden = hideClocks;
         const elo = $('#eloChip');
         const sideChip = $('#sideChip');
         const gm = $('#gmChip');
@@ -1053,6 +1087,7 @@
     function setMode(mode) {
         if (S.online) leaveNet(mode !== MODE.NET);
         S.mode = mode;
+        S.aiSetup = mode === MODE.AI;
         S.legendsGame = false;
         switchPanels();
         updateSeg();
@@ -1061,6 +1096,14 @@
             S.legendSayText = '';
             renderLegendSay();
         }
+    }
+
+    function startAIGame() {
+        if (S.mode !== MODE.AI) return;
+        S.aiSetup = false;
+        newGame();
+        switchPanels();
+        setNotice('Сложность: ' + S.rating, 2500);
     }
 
     // --------------------------------------------------------
@@ -1132,7 +1175,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2l';
+        img.src = 'assets/photo.png?v=1.1.2m';
     }
 
     function openMode(mode) {
@@ -1148,7 +1191,8 @@
     function switchPanels() {
         const netLobby = S.mode === MODE.NET && !S.onlineGame;
         const legendsLobby = isLegends() && !S.legendsGame;
-        const lobby = netLobby || legendsLobby;
+        const aiSetup = S.mode === MODE.AI && S.aiSetup;
+        const lobby = netLobby || legendsLobby || aiSetup;
 
         $('#cards').hidden = lobby;
         $('#movesPanel').hidden = lobby;
@@ -1156,8 +1200,9 @@
         $('#toggles').hidden = lobby;
         $('#lobbyPanel').hidden = !netLobby;
         $('#legendsPanel').hidden = !legendsLobby;
+        $('#aiSetup').hidden = !aiSetup;
         $('#legendSay').hidden = !(isLegends() && S.legendsGame);
-        $('#difficulty').hidden = !(S.mode === MODE.AI && !S.home);
+        $('#difficulty').hidden = !(S.mode === MODE.AI && !S.home && !aiSetup);
         $('#sidebar').classList.toggle('is-lobby', lobby);
         if (legendsLobby) renderLegendQuotes();
         renderDifficulty();
@@ -1360,7 +1405,7 @@
 
         playMoveSound(m, before, isOpponent);
 
-        S.clockRun = true;
+        S.clockRun = S.mode !== MODE.AI;
         S.clockStamp = performance.now();
         refreshLegal();
         S.animating = true;
@@ -1765,6 +1810,7 @@
     //  ИИ
     // --------------------------------------------------------
     function maybeAI() {
+        if (S.aiSetup) return;
         if (!vsComputer() || S.over || S.animating) return;
         if (isLegends() && !S.legendsGame) return;
         if (S.game.pos.side === S.humanColor) return;
@@ -2841,20 +2887,28 @@
                 // В лобби кнопка не нужна
                 return;
             }
+            if (S.mode === MODE.AI) {
+                S.aiSetup = true;
+                newGame();
+                return;
+            }
             newGame();
             if (isLegends()) legendSay('start');
         });
 
         $('#btnSettings').addEventListener('click', openSettings);
         $('#btnSettingsClose').addEventListener('click', closeSettings);
-        $('#diffRange').addEventListener('input', ev => {
+        $('#btnStartAI').addEventListener('click', startAIGame);
+        const onDifficulty = ev => {
             S.rating = Math.max(100, Math.min(3000,
                 parseInt(ev.target.value, 10) || 1200));
             CFG.settings.aiRating = S.rating;
             CFG.save();
             renderDifficulty();
             renderCards();
-        });
+        };
+        $('#diffRange').addEventListener('input', onDifficulty);
+        $('#aiDiffRange').addEventListener('input', onDifficulty);
         $('#settingsModal').addEventListener('click', ev => {
             if (ev.target === $('#settingsModal')) closeSettings();
         });
