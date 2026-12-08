@@ -905,7 +905,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2j';
+        img.src = 'assets/photo.png?v=1.1.2k';
     }
 
     function openMode(mode) {
@@ -1786,7 +1786,10 @@
         S.reviewSummary = null;
 
         const strip = $('#reviewStrip');
-        if (strip) strip.hidden = false;
+        if (strip) {
+            strip.hidden = false;
+            setTimeout(() => strip.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+        }
         $('#reviewTitle').textContent = 'Шкала ходов';
         $('#reviewMeta').textContent = 'Stockfish 19 анализирует партию…';
         $('#reviewMeta').title = '';
@@ -1848,7 +1851,7 @@
         $('#reviewProgress').hidden = true;
         $('#reviewMeta').textContent = reviewSummaryText();
         $('#reviewMeta').title = reviewSummaryTitle();
-        setReview(0);
+        setReview(S.game.moves.length);
         renderMoves();
         renderMarks();
         drawReviewGraph();
@@ -1864,8 +1867,11 @@
         if (!S.san.length || S.reviewLoading) return;
         if (S.reviewReady) {
             const strip = $('#reviewStrip');
-            if (strip) strip.hidden = false;
-            if (S.reviewPly < 0) setReview(0);
+            if (strip) {
+                strip.hidden = false;
+                setTimeout(() => strip.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+            }
+            if (S.reviewPly < 0) setReview(S.game.moves.length);
             else { renderBanner(); drawReviewGraph(); }
             return;
         }
