@@ -1175,7 +1175,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2n';
+        img.src = 'assets/photo.png?v=1.1.2o';
     }
 
     function openMode(mode) {
@@ -1786,6 +1786,7 @@
     function startLegends(id, withIntro) {
         const L = LEGENDS[id];
         if (!L) return;
+        S.aiSetup = false;
         S.legend = id;
         S.mode = MODE.LEGENDS;
         const begin = () => {
@@ -2514,6 +2515,7 @@
 
     function startOnlineGame(color, minutes) {
         S.mode = MODE.NET;
+        S.aiSetup = false;
         S.legendsGame = false;
         S.online = true;
         S.onlineGame = true;
