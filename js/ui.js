@@ -283,6 +283,7 @@
         evalWhiteCp: 0,
         evalMate: null,
         evalToken: 0,
+        accountRecorded: false,
         lastMove: null,
         checkSq: -1,
         mateSq: -1,
@@ -1279,7 +1280,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2q';
+        img.src = 'assets/photo.png?v=1.1.2r';
     }
 
     function openMode(mode) {
@@ -1358,6 +1359,7 @@
         S.reviewToken = (S.reviewToken || 0) + 1;
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
+        S.accountRecorded = false;
         if (S.drag) finishDrag();
         setEvalBar(0, null);
         if ($('#reviewStrip')) $('#reviewStrip').hidden = true;
@@ -1584,6 +1586,59 @@
         else endGame(2, text);
     }
 
+    function estimateHumanAccuracy() {
+        const human = isNetGame() ? S.onlineColor : S.humanColor;
+        const start = human === E.WHITE ? 0 : 1;
+        let sum = 0;
+        let n = 0;
+        for (let i = start; i < S.grades.length; i += 2) {
+            const g = S.grades[i];
+            if (g < 0) continue;
+            const id = E.GRADE_INFO[g] && E.GRADE_INFO[g].id;
+            const a = REVIEW_ACC[id];
+            if (a != null) { sum += a; n++; }
+        }
+        return n ? Math.round(sum / n) : null;
+    }
+
+    function recordAccountGame(result) {
+        if (S.accountRecorded) return;
+        if (!window.RZAccount || !RZAccount.current()) return;
+        if (result !== 1 && result !== -1 && result !== 2) return;
+        S.accountRecorded = true;
+
+        const human = isNetGame() ? S.onlineColor : S.humanColor;
+        const outcome = result === 2 ? 'draw'
+            : result === human ? 'win' : 'loss';
+        let mode = 'ai';
+        let oppRating = S.rating;
+        let opponent = 'Компьютер';
+        if (isNetGame()) {
+            mode = 'net';
+            oppRating = 1500;
+            opponent = 'Соперник';
+        } else if (isLegends() && S.legendsGame) {
+            mode = 'legends';
+            const L = LEGENDS[S.legend];
+            oppRating = L ? L.rating : 1500;
+            opponent = L ? L.name : 'Легенда';
+        }
+
+        const accuracy = estimateHumanAccuracy();
+        RZAccount.recordGame({
+            result: outcome,
+            oppRating,
+            accuracy,
+            mode,
+            opponent
+        }).then(res => {
+            if (!res) return;
+            refreshAccountUI();
+            const d = res.entry.delta;
+            setNotice('Аккаунт: ' + (d > 0 ? '+' : '') + d + ' Elo', 3500);
+        }).catch(() => { /* запись не критична */ });
+    }
+
     function endGame(result, text) {
         if (S.over) return;
         S.over = true;
@@ -1604,6 +1659,7 @@
         S.selected = -1;
         updateButtons();
         render();
+        recordAccountGame(result);
     }
 
     // --------------------------------------------------------
@@ -2665,6 +2721,7 @@
         else SND.play('draw');
         updateButtons();
         render();
+        recordAccountGame(result);
     }
 
     function leaveNet(notify) {
@@ -3004,6 +3061,63 @@
 
         $('#btnSettings').addEventListener('click', openSettings);
         $('#btnSettingsClose').addEventListener('click', closeSettings);
+        $('#btnAccount').addEventListener('click', openAccount);
+        $('#accountClose').addEventListener('click', closeAccount);
+        $('#accountModal').addEventListener('click', ev => {
+            if (ev.target === $('#accountModal')) closeAccount();
+        });
+        $('#accountTabs').addEventListener('click', ev => {
+            const b = ev.target.closest('[data-account-tab]');
+            if (b) setAccountTab(b.dataset.accountTab);
+        });
+        $('#accountLogout').addEventListener('click', () => {
+            if (window.RZAccount) RZAccount.logout();
+            setAccountTab('login');
+            refreshAccountUI();
+            setNotice('Вы вышли из аккаунта', 2500);
+        });
+        $('#loginForm').addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const err = $('#loginError');
+            const btn = ev.currentTarget.querySelector('button[type="submit"]');
+            err.textContent = '';
+            btn.disabled = true;
+            try {
+                await RZAccount.login($('#loginName').value, $('#loginPass').value);
+                $('#loginPass').value = '';
+                refreshAccountUI();
+                setNotice('Вход выполнен', 2500);
+            } catch (e) {
+                err.textContent = e.message || 'Не удалось войти';
+                $('#loginPass').value = '';
+            } finally {
+                btn.disabled = false;
+            }
+        });
+        $('#registerForm').addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const err = $('#regError');
+            const btn = ev.currentTarget.querySelector('button[type="submit"]');
+            err.textContent = '';
+            const p1 = $('#regPass').value;
+            const p2 = $('#regPass2').value;
+            if (p1 !== p2) {
+                err.textContent = 'Пароли не совпадают';
+                return;
+            }
+            btn.disabled = true;
+            try {
+                await RZAccount.register($('#regName').value, p1);
+                $('#regPass').value = '';
+                $('#regPass2').value = '';
+                refreshAccountUI();
+                setNotice('Аккаунт создан', 2500);
+            } catch (e) {
+                err.textContent = e.message || 'Не удалось создать аккаунт';
+            } finally {
+                btn.disabled = false;
+            }
+        });
         $('#btnStartAI').addEventListener('click', startAIGame);
         const onDifficulty = ev => {
             S.rating = Math.max(100, Math.min(3000,
@@ -3201,6 +3315,108 @@
         setTimeout(() => { m.hidden = true; }, 180);
     }
 
+    // --------------------------------------------------------
+    //  Аккаунт (локальный, зашифрованный)
+    // --------------------------------------------------------
+    function setAccountTab(tab) {
+        $$('#accountTabs button').forEach(b =>
+            b.classList.toggle('active', b.dataset.accountTab === tab));
+        $('#loginForm').hidden = tab !== 'login';
+        $('#registerForm').hidden = tab !== 'register';
+        $('#loginError').textContent = '';
+        $('#regError').textContent = '';
+    }
+
+    function refreshAccountUI() {
+        const cur = window.RZAccount ? RZAccount.current() : null;
+        const label = $('#accountLabel');
+        const btn = $('#btnAccount');
+        if (label) label.textContent = cur ? cur.name : 'Аккаунт';
+        if (btn) btn.title = cur
+            ? cur.name + ' · ' + cur.stats.elo + ' Elo'
+            : 'Аккаунт';
+        const auth = $('#accountAuth');
+        const profile = $('#accountProfile');
+        if (auth) auth.hidden = !!cur;
+        if (profile) profile.hidden = !cur;
+        if (cur) renderAccountProfile(cur);
+    }
+
+    function accountPlural(n, one, few, many) {
+        const a = Math.abs(n) % 100;
+        const b = a % 10;
+        if (a > 10 && a < 20) return many;
+        if (b === 1) return one;
+        if (b >= 2 && b <= 4) return few;
+        return many;
+    }
+
+    function renderAccountProfile(cur) {
+        const s = cur.stats;
+        const acc = window.RZAccount ? RZAccount.accuracyOf(s) : null;
+        $('#accountName').textContent = cur.name;
+        $('#accountElo').textContent = 'Elo ' + s.elo + ' · ' +
+            (s.games || 0) + ' ' +
+            accountPlural(s.games || 0, 'партия', 'партии', 'партий') +
+            (acc != null ? ' · точность ' + acc + '%' : '');
+        $('#accountAvatar').textContent =
+            (cur.name || '?').trim().charAt(0).toUpperCase();
+
+        $('#accountStats').innerHTML = [
+            [s.elo, 'Elo'],
+            [s.wins || 0, 'Победы'],
+            [s.losses || 0, 'Поражения'],
+            [s.draws || 0, 'Ничьи']
+        ].map(([v, l]) =>
+            `<div class="account-stat"><b>${v}</b><span>${l}</span></div>`
+        ).join('');
+
+        const hist = Array.isArray(s.history) ? s.history : [];
+        const box = $('#accountHistory');
+        if (!hist.length) {
+            box.innerHTML = '<div class="account-history-empty">Пока нет сыгранных партий</div>';
+            return;
+        }
+        const resultLabel = r => r === 'win' ? 'Победа'
+            : r === 'loss' ? 'Поражение' : 'Ничья';
+        const modeLabel = m => m === 'ai' ? 'Компьютер'
+            : m === 'legends' ? 'Легенда' : m === 'net' ? 'Сеть' : 'Партия';
+        box.innerHTML = hist.map(e => {
+            const date = new Date(e.t).toLocaleDateString('ru-RU',
+                { day: '2-digit', month: '2-digit' });
+            const delta = Number(e.delta) || 0;
+            const dcls = delta > 0 ? 'plus' : delta < 0 ? 'minus' : '';
+            const dtext = delta > 0 ? '+' + delta : String(delta);
+            const mode = modeLabel(e.mode);
+            const opp = e.opponent && e.opponent !== mode
+                ? escapeHtml(e.opponent) + ' ' : '';
+            return `<div class="account-history-row">` +
+                `<span>${date} · ${mode} · ` +
+                `${opp}(${e.opp || 1500}) <span class="ahr-result ${e.result}">` +
+                `${resultLabel(e.result)}</span></span>` +
+                `<span>${e.accuracy != null ? e.accuracy + '%' : '—'}</span>` +
+                `<span class="ahr-delta ${dcls}">${dtext}</span></div>`;
+        }).join('');
+    }
+
+    function openAccount() {
+        refreshAccountUI();
+        if (!RZAccount.current()) setAccountTab('login');
+        const m = $('#accountModal');
+        if (RZAccount && !RZAccount.available) {
+            $('#loginError').textContent = 'Аккаунты требуют HTTPS';
+            $('#regError').textContent = 'Аккаунты требуют HTTPS';
+        }
+        m.hidden = false;
+        requestAnimationFrame(() => m.classList.add('open'));
+    }
+
+    function closeAccount() {
+        const m = $('#accountModal');
+        m.classList.remove('open');
+        setTimeout(() => { m.hidden = true; }, 180);
+    }
+
     function copyRoomLink() {
         if (!S.room) return;
         let link;
@@ -3251,6 +3467,7 @@
         applySettings();
         renderChat();
         initHomePhoto();
+        refreshAccountUI();
         newGame();
         setInterval(tickClock, 200);
         setInterval(renderNotice, 500);

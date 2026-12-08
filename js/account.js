@@ -1,0 +1,268 @@
+// ------------------------------------------------------------
+//  Локальные аккаунты: пароль не хранится, статистика шифруется.
+//  PBKDF2-SHA256 -> AES-GCM. Ключ живёт только в памяти вкладки.
+// ------------------------------------------------------------
+(function () {
+    'use strict';
+
+    const STORE = 'rz.accounts.v2';
+    const ITERATIONS = 210000;
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+    const subtle = (window.crypto && window.crypto.subtle) || null;
+    const available = !!subtle && !!window.crypto.getRandomValues;
+
+    let session = null; // { id, name, stats, key }
+
+    function bytesToB64(bytes) {
+        let s = '';
+        for (let i = 0; i < bytes.length; ++i) s += String.fromCharCode(bytes[i]);
+        return btoa(s);
+    }
+
+    function b64ToBytes(str) {
+        const s = atob(str);
+        const out = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; ++i) out[i] = s.charCodeAt(i);
+        return out;
+    }
+
+    function randomBytes(n) {
+        const out = new Uint8Array(n);
+        crypto.getRandomValues(out);
+        return out;
+    }
+
+    async function sha256(text) {
+        const buf = await subtle.digest('SHA-256', enc.encode(text));
+        return new Uint8Array(buf);
+    }
+
+    function normalizeName(name) {
+        return String(name || '').trim().replace(/\s+/g, ' ');
+    }
+
+    async function accountId(name) {
+        return bytesToB64(await sha256(normalizeName(name).toLowerCase()));
+    }
+
+    function loadStore() {
+        try {
+            const raw = localStorage.getItem(STORE);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveStore(store) {
+        localStorage.setItem(STORE, JSON.stringify(store));
+    }
+
+    async function deriveKey(password, salt, iterations) {
+        const base = await subtle.importKey(
+            'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+        return subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+            base,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['encrypt', 'decrypt']
+        );
+    }
+
+    async function encryptStats(stats, key, id) {
+        const iv = randomBytes(12);
+        const plain = enc.encode(JSON.stringify(stats));
+        const cipher = new Uint8Array(await subtle.encrypt(
+            { name: 'AES-GCM', iv, additionalData: enc.encode(id) },
+            key,
+            plain
+        ));
+        return { iv: bytesToB64(iv), data: bytesToB64(cipher) };
+    }
+
+    async function decryptStats(record, key, id) {
+        const iv = b64ToBytes(record.iv);
+        const data = b64ToBytes(record.data);
+        const plain = await subtle.decrypt(
+            { name: 'AES-GCM', iv, additionalData: enc.encode(id) },
+            key,
+            data
+        );
+        return JSON.parse(dec.decode(plain));
+    }
+
+    function freshStats(name) {
+        return {
+            name,
+            elo: 1200,
+            wins: 0,
+            losses: 0,
+            draws: 0,
+            games: 0,
+            accuracySum: 0,
+            accuracyN: 0,
+            history: []
+        };
+    }
+
+    function validateCredentials(name, password) {
+        const n = normalizeName(name);
+        if (n.length < 3 || n.length > 24) {
+            throw new Error('Имя: от 3 до 24 символов');
+        }
+        if (!/^[\p{L}\p{N}_-]+$/u.test(n)) {
+            throw new Error('В имени можно буквы, цифры, _ и -');
+        }
+        if (typeof password !== 'string' || password.length < 8) {
+            throw new Error('Пароль: минимум 8 символов');
+        }
+        if (password.length > 128) {
+            throw new Error('Слишком длинный пароль');
+        }
+        return n;
+    }
+
+    async function register(name, password) {
+        if (!available) throw new Error('Шифрование недоступно: нужен HTTPS');
+        const display = validateCredentials(name, password);
+        const id = await accountId(display);
+        const store = loadStore();
+        if (store[id]) throw new Error('Такое имя уже занято');
+
+        const salt = randomBytes(16);
+        const key = await deriveKey(password, salt, ITERATIONS);
+        const stats = freshStats(display);
+        const box = await encryptStats(stats, key, id);
+        const now = Date.now();
+        store[id] = {
+            v: 1,
+            iter: ITERATIONS,
+            salt: bytesToB64(salt),
+            iv: box.iv,
+            data: box.data,
+            created: now,
+            updated: now
+        };
+        saveStore(store);
+        session = { id, name: display, stats, key };
+        return current();
+    }
+
+    async function login(name, password) {
+        if (!available) throw new Error('Шифрование недоступно: нужен HTTPS');
+        const display = normalizeName(name);
+        if (!display) throw new Error('Введите имя');
+        if (!password) throw new Error('Введите пароль');
+        const id = await accountId(display);
+        const store = loadStore();
+        const record = store[id];
+        if (!record) throw new Error('Аккаунт не найден');
+
+        const salt = b64ToBytes(record.salt);
+        const key = await deriveKey(password, salt, record.iter || ITERATIONS);
+        let stats;
+        try {
+            stats = await decryptStats(record, key, id);
+        } catch (e) {
+            throw new Error('Неверный пароль или данные повреждены');
+        }
+        if (!stats || typeof stats !== 'object') {
+            throw new Error('Не удалось прочитать статистику');
+        }
+        if (!Array.isArray(stats.history)) stats.history = [];
+        session = { id, name: stats.name || display, stats, key };
+        return current();
+    }
+
+    function logout() {
+        session = null;
+    }
+
+    function current() {
+        if (!session) return null;
+        return {
+            name: session.name,
+            stats: JSON.parse(JSON.stringify(session.stats))
+        };
+    }
+
+    function accuracyOf(stats) {
+        if (!stats.accuracyN) return null;
+        return Math.round(stats.accuracySum / stats.accuracyN);
+    }
+
+    async function recordGame(info) {
+        if (!session) return null;
+        const stats = session.stats;
+        const result = info.result;
+        if (result !== 'win' && result !== 'loss' && result !== 'draw') return null;
+
+        const score = result === 'win' ? 1 : result === 'loss' ? 0 : 0.5;
+        const opp = Math.max(100, Math.min(3000, Number(info.oppRating) || 1500));
+        const before = Math.round(stats.elo);
+        const expected = 1 / (1 + Math.pow(10, (opp - before) / 400));
+        const k = stats.games < 10 ? 32 : 24;
+        const after = Math.max(100, Math.min(3000,
+            Math.round(before + k * (score - expected))));
+
+        stats.elo = after;
+        stats.games++;
+        if (result === 'win') stats.wins++;
+        else if (result === 'loss') stats.losses++;
+        else stats.draws++;
+
+        const accRaw = info.accuracy;
+        let acc = null;
+        if (accRaw != null) {
+            const n = Number(accRaw);
+            if (Number.isFinite(n) && n >= 0 && n <= 100) acc = n;
+        }
+        if (acc != null) {
+            stats.accuracySum += acc;
+            stats.accuracyN++;
+        }
+
+        const entry = {
+            t: Date.now(),
+            result,
+            mode: info.mode || '',
+            opp,
+            opponent: info.opponent || '',
+            before,
+            after,
+            delta: after - before,
+            accuracy: acc != null ? Math.round(acc) : null
+        };
+        stats.history.unshift(entry);
+        if (stats.history.length > 40) stats.history.length = 40;
+
+        const box = await encryptStats(stats, session.key, session.id);
+        const store = loadStore();
+        const record = store[session.id];
+        if (!record) throw new Error('Аккаунт не найден');
+        record.iv = box.iv;
+        record.data = box.data;
+        record.updated = Date.now();
+        saveStore(store);
+        return { entry, stats: JSON.parse(JSON.stringify(stats)), accuracy: accuracyOf(stats) };
+    }
+
+    function clearLocalAccountData() {
+        session = null;
+        try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ }
+    }
+
+    window.RZAccount = {
+        available,
+        register,
+        login,
+        logout,
+        current,
+        recordGame,
+        accuracyOf,
+        clearLocalAccountData
+    };
+})();

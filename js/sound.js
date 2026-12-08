@@ -1,5 +1,5 @@
 // ------------------------------------------------------------
-//  Звуки (WAV из набора chess.com)
+//  Звуки (WAV/MP3 из набора chess.com)
 // ------------------------------------------------------------
 (function () {
     'use strict';
@@ -12,8 +12,8 @@
         'promote': 'sounds/promote.wav',
         'check': 'sounds/move-check.wav',
         'end': 'sounds/game-end.wav',
-        'win': 'sounds/game-win.wav',
-        'lose': 'sounds/game-lose.wav',
+        'win': 'sounds/chesscom-game-win.mp3',
+        'lose': 'sounds/chesscom-game-lose.mp3',
         'draw': 'sounds/game-draw.wav',
         'menu': 'sounds/menu.mp3'
     };

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2q">
+<link rel="stylesheet" href="css/style.css?v=1.1.2r">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -68,6 +68,11 @@
     <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2"
           stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
+  <symbol id="i-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M4 21c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
 </svg>
 
 <div class="app" id="app">
@@ -78,13 +83,18 @@
       <img src="assets/pieces/wk.png" alt="" class="brand-logo">
       <div class="brand-text">
         <span class="brand-name">Chess r/z</span>
-        <span class="brand-sub">beta 1.1.2 · web</span>
+        <span class="brand-sub">beta 2.1.0 · web</span>
       </div>
     </div>
 
     <button class="ghost-btn settings-btn" id="btnSettings">
       <svg class="ic"><use href="#i-gear"></use></svg>
       <span>Настройки</span>
+    </button>
+
+    <button class="ghost-btn account-btn" id="btnAccount">
+      <svg class="ic"><use href="#i-user"></use></svg>
+      <span id="accountLabel">Аккаунт</span>
     </button>
 
     <div class="seg" id="seg" hidden>
@@ -178,7 +188,7 @@
     </div>
 
     <footer class="home-foot">
-      <div class="home-meta">Chess r/z · beta 1.1.2 · веб-версия</div>
+      <div class="home-meta">Chess r/z · beta 2.1.0 · веб-версия</div>
       <div class="home-credit">romzzzeus</div>
     </footer>
   </section>
@@ -544,12 +554,79 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2q"></script>
-<script src="js/engine.js?v=1.1.2q"></script>
-<script src="js/sound.js?v=1.1.2q"></script>
-<script src="js/net.js?v=1.1.2q"></script>
-<script src="js/sf.js?v=1.1.2q"></script>
-<script src="js/ui.js?v=1.1.2q"></script>
+<div class="modal" id="accountModal" hidden>
+  <div class="modal-card account-card">
+    <div class="modal-head">
+      <h2>Аккаунт</h2>
+      <button class="icon-btn" id="accountClose" title="Закрыть">
+        <svg class="ic"><use href="#i-close"></use></svg></button>
+    </div>
+
+    <div id="accountAuth">
+      <div class="account-tabs" id="accountTabs">
+        <button data-account-tab="login" class="active">Вход</button>
+        <button data-account-tab="register">Регистрация</button>
+      </div>
+
+      <form class="account-form" id="loginForm">
+        <label for="loginName">Имя</label>
+        <input class="field" id="loginName" maxlength="24" autocomplete="username"
+               spellcheck="false" placeholder="ваше имя">
+        <label for="loginPass">Пароль</label>
+        <input class="field" id="loginPass" type="password" maxlength="128"
+               autocomplete="current-password" placeholder="••••••••">
+        <div class="account-error" id="loginError"></div>
+        <button class="primary-btn" type="submit">Войти</button>
+      </form>
+
+      <form class="account-form" id="registerForm" hidden>
+        <label for="regName">Имя</label>
+        <input class="field" id="regName" maxlength="24" autocomplete="username"
+               spellcheck="false" placeholder="3–24 символа">
+        <label for="regPass">Пароль</label>
+        <input class="field" id="regPass" type="password" maxlength="128"
+               autocomplete="new-password" placeholder="минимум 8 символов">
+        <label for="regPass2">Повторите пароль</label>
+        <input class="field" id="regPass2" type="password" maxlength="128"
+               autocomplete="new-password" placeholder="ещё раз">
+        <div class="account-error" id="regError"></div>
+        <button class="primary-btn" type="submit">Создать аккаунт</button>
+      </form>
+
+      <p class="account-note">
+        Аккаунт хранится только в этом браузере. Пароль не сохраняется,
+        статистика зашифрована AES-GCM, ключ выводится из пароля через PBKDF2.
+        После закрытия вкладки нужно войти снова.
+      </p>
+    </div>
+
+    <div id="accountProfile" hidden>
+      <div class="account-profile-head">
+        <div class="account-avatar" id="accountAvatar">R</div>
+        <div class="account-identity">
+          <div class="account-name" id="accountName"></div>
+          <div class="account-elo" id="accountElo"></div>
+        </div>
+        <button class="ghost-btn small" id="accountLogout">Выйти</button>
+      </div>
+      <div class="account-stats" id="accountStats"></div>
+      <div class="account-history-title">Последние партии</div>
+      <div class="account-history" id="accountHistory"></div>
+      <p class="account-note">
+        Elo примерный: результат и сила соперника; точность считается
+        по оценкам Stockfish.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js?v=1.1.2r"></script>
+<script src="js/engine.js?v=1.1.2r"></script>
+<script src="js/sound.js?v=1.1.2r"></script>
+<script src="js/net.js?v=1.1.2r"></script>
+<script src="js/sf.js?v=1.1.2r"></script>
+<script src="js/account.js?v=1.1.2r"></script>
+<script src="js/ui.js?v=1.1.2r"></script>
 </body>
 </html>
 
