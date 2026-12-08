@@ -1302,7 +1302,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2u';
+        img.src = 'assets/photo.png?v=1.1.2v';
     }
 
     function openMode(mode) {
@@ -1658,6 +1658,7 @@
             refreshAccountUI();
             const d = res.entry.delta;
             setNotice('Аккаунт: ' + (d > 0 ? '+' : '') + d + ' Elo', 3500);
+            if (window.RZSupabase) RZSupabase.syncIfPublic();
         }).catch(() => { /* запись не критична */ });
     }
 
@@ -3149,6 +3150,33 @@
             const b = ev.target.closest('[data-account-tab]');
             if (b) setAccountTab(b.dataset.accountTab);
         });
+        $('#publicProfileToggle').addEventListener('click', async () => {
+            const tg = $('#publicProfileToggle');
+            const err = $('#publicProfileError');
+            const on = !tg.classList.contains('on');
+            err.textContent = '';
+            if (!window.RZSupabase || !RZSupabase.enabled) {
+                err.textContent = 'Глобальный рейтинг не настроен';
+                return;
+            }
+            tg.classList.toggle('off', true);
+            try {
+                if (on) {
+                    await RZSupabase.publishProfile();
+                    await RZAccount.setPublicProfile(true);
+                    setNotice('Профиль опубликован в рейтинге', 3000);
+                } else {
+                    await RZSupabase.unpublishProfile();
+                    await RZAccount.setPublicProfile(false);
+                    setNotice('Профиль скрыт из рейтинга', 3000);
+                }
+                refreshAccountUI();
+            } catch (e) {
+                err.textContent = e.message || 'Не удалось обновить рейтинг';
+            } finally {
+                tg.classList.remove('off');
+            }
+        });
         $('#accountLogout').addEventListener('click', () => {
             if (window.RZAccount) RZAccount.logout();
             if (S.online) netSend('PROFILE', '');
@@ -3167,6 +3195,7 @@
                 $('#loginPass').value = '';
                 refreshAccountUI();
                 if (S.online) netSend('PROFILE', netProfilePayload());
+                if (window.RZSupabase) RZSupabase.syncIfPublic();
                 setNotice('Вход выполнен', 2500);
             } catch (e) {
                 err.textContent = e.message || 'Не удалось войти';
@@ -3174,8 +3203,7 @@
             } finally {
                 btn.disabled = false;
             }
-        });
-        $('#registerForm').addEventListener('submit', async ev => {
+        });        $('#registerForm').addEventListener('submit', async ev => {
             ev.preventDefault();
             const err = $('#regError');
             const btn = ev.currentTarget.querySelector('button[type="submit"]');
@@ -3438,6 +3466,10 @@
         const s = cur.stats;
         const acc = window.RZAccount ? RZAccount.accuracyOf(s) : null;
         $('#accountName').textContent = cur.name;
+        const pub = $('#publicProfileToggle');
+        if (pub) pub.classList.toggle('on', !!s.publicProfile);
+        const pubErr = $('#publicProfileError');
+        if (pubErr) pubErr.textContent = '';
         $('#accountElo').textContent = 'Elo ' + s.elo + ' · ' +
             (s.games || 0) + ' ' +
             accountPlural(s.games || 0, 'партия', 'партии', 'партий') +
@@ -3530,6 +3562,7 @@
                 RZAccount.setAvatar(data).then(() => {
                     refreshAccountUI();
                     if (S.online) netSend('PROFILE', netProfilePayload());
+                    if (window.RZSupabase) RZSupabase.syncIfPublic();
                     setNotice('Аватар обновлён', 2500);
                 }).catch(e => {
                     err.textContent = e.message || 'Не удалось сохранить аватар';

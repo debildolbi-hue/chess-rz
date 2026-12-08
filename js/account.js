@@ -105,6 +105,8 @@
             accuracySum: 0,
             accuracyN: 0,
             avatar: '',
+            publicProfile: false,
+            sbSession: null,
             history: []
         };
     }
@@ -176,6 +178,8 @@
             throw new Error('Не удалось прочитать статистику');
         }
         if (!Array.isArray(stats.history)) stats.history = [];
+        if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
+        if (!('sbSession' in stats)) stats.sbSession = null;
         session = { id, name: stats.name || display, stats, key };
         return current();
     }
@@ -184,12 +188,48 @@
         session = null;
     }
 
+    function stripInternal(stats) {
+        const copy = JSON.parse(JSON.stringify(stats));
+        delete copy.sbSession;
+        return copy;
+    }
+
     function current() {
         if (!session) return null;
         return {
             name: session.name,
-            stats: JSON.parse(JSON.stringify(session.stats))
+            stats: stripInternal(session.stats)
         };
+    }
+
+    function getSupabaseSession() {
+        if (!session || !session.stats.sbSession) return null;
+        return JSON.parse(JSON.stringify(session.stats.sbSession));
+    }
+
+    async function persistStats() {
+        const box = await encryptStats(session.stats, session.key, session.id);
+        const store = loadStore();
+        const record = store[session.id];
+        if (!record) throw new Error('Аккаунт не найден');
+        record.iv = box.iv;
+        record.data = box.data;
+        record.updated = Date.now();
+        saveStore(store);
+    }
+
+    async function setSupabaseSession(sb) {
+        if (!session) throw new Error('Вход не выполнен');
+        session.stats.sbSession = sb || null;
+        await persistStats();
+        return true;
+    }
+
+    async function setPublicProfile(on) {
+        if (!session) throw new Error('Вход не выполнен');
+        session.stats.publicProfile = !!on;
+        await persistStats();
+        return current();
     }
 
     function accuracyOf(stats) {
@@ -250,7 +290,7 @@
         record.data = box.data;
         record.updated = Date.now();
         saveStore(store);
-        return { entry, stats: JSON.parse(JSON.stringify(stats)), accuracy: accuracyOf(stats) };
+        return { entry, stats: stripInternal(stats), accuracy: accuracyOf(stats) };
     }
 
     function clearLocalAccountData() {
@@ -267,14 +307,7 @@
             throw new Error('Некорректный аватар');
         }
         session.stats.avatar = s;
-        const box = await encryptStats(session.stats, session.key, session.id);
-        const store = loadStore();
-        const record = store[session.id];
-        if (!record) throw new Error('Аккаунт не найден');
-        record.iv = box.iv;
-        record.data = box.data;
-        record.updated = Date.now();
-        saveStore(store);
+        await persistStats();
         return current();
     }
 
@@ -286,6 +319,9 @@
         current,
         recordGame,
         setAvatar,
+        getSupabaseSession,
+        setSupabaseSession,
+        setPublicProfile,
         accuracyOf,
         clearLocalAccountData
     };

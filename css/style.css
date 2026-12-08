@@ -1238,6 +1238,7 @@ body.center-board .sidebar {
 }
 .tgl.on { background: var(--accent); }
 .tgl.on::after { transform: translateX(15px); }
+.tgl.off { opacity: .55; pointer-events: none; }
 
 .footer-note { min-height: 18px; font-size: 12.5px; color: var(--muted); padding: 0 4px; }
 .footer-note.accent { color: var(--accent-2); }
@@ -1902,6 +1903,9 @@ body.intro-open { overflow: hidden; }
   color: var(--dim);
   margin: 10px 0 5px;
 }
+.account-public { font-size: 12.5px; padding: 8px 2px; }
+.account-leader-link { display: inline-flex; margin: 2px 0 8px; text-decoration: none; }
+.leaderboard-link { text-decoration: none; }
 .account-history {
   max-height: 210px;
   overflow-y: auto;

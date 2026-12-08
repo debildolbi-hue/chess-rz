@@ -23,6 +23,9 @@
         // но там TCP 1883, здесь WSS 8884 — топики общие.
         brokerUrl: 'wss://broker.hivemq.com:8884/mqtt',
         topicPrefix: 'chessrz/rz-',
+        // Глобальный рейтинг (публичный publishable key, безопасен для браузера)
+        supabaseUrl: 'https://dqqlyhgeryaomnzaxeoq.supabase.co',
+        supabaseKey: 'sb_publishable_JapXJRVuMLJarw5ziK_ESg_bH58Kzaf',
         timeControls: [3, 5, 10],
         defaultMinutes: 10,
         settings: Object.assign({}, DEFAULTS)

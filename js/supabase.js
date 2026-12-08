@@ -1,0 +1,180 @@
+// ------------------------------------------------------------
+//  Supabase: глобальный рейтинг.
+//  Публичный publishable key + RLS; запись только в свой профиль.
+// ------------------------------------------------------------
+(function () {
+    'use strict';
+
+    const cfg = window.RZConfig || {};
+    const base = String(cfg.supabaseUrl || '').replace(/\/+$/, '');
+    const key = String(cfg.supabaseKey || '');
+    const enabled = !!(base && key);
+
+    function errText(data, fallback) {
+        if (!data) return fallback;
+        return data.message || data.msg || data.error_description ||
+            data.hint || data.details || fallback;
+    }
+
+    async function api(path, opts) {
+        opts = opts || {};
+        const headers = Object.assign({
+            apikey: key,
+            'Content-Type': 'application/json'
+        }, opts.headers || {});
+        const res = await fetch(base + path, {
+            method: opts.method || 'GET',
+            headers,
+            body: opts.body ? JSON.stringify(opts.body) : undefined
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+        if (!res.ok) {
+            const err = new Error(errText(data, 'Ошибка Supabase (' + res.status + ')'));
+            err.status = res.status;
+            err.data = data;
+            throw err;
+        }
+        return data;
+    }
+
+    async function saveAuth(data) {
+        if (!data || !data.access_token) {
+            throw new Error(errText(data, 'Не удалось войти в Supabase'));
+        }
+        const session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || '',
+            user_id: (data.user && data.user.id) || data.user_id || '',
+            expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000
+        };
+        if (!session.user_id) throw new Error('Supabase не вернул user id');
+        await RZAccount.setSupabaseSession(session);
+        return session;
+    }
+
+    async function signInAnonymous() {
+        const data = await api('/auth/v1/signup', {
+            method: 'POST',
+            body: { data: {}, gotrue_meta_security: {} }
+        });
+        return saveAuth(data);
+    }
+
+    async function refresh(session) {
+        const data = await api('/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            body: { refresh_token: session.refresh_token }
+        });
+        return saveAuth(data);
+    }
+
+    async function ensureSession(force) {
+        if (!enabled) throw new Error('Supabase не настроен');
+        if (!RZAccount.current()) throw new Error('Сначала войдите в аккаунт');
+        let s = RZAccount.getSupabaseSession();
+        const now = Date.now();
+        if (!force && s && s.access_token && s.expires_at > now + 60000) {
+            return s;
+        }
+        if (s && s.refresh_token && s.expires_at <= now + 60000) {
+            try { return await refresh(s); } catch (e) { /* создадим новый */ }
+        }
+        return signInAnonymous();
+    }
+
+    function profilePayload(account, session) {
+        const s = account.stats;
+        return {
+            user_id: session.user_id,
+            name: account.name,
+            avatar: s.avatar || '',
+            elo: Math.round(s.elo || 1200),
+            wins: s.wins || 0,
+            losses: s.losses || 0,
+            draws: s.draws || 0,
+            games: s.games || 0,
+            visible: true,
+            updated_at: new Date().toISOString()
+        };
+    }
+
+    async function publishProfile() {
+        if (!enabled) throw new Error('Supabase не настроен');
+        const account = RZAccount.current();
+        if (!account) throw new Error('Сначала войдите в аккаунт');
+        let session = await ensureSession();
+        const attempt = async (sess) => api('/rest/v1/profiles', {
+            method: 'POST',
+            headers: {
+                Authorization: 'Bearer ' + sess.access_token,
+                Prefer: 'resolution=merge-duplicates,return=minimal'
+            },
+            body: profilePayload(account, sess)
+        });
+        try {
+            await attempt(session);
+        } catch (e) {
+            if (e.status === 401 || e.status === 403) {
+                session = await ensureSession(true);
+                await attempt(session);
+            } else {
+                throw e;
+            }
+        }
+        return true;
+    }
+
+    async function unpublishProfile() {
+        if (!enabled) return true;
+        let session = RZAccount.getSupabaseSession();
+        if (!session || !session.user_id) return true;
+        try {
+            await api('/rest/v1/profiles?user_id=eq.' +
+                encodeURIComponent(session.user_id), {
+                method: 'PATCH',
+                headers: { Authorization: 'Bearer ' + session.access_token },
+                body: { visible: false, updated_at: new Date().toISOString() }
+            });
+        } catch (e) {
+            if (e.status !== 401) throw e;
+            session = await ensureSession(true);
+            await api('/rest/v1/profiles?user_id=eq.' +
+                encodeURIComponent(session.user_id), {
+                method: 'PATCH',
+                headers: { Authorization: 'Bearer ' + session.access_token },
+                body: { visible: false, updated_at: new Date().toISOString() }
+            });
+        }
+        return true;
+    }
+
+    async function fetchLeaderboard() {
+        if (!enabled) throw new Error('Supabase не настроен');
+        return api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,updated_at' +
+            '&visible=eq.true&order=elo.desc&limit=100',
+            { headers: { apikey: key } });
+    }
+
+    async function syncIfPublic() {
+        if (!enabled) return false;
+        const account = RZAccount.current();
+        if (!account || !account.stats.publicProfile) return false;
+        if (!RZAccount.getSupabaseSession()) return false;
+        try {
+            await publishProfile();
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    window.RZSupabase = {
+        enabled,
+        publishProfile,
+        unpublishProfile,
+        fetchLeaderboard,
+        syncIfPublic
+    };
+})();

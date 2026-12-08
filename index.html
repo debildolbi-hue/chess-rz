@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2u">
+<link rel="stylesheet" href="css/style.css?v=1.1.2v">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -96,6 +96,11 @@
       <svg class="ic"><use href="#i-user"></use></svg>
       <span id="accountLabel">Аккаунт</span>
     </button>
+
+    <a class="ghost-btn leaderboard-link" href="leaderboard/" title="Глобальный рейтинг">
+      <svg class="ic"><use href="#i-chart"></use></svg>
+      <span>Рейтинг</span>
+    </a>
 
     <div class="seg" id="seg" hidden>
       <div class="seg-pill" id="segPill"></div>
@@ -617,6 +622,14 @@
       <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
       <div class="account-error" id="avatarError"></div>
       <div class="account-stats" id="accountStats"></div>
+      <div class="setting-row account-public">
+        <span>Показывать в глобальном рейтинге</span>
+        <span class="tgl" id="publicProfileToggle"></span>
+      </div>
+      <div class="account-error" id="publicProfileError"></div>
+      <a class="ghost-btn small account-leader-link" href="leaderboard/">
+        Открыть таблицу рейтинга
+      </a>
       <div class="account-history-title">Последние партии</div>
       <div class="account-history" id="accountHistory"></div>
       <p class="account-note">
@@ -627,13 +640,14 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2u"></script>
-<script src="js/engine.js?v=1.1.2u"></script>
-<script src="js/sound.js?v=1.1.2u"></script>
-<script src="js/net.js?v=1.1.2u"></script>
-<script src="js/sf.js?v=1.1.2u"></script>
-<script src="js/account.js?v=1.1.2u"></script>
-<script src="js/ui.js?v=1.1.2u"></script>
+<script src="js/config.js?v=1.1.2v"></script>
+<script src="js/engine.js?v=1.1.2v"></script>
+<script src="js/sound.js?v=1.1.2v"></script>
+<script src="js/net.js?v=1.1.2v"></script>
+<script src="js/sf.js?v=1.1.2v"></script>
+<script src="js/account.js?v=1.1.2v"></script>
+<script src="js/supabase.js?v=1.1.2v"></script>
+<script src="js/ui.js?v=1.1.2v"></script>
 </body>
 </html>
 
