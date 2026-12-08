@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2p">
+<link rel="stylesheet" href="css/style.css?v=1.1.2q">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
 
-<!-- Иконки (SVG-спрайт) -->
+<!-- РРєРѕРЅРєРё (SVG-СЃРїСЂР°Р№С‚) -->
 <svg class="sprite" aria-hidden="true">
   <symbol id="i-refresh" viewBox="0 0 24 24">
     <path d="M20 11a8 8 0 1 0-2.3 6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -72,38 +72,38 @@
 
 <div class="app" id="app">
 
-  <!-- Верхняя панель -->
+  <!-- Р’РµСЂС…РЅСЏСЏ РїР°РЅРµР»СЊ -->
   <header class="topbar">
-    <div class="brand" id="btnHome" title="Главное меню">
+    <div class="brand" id="btnHome" title="Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ">
       <img src="assets/pieces/wk.png" alt="" class="brand-logo">
       <div class="brand-text">
         <span class="brand-name">Chess r/z</span>
-        <span class="brand-sub">beta 1.1.2 · web</span>
+        <span class="brand-sub">beta 1.1.2 В· web</span>
       </div>
     </div>
 
     <button class="ghost-btn settings-btn" id="btnSettings">
       <svg class="ic"><use href="#i-gear"></use></svg>
-      <span>Настройки</span>
+      <span>РќР°СЃС‚СЂРѕР№РєРё</span>
     </button>
 
     <div class="seg" id="seg" hidden>
       <div class="seg-pill" id="segPill"></div>
-      <button data-mode="ai">С компьютером</button>
+      <button data-mode="ai">РЎ РєРѕРјРїСЊСЋС‚РµСЂРѕРј</button>
       <button data-mode="legends" class="legends-btn">LEGENDS</button>
-      <button data-mode="net">Сеть</button>
+      <button data-mode="net">РЎРµС‚СЊ</button>
     </div>
 
     <div class="grow"></div>
 
     <button class="primary-btn" id="btnNew" hidden>
       <svg class="ic"><use href="#i-refresh"></use></svg>
-      <span id="newLabel">Новая партия</span>
+      <span id="newLabel">РќРѕРІР°СЏ РїР°СЂС‚РёСЏ</span>
     </button>
 
   </header>
 
-  <!-- Главное меню -->
+  <!-- Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ -->
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
@@ -117,38 +117,38 @@
       <header class="home-head">
         <div class="greet-row">
           <span class="greet-stars left" aria-hidden="true">
-            <i>?</i><i>?</i>
+            <i>вњ¦</i><i>вњ§</i>
           </span>
-          <h1 class="home-greeting" id="homeGreeting">Добрый вечер</h1>
+          <h1 class="home-greeting" id="homeGreeting">Р”РѕР±СЂС‹Р№ РІРµС‡РµСЂ</h1>
           <span class="greet-stars right" aria-hidden="true">
-            <i>?</i><i>?</i>
+            <i>вњ§</i><i>вњ¦</i>
           </span>
         </div>
-        <p class="home-tagline">Легенды, компьютер и друзья — за одной доской</p>
+        <p class="home-tagline">Р›РµРіРµРЅРґС‹, РєРѕРјРїСЊСЋС‚РµСЂ Рё РґСЂСѓР·СЊСЏ вЂ” Р·Р° РѕРґРЅРѕР№ РґРѕСЃРєРѕР№</p>
       </header>
 
       <div class="home-beta">
         <span class="beta-badge"><span class="beta-dot"></span>Beta</span>
-        <div class="beta-title">Сайт находится в бета-тесте</div>
-        <div class="beta-sub">Мы дошлифовываем детали — спасибо, что играете.</div>
+        <div class="beta-title">РЎР°Р№С‚ РЅР°С…РѕРґРёС‚СЃСЏ РІ Р±РµС‚Р°-С‚РµСЃС‚Рµ</div>
+        <div class="beta-sub">РњС‹ РґРѕС€Р»РёС„РѕРІС‹РІР°РµРј РґРµС‚Р°Р»Рё вЂ” СЃРїР°СЃРёР±Рѕ, С‡С‚Рѕ РёРіСЂР°РµС‚Рµ.</div>
       </div>
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/fischer.png" alt="Бобби Фишер">
-          <img src="assets/legends/carlsen.png" alt="Магнус Карлсен">
-          <img src="assets/legends/nakamura.png" alt="Хикару Накамура">
+          <img src="assets/legends/fischer.png" alt="Р‘РѕР±Р±Рё Р¤РёС€РµСЂ">
+          <img src="assets/legends/carlsen.png" alt="РњР°РіРЅСѓСЃ РљР°СЂР»СЃРµРЅ">
+          <img src="assets/legends/nakamura.png" alt="РҐРёРєР°СЂСѓ РќР°РєР°РјСѓСЂР°">
           <img src="assets/legends/romzzzeus.png" alt="romzzzeus">
         </span>
         <span class="hf-copy">
-          <span class="hf-title">LEGENDS <span class="hf-badge">4 легенды</span></span>
-          <span class="hf-sub">Фишер, Карлсен, Накамура и romzzzeus — свой стиль,
-            характер и заставка.</span>
+          <span class="hf-title">LEGENDS <span class="hf-badge">4 Р»РµРіРµРЅРґС‹</span></span>
+          <span class="hf-sub">Р¤РёС€РµСЂ, РљР°СЂР»СЃРµРЅ, РќР°РєР°РјСѓСЂР° Рё romzzzeus вЂ” СЃРІРѕР№ СЃС‚РёР»СЊ,
+            С…Р°СЂР°РєС‚РµСЂ Рё Р·Р°СЃС‚Р°РІРєР°.</span>
         </span>
         <span class="hf-actions">
-          <button class="hf-play" id="homeLegendsPlay">Играть
+          <button class="hf-play" id="homeLegendsPlay">РРіСЂР°С‚СЊ
             <svg class="ic"><use href="#i-chev"></use></svg></button>
-          <button class="hf-intro" id="homeIntro">? Вступление</button>
+          <button class="hf-intro" id="homeIntro">в–¶ Р’СЃС‚СѓРїР»РµРЅРёРµ</button>
         </span>
       </div>
 
@@ -156,8 +156,8 @@
         <button class="home-card ai" data-home="ai">
           <span class="hc-icon"><img src="assets/pieces/wn.png" alt=""></span>
           <span class="hc-body">
-            <span class="hc-title">С компьютером</span>
-            <span class="hc-sub">Настройте силу: 100–3000</span>
+            <span class="hc-title">РЎ РєРѕРјРїСЊСЋС‚РµСЂРѕРј</span>
+            <span class="hc-sub">РќР°СЃС‚СЂРѕР№С‚Рµ СЃРёР»Сѓ: 100вЂ“3000</span>
           </span>
         </button>
 
@@ -166,8 +166,8 @@
             <svg class="ic"><use href="#i-link"></use></svg>
           </span>
           <span class="hc-body">
-            <span class="hc-title">Сеть</span>
-            <span class="hc-sub">По ссылке или коду комнаты</span>
+            <span class="hc-title">РЎРµС‚СЊ</span>
+            <span class="hc-sub">РџРѕ СЃСЃС‹Р»РєРµ РёР»Рё РєРѕРґСѓ РєРѕРјРЅР°С‚С‹</span>
           </span>
         </button>
       </div>
@@ -178,17 +178,17 @@
     </div>
 
     <footer class="home-foot">
-      <div class="home-meta">Chess r/z · beta 1.1.2 · веб-версия</div>
+      <div class="home-meta">Chess r/z В· beta 1.1.2 В· РІРµР±-РІРµСЂСЃРёСЏ</div>
       <div class="home-credit">romzzzeus</div>
     </footer>
   </section>
-  <!-- Основная зона -->
+  <!-- РћСЃРЅРѕРІРЅР°СЏ Р·РѕРЅР° -->
   <main class="main" hidden>
 
     <section class="board-col">
       <div class="material-rail top" id="materialRailTop">
-        <span class="mr-label">Материал</span>
-        <span class="mr-side black">Чёрные</span>
+        <span class="mr-label">РњР°С‚РµСЂРёР°Р»</span>
+        <span class="mr-side black">Р§С‘СЂРЅС‹Рµ</span>
         <span class="mr-score" id="matBlackRail">39</span>
         <span class="mr-adv" id="matAdvBlack"></span>
         <span class="mr-captured" id="capRailBlack"></span>
@@ -203,19 +203,19 @@
           <div class="layer pieces" id="pieces"></div>
           <div class="layer ghost" id="ghost"></div>
 
-          <div class="eval-bar" id="evalBar" title="Оценка позиции">
+          <div class="eval-bar" id="evalBar" title="РћС†РµРЅРєР° РїРѕР·РёС†РёРё">
             <span class="eval-fill" id="evalFill"></span>
           </div>
 
           <div class="promo" id="promo" hidden>
-            <div class="promo-title">Превращение</div>
+            <div class="promo-title">РџСЂРµРІСЂР°С‰РµРЅРёРµ</div>
             <div class="promo-list" id="promoList"></div>
           </div>
 
           <div class="board-banner" id="banner" hidden>
             <div class="banner-row">
-              <div class="banner-title" id="bannerTitle">Вы победили</div>
-              <div class="banner-score" id="bannerScore">1–0</div>
+              <div class="banner-title" id="bannerTitle">Р’С‹ РїРѕР±РµРґРёР»Рё</div>
+              <div class="banner-score" id="bannerScore">1вЂ“0</div>
             </div>
             <div class="banner-text" id="bannerText"></div>
             <div class="banner-hint" id="bannerHint"></div>
@@ -226,26 +226,26 @@
       </div>
 
       <div class="material-rail bottom" id="materialRailBottom">
-        <span class="mr-label">Материал</span>
-        <span class="mr-side white">Белые</span>
+        <span class="mr-label">РњР°С‚РµСЂРёР°Р»</span>
+        <span class="mr-side white">Р‘РµР»С‹Рµ</span>
         <span class="mr-score" id="matWhiteRail">39</span>
         <span class="mr-adv" id="matAdvWhite"></span>
         <span class="mr-captured" id="capRailWhite"></span>
-        <span class="mr-eval"><span class="mr-eval-label">Оценка</span>
+        <span class="mr-eval"><span class="mr-eval-label">РћС†РµРЅРєР°</span>
           <b class="mat-eval" id="matEval">0.0</b></span>
       </div>
 
-      <!-- Шкала оценок и разбор партии -->
+      <!-- РЁРєР°Р»Р° РѕС†РµРЅРѕРє Рё СЂР°Р·Р±РѕСЂ РїР°СЂС‚РёРё -->
       <div class="review-strip" id="reviewStrip" hidden>
         <div class="review-head">
-          <span class="review-title" id="reviewTitle">Шкала ходов</span>
+          <span class="review-title" id="reviewTitle">РЁРєР°Р»Р° С…РѕРґРѕРІ</span>
           <span class="review-meta" id="reviewMeta"></span>
-          <button class="review-close" id="reviewClose" title="Скрыть шкалу" aria-label="Скрыть шкалу">?</button>
+          <button class="review-close" id="reviewClose" title="РЎРєСЂС‹С‚СЊ С€РєР°Р»Сѓ" aria-label="РЎРєСЂС‹С‚СЊ С€РєР°Р»Сѓ">Г—</button>
         </div>
         <div class="review-graph-wrap">
-          <canvas id="reviewCanvas" aria-label="Шкала оценок ходов"></canvas>
+          <canvas id="reviewCanvas" aria-label="РЁРєР°Р»Р° РѕС†РµРЅРѕРє С…РѕРґРѕРІ"></canvas>
           <div class="review-progress" id="reviewProgress" hidden>
-            <span id="reviewProgressText">Анализ…</span>
+            <span id="reviewProgressText">РђРЅР°Р»РёР·вЂ¦</span>
             <span class="review-progress-track">
               <span class="review-progress-bar" id="reviewProgressBar"></span>
             </span>
@@ -255,36 +255,36 @@
 
       <div class="bottombar">
         <div class="status"><span class="status-dot" id="statusDot"></span>
-          <span id="statusText">Ход белых</span></div>
+          <span id="statusText">РҐРѕРґ Р±РµР»С‹С…</span></div>
         <div class="grow"></div>
-        <button class="ghost-btn" id="btnReview" hidden title="Разбор партии">
-          <svg class="ic"><use href="#i-chart"></use></svg><span>Разбор партии</span>
+        <button class="ghost-btn" id="btnReview" hidden title="Р Р°Р·Р±РѕСЂ РїР°СЂС‚РёРё">
+          <svg class="ic"><use href="#i-chart"></use></svg><span>Р Р°Р·Р±РѕСЂ РїР°СЂС‚РёРё</span>
         </button>
         <button class="ghost-btn" id="btnPgn">
-          <svg class="ic"><use href="#i-copy"></use></svg><span>Копировать PGN</span>
+          <svg class="ic"><use href="#i-copy"></use></svg><span>РљРѕРїРёСЂРѕРІР°С‚СЊ PGN</span>
         </button>
         <button class="ghost-btn" id="btnAnalyze">
-          <svg class="ic"><use href="#i-chart"></use></svg><span>Анализ</span>
+          <svg class="ic"><use href="#i-chart"></use></svg><span>РђРЅР°Р»РёР·</span>
         </button>
       </div>
     </section>
 
     <aside class="sidebar" id="sidebar">
 
-      <!-- Карточки игроков -->
+      <!-- РљР°СЂС‚РѕС‡РєРё РёРіСЂРѕРєРѕРІ -->
       <div class="cards" id="cards">
         <div class="pcard" id="card0">
           <div class="avatar"><img class="avatar-img" id="avatar0" alt=""></div>
           <div class="pinfo">
-            <div class="pname"><span id="name0">Чёрные</span>
+            <div class="pname"><span id="name0">Р§С‘СЂРЅС‹Рµ</span>
               <span class="flag"></span>
-              <button class="side-chip" id="sideChip" hidden>белые</button>
+              <button class="side-chip" id="sideChip" hidden>Р±РµР»С‹Рµ</button>
             </div>
             <div class="captured" id="cap0"></div>
           </div>
           <div class="pright">
             <div class="clock" id="clock0">10:00</div>
-            <div class="turn-chip" id="turn0" hidden>Ход белых</div>
+            <div class="turn-chip" id="turn0" hidden>РҐРѕРґ Р±РµР»С‹С…</div>
             <div class="elo-chip" id="eloChip" hidden>1200</div>
             <div class="gm-chip" id="gmChip" hidden>GM 2785</div>
           </div>
@@ -293,119 +293,119 @@
         <div class="pcard" id="card1">
           <div class="avatar"><img class="avatar-img" id="avatar1" alt=""></div>
           <div class="pinfo">
-            <div class="pname"><span id="name1">Белые</span>
+            <div class="pname"><span id="name1">Р‘РµР»С‹Рµ</span>
               <span class="flag"></span>
             </div>
             <div class="captured" id="cap1"></div>
           </div>
           <div class="pright">
             <div class="clock" id="clock1">10:00</div>
-            <div class="turn-chip" id="turn1" hidden>Ход белых</div>
+            <div class="turn-chip" id="turn1" hidden>РҐРѕРґ Р±РµР»С‹С…</div>
           </div>
         </div>
       </div>
 
-      <!-- Сложность компьютера -->
+      <!-- РЎР»РѕР¶РЅРѕСЃС‚СЊ РєРѕРјРїСЊСЋС‚РµСЂР° -->
       <div class="difficulty" id="difficulty" hidden>
         <div class="diff-row">
-          <span class="diff-label">Сложность</span>
+          <span class="diff-label">РЎР»РѕР¶РЅРѕСЃС‚СЊ</span>
           <span class="diff-value" id="diffValue">1200</span>
         </div>
         <input type="range" id="diffRange" min="100" max="3000" step="50" value="1200"
-               aria-label="Сложность компьютера">
+               aria-label="РЎР»РѕР¶РЅРѕСЃС‚СЊ РєРѕРјРїСЊСЋС‚РµСЂР°">
         <div class="diff-scale"><span>100</span><span>3000</span></div>
       </div>
 
-      <!-- Реплика легенды -->
+      <!-- Р РµРїР»РёРєР° Р»РµРіРµРЅРґС‹ -->
       <div class="legend-say" id="legendSay" hidden>
         <img class="legend-say-avatar" id="legendSayAvatar" alt="">
         <div class="legend-say-text" id="legendSayText"></div>
       </div>
 
-      <!-- Список ходов / чат -->
+      <!-- РЎРїРёСЃРѕРє С…РѕРґРѕРІ / С‡Р°С‚ -->
       <div class="panel moves-panel" id="movesPanel">
         <div class="tabs" id="tabs">
-          <button class="tab active" data-tab="moves">Ходы</button>
-          <button class="tab" data-tab="chat" id="chatTab" hidden>Чат
+          <button class="tab active" data-tab="moves">РҐРѕРґС‹</button>
+          <button class="tab" data-tab="chat" id="chatTab" hidden>Р§Р°С‚
             <span class="unread" id="unread" hidden></span></button>
         </div>
         <div class="movelist" id="moveList"></div>
         <div class="chat" id="chatPanel" hidden>
           <div class="chat-log" id="chatLog"></div>
-          <input class="chat-input" id="chatInput" placeholder="Сообщение…" maxlength="200" autocomplete="off">
+          <input class="chat-input" id="chatInput" placeholder="РЎРѕРѕР±С‰РµРЅРёРµвЂ¦" maxlength="200" autocomplete="off">
         </div>
       </div>
 
-      <!-- Кнопки действий -->
+      <!-- РљРЅРѕРїРєРё РґРµР№СЃС‚РІРёР№ -->
       <div class="actions" id="actions">
         <button class="act resign" data-act="resign">
-          <svg class="ic"><use href="#i-flag"></use></svg><span id="actResign">Сдаться</span></button>
+          <svg class="ic"><use href="#i-flag"></use></svg><span id="actResign">РЎРґР°С‚СЊСЃСЏ</span></button>
         <button class="act" data-act="draw">
-          <span class="half">?</span><span id="actDraw">Предложить ничью</span></button>
+          <span class="half">ВЅ</span><span id="actDraw">РџСЂРµРґР»РѕР¶РёС‚СЊ РЅРёС‡СЊСЋ</span></button>
         <button class="act" data-act="undo">
-          <svg class="ic"><use href="#i-undo"></use></svg><span id="actUndo">Отменить ход</span></button>
+          <svg class="ic"><use href="#i-undo"></use></svg><span id="actUndo">РћС‚РјРµРЅРёС‚СЊ С…РѕРґ</span></button>
         <button class="act" data-act="flip">
-          <svg class="ic"><use href="#i-flip"></use></svg><span>Перевернуть доску</span></button>
+          <svg class="ic"><use href="#i-flip"></use></svg><span>РџРµСЂРµРІРµСЂРЅСѓС‚СЊ РґРѕСЃРєСѓ</span></button>
       </div>
 
-      <!-- Переключатели -->
+      <!-- РџРµСЂРµРєР»СЋС‡Р°С‚РµР»Рё -->
       <div class="toggles" id="toggles">
-        <label class="toggle"><span class="tgl" data-toggle="hints"></span><span>Подсказки</span></label>
-        <label class="toggle"><span class="tgl" data-toggle="sound"></span><span>Звук</span></label>
-        <label class="toggle"><span class="tgl" data-toggle="coords"></span><span>Координаты</span></label>
+        <label class="toggle"><span class="tgl" data-toggle="hints"></span><span>РџРѕРґСЃРєР°Р·РєРё</span></label>
+        <label class="toggle"><span class="tgl" data-toggle="sound"></span><span>Р—РІСѓРє</span></label>
+        <label class="toggle"><span class="tgl" data-toggle="coords"></span><span>РљРѕРѕСЂРґРёРЅР°С‚С‹</span></label>
       </div>
 
       <div class="footer-note" id="notice"></div>
 
-      <!-- Лобби LEGENDS -->
+      <!-- Р›РѕР±Р±Рё LEGENDS -->
       <div class="panel legends" id="legendsPanel" hidden>
         <h2>LEGENDS</h2>
-        <div class="legends-sub">Сыграйте с легендой шахмат</div>
+        <div class="legends-sub">РЎС‹РіСЂР°Р№С‚Рµ СЃ Р»РµРіРµРЅРґРѕР№ С€Р°С…РјР°С‚</div>
 
         <div class="legend-card" data-legend="fischer">
           <div class="legend-media">
-            <img class="legend-portrait" src="assets/legends/fischer.png" alt="Бобби Фишер">
+            <img class="legend-portrait" src="assets/legends/fischer.png" alt="Р‘РѕР±Р±Рё Р¤РёС€РµСЂ">
             <span class="legend-glow"></span>
           </div>
           <div class="legend-info">
-            <div class="legend-name">Бобби Фишер</div>
-            <div class="legend-meta">11-й чемпион мира · 1972–1975</div>
-            <div class="legend-quote">«Я не верю в психологию. Я верю в хорошие ходы.»</div>
+            <div class="legend-name">Р‘РѕР±Р±Рё Р¤РёС€РµСЂ</div>
+            <div class="legend-meta">11-Р№ С‡РµРјРїРёРѕРЅ РјРёСЂР° В· 1972вЂ“1975</div>
+            <div class="legend-quote">В«РЇ РЅРµ РІРµСЂСЋ РІ РїСЃРёС…РѕР»РѕРіРёСЋ. РЇ РІРµСЂСЋ РІ С…РѕСЂРѕС€РёРµ С…РѕРґС‹.В»</div>
             <div class="legend-actions">
-              <button class="primary-btn legend-play" data-play="fischer">Играть</button>
-              <button class="ghost-btn small" data-intro="fischer">? Вступление</button>
+              <button class="primary-btn legend-play" data-play="fischer">РРіСЂР°С‚СЊ</button>
+              <button class="ghost-btn small" data-intro="fischer">в–¶ Р’СЃС‚СѓРїР»РµРЅРёРµ</button>
             </div>
           </div>
         </div>
 
         <div class="legend-card" data-legend="nakamura">
           <div class="legend-media">
-            <img class="legend-portrait" src="assets/legends/nakamura.png" alt="Хикару Накамура">
+            <img class="legend-portrait" src="assets/legends/nakamura.png" alt="РҐРёРєР°СЂСѓ РќР°РєР°РјСѓСЂР°">
             <span class="legend-glow"></span>
           </div>
           <div class="legend-info">
-            <div class="legend-name">Хикару Накамура</div>
-            <div class="legend-meta">5-кратный чемпион США · блиц</div>
-            <div class="legend-quote">«Слишком медленно. Давай быстрее.»</div>
+            <div class="legend-name">РҐРёРєР°СЂСѓ РќР°РєР°РјСѓСЂР°</div>
+            <div class="legend-meta">5-РєСЂР°С‚РЅС‹Р№ С‡РµРјРїРёРѕРЅ РЎРЁРђ В· Р±Р»РёС†</div>
+            <div class="legend-quote">В«РЎР»РёС€РєРѕРј РјРµРґР»РµРЅРЅРѕ. Р”Р°РІР°Р№ Р±С‹СЃС‚СЂРµРµ.В»</div>
             <div class="legend-actions">
-              <button class="primary-btn legend-play" data-play="nakamura">Играть</button>
-              <button class="ghost-btn small" data-intro="nakamura">? Вступление</button>
+              <button class="primary-btn legend-play" data-play="nakamura">РРіСЂР°С‚СЊ</button>
+              <button class="ghost-btn small" data-intro="nakamura">в–¶ Р’СЃС‚СѓРїР»РµРЅРёРµ</button>
             </div>
           </div>
         </div>
 
         <div class="legend-card" data-legend="carlsen">
           <div class="legend-media">
-            <img class="legend-portrait" src="assets/legends/carlsen.png" alt="Магнус Карлсен">
+            <img class="legend-portrait" src="assets/legends/carlsen.png" alt="РњР°РіРЅСѓСЃ РљР°СЂР»СЃРµРЅ">
             <span class="legend-glow"></span>
           </div>
           <div class="legend-info">
-            <div class="legend-name">Магнус Карлсен</div>
-            <div class="legend-meta">16-й чемпион мира · рейтинг 2882</div>
-            <div class="legend-quote">«Я не играю идеально. Я играю лучше соперника.»</div>
+            <div class="legend-name">РњР°РіРЅСѓСЃ РљР°СЂР»СЃРµРЅ</div>
+            <div class="legend-meta">16-Р№ С‡РµРјРїРёРѕРЅ РјРёСЂР° В· СЂРµР№С‚РёРЅРі 2882</div>
+            <div class="legend-quote">В«РЇ РЅРµ РёРіСЂР°СЋ РёРґРµР°Р»СЊРЅРѕ. РЇ РёРіСЂР°СЋ Р»СѓС‡С€Рµ СЃРѕРїРµСЂРЅРёРєР°.В»</div>
             <div class="legend-actions">
-              <button class="primary-btn legend-play" data-play="carlsen">Играть</button>
-              <button class="ghost-btn small" data-intro="carlsen">? Вступление</button>
+              <button class="primary-btn legend-play" data-play="carlsen">РРіСЂР°С‚СЊ</button>
+              <button class="ghost-btn small" data-intro="carlsen">в–¶ Р’СЃС‚СѓРїР»РµРЅРёРµ</button>
             </div>
           </div>
         </div>
@@ -417,70 +417,70 @@
           </div>
           <div class="legend-info">
             <div class="legend-name">romzzzeus</div>
-            <div class="legend-meta">VOV4IK · 1500 Elo · ловушки и импровизация</div>
-            <div class="legend-quote">«хотите посмотреть что этот долбаеб за час написал?»</div>
+            <div class="legend-meta">VOV4IK В· 1500 Elo В· Р»РѕРІСѓС€РєРё Рё РёРјРїСЂРѕРІРёР·Р°С†РёСЏ</div>
+            <div class="legend-quote">В«С…РѕС‚РёС‚Рµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ С‡С‚Рѕ СЌС‚РѕС‚ РґРѕР»Р±Р°РµР± Р·Р° С‡Р°СЃ РЅР°РїРёСЃР°Р»?В»</div>
             <div class="legend-actions">
-              <button class="primary-btn legend-play" data-play="romzzzeus">Играть</button>
-              <button class="ghost-btn small" data-intro="romzzzeus">? Вступление</button>
+              <button class="primary-btn legend-play" data-play="romzzzeus">РРіСЂР°С‚СЊ</button>
+              <button class="ghost-btn small" data-intro="romzzzeus">в–¶ Р’СЃС‚СѓРїР»РµРЅРёРµ</button>
             </div>
           </div>
         </div>
 
         <div class="legends-help">
-          У каждой легенды свой стиль и сила игры. Часы — 10 минут.
+          РЈ РєР°Р¶РґРѕР№ Р»РµРіРµРЅРґС‹ СЃРІРѕР№ СЃС‚РёР»СЊ Рё СЃРёР»Р° РёРіСЂС‹. Р§Р°СЃС‹ вЂ” 10 РјРёРЅСѓС‚.
         </div>
       </div>
 
-      <!-- Лобби «С компьютером» -->
+      <!-- Р›РѕР±Р±Рё В«РЎ РєРѕРјРїСЊСЋС‚РµСЂРѕРјВ» -->
       <div class="panel lobby ai-setup" id="aiSetup" hidden>
-        <h2>С компьютером</h2>
-        <div class="lobby-sub">Выберите сложность перед началом</div>
+        <h2>РЎ РєРѕРјРїСЊСЋС‚РµСЂРѕРј</h2>
+        <div class="lobby-sub">Р’С‹Р±РµСЂРёС‚Рµ СЃР»РѕР¶РЅРѕСЃС‚СЊ РїРµСЂРµРґ РЅР°С‡Р°Р»РѕРј</div>
         <div class="diff-row">
-          <span class="diff-label">Сложность</span>
+          <span class="diff-label">РЎР»РѕР¶РЅРѕСЃС‚СЊ</span>
           <span class="diff-value" id="aiDiffValue">1200</span>
         </div>
         <input type="range" id="aiDiffRange" min="100" max="3000" step="50" value="1200"
-               aria-label="Сложность компьютера">
+               aria-label="РЎР»РѕР¶РЅРѕСЃС‚СЊ РєРѕРјРїСЊСЋС‚РµСЂР°">
         <div class="diff-scale"><span>100</span><span>3000</span></div>
         <div class="lobby-buttons">
-          <button class="primary-btn" id="btnStartAI">Начать игру</button>
+          <button class="primary-btn" id="btnStartAI">РќР°С‡Р°С‚СЊ РёРіСЂСѓ</button>
         </div>
         <div class="lobby-help">
-          Чем выше число, тем сильнее компьютер. В этом режиме часы не используются.
+          Р§РµРј РІС‹С€Рµ С‡РёСЃР»Рѕ, С‚РµРј СЃРёР»СЊРЅРµРµ РєРѕРјРїСЊСЋС‚РµСЂ. Р’ СЌС‚РѕРј СЂРµР¶РёРјРµ С‡Р°СЃС‹ РЅРµ РёСЃРїРѕР»СЊР·СѓСЋС‚СЃСЏ.
         </div>
       </div>
 
-      <!-- Лобби сетевой игры -->
+      <!-- Р›РѕР±Р±Рё СЃРµС‚РµРІРѕР№ РёРіСЂС‹ -->
       <div class="panel lobby" id="lobbyPanel" hidden>
-        <h2>Игра по сети</h2>
-        <div class="lobby-sub">Брокер: broker.hivemq.com</div>
-        <label class="field-label" for="roomInput">Код комнаты</label>
-        <input class="field" id="roomInput" placeholder="например, k7m2-p9qx" maxlength="12"
+        <h2>РРіСЂР° РїРѕ СЃРµС‚Рё</h2>
+        <div class="lobby-sub">Р‘СЂРѕРєРµСЂ: broker.hivemq.com</div>
+        <label class="field-label" for="roomInput">РљРѕРґ РєРѕРјРЅР°С‚С‹</label>
+        <input class="field" id="roomInput" placeholder="РЅР°РїСЂРёРјРµСЂ, k7m2-p9qx" maxlength="12"
                autocomplete="off" spellcheck="false">
-        <div class="field-label">Время партии</div>
+        <div class="field-label">Р’СЂРµРјСЏ РїР°СЂС‚РёРё</div>
         <div class="time-pills" id="timePills">
-          <button data-min="3">3 мин</button>
-          <button data-min="5">5 мин</button>
-          <button data-min="10" class="active">10 мин</button>
+          <button data-min="3">3 РјРёРЅ</button>
+          <button data-min="5">5 РјРёРЅ</button>
+          <button data-min="10" class="active">10 РјРёРЅ</button>
         </div>
         <div class="lobby-buttons">
-          <button class="primary-btn" id="btnCreate">Создать игру</button>
-          <button class="secondary-btn" id="btnJoin">Подключиться</button>
+          <button class="primary-btn" id="btnCreate">РЎРѕР·РґР°С‚СЊ РёРіСЂСѓ</button>
+          <button class="secondary-btn" id="btnJoin">РџРѕРґРєР»СЋС‡РёС‚СЊСЃСЏ</button>
         </div>
-        <div class="lobby-status" id="lobbyStatus">Создайте игру или введите код друга</div>
+        <div class="lobby-status" id="lobbyStatus">РЎРѕР·РґР°Р№С‚Рµ РёРіСЂСѓ РёР»Рё РІРІРµРґРёС‚Рµ РєРѕРґ РґСЂСѓРіР°</div>
         <div class="room-box" id="roomBox" hidden>
-          <div class="room-code" id="roomCode">код</div>
-          <div class="room-hint" id="roomHint">Передайте код другу</div>
+          <div class="room-code" id="roomCode">РєРѕРґ</div>
+          <div class="room-hint" id="roomHint">РџРµСЂРµРґР°Р№С‚Рµ РєРѕРґ РґСЂСѓРіСѓ</div>
           <div class="room-actions">
-            <button class="ghost-btn small" id="btnCopyCode">Скопировать код</button>
-            <button class="ghost-btn small" id="btnCopyLink">Скопировать ссылку</button>
+            <button class="ghost-btn small" id="btnCopyCode">РЎРєРѕРїРёСЂРѕРІР°С‚СЊ РєРѕРґ</button>
+            <button class="ghost-btn small" id="btnCopyLink">РЎРєРѕРїРёСЂРѕРІР°С‚СЊ СЃСЃС‹Р»РєСѓ</button>
           </div>
         </div>
-        <button class="ghost-btn small" id="btnCancel" hidden>Отмена</button>
+        <button class="ghost-btn small" id="btnCancel" hidden>РћС‚РјРµРЅР°</button>
         <div class="lobby-help" id="lobbyHelp">
-          Создайте комнату и передайте другу ссылку или код. Код можно вставлять
-          с дефисом — он уберётся сам. Интернет нужен только для связи через
-          брокер, порты открывать не нужно.
+          РЎРѕР·РґР°Р№С‚Рµ РєРѕРјРЅР°С‚Сѓ Рё РїРµСЂРµРґР°Р№С‚Рµ РґСЂСѓРіСѓ СЃСЃС‹Р»РєСѓ РёР»Рё РєРѕРґ. РљРѕРґ РјРѕР¶РЅРѕ РІСЃС‚Р°РІР»СЏС‚СЊ
+          СЃ РґРµС„РёСЃРѕРј вЂ” РѕРЅ СѓР±РµСЂС‘С‚СЃСЏ СЃР°Рј. РРЅС‚РµСЂРЅРµС‚ РЅСѓР¶РµРЅ С‚РѕР»СЊРєРѕ РґР»СЏ СЃРІСЏР·Рё С‡РµСЂРµР·
+          Р±СЂРѕРєРµСЂ, РїРѕСЂС‚С‹ РѕС‚РєСЂС‹РІР°С‚СЊ РЅРµ РЅСѓР¶РЅРѕ.
         </div>
       </div>
 
@@ -488,7 +488,7 @@
   </main>
 </div>
 
-<!-- Вступление легенды -->
+<!-- Р’СЃС‚СѓРїР»РµРЅРёРµ Р»РµРіРµРЅРґС‹ -->
 <div class="cutscene" id="cutscene" hidden>
   <div class="cs-stage" id="csStage">
     <div class="cs-beam"></div>
@@ -506,50 +506,50 @@
       <div class="cs-said" id="csSaid"></div>
       <div class="cs-mini">
         <div class="cs-mini-board" id="csMini"></div>
-        <div class="cs-player"><span class="cs-dot"></span>Игрок 2</div>
+        <div class="cs-player"><span class="cs-dot"></span>РРіСЂРѕРє 2</div>
       </div>
     </div>
   </div>
-  <button class="cutscene-skip" id="cutsceneSkip">Пропустить <kbd>Esc</kbd></button>
+  <button class="cutscene-skip" id="cutsceneSkip">РџСЂРѕРїСѓСЃС‚РёС‚СЊ <kbd>Esc</kbd></button>
 </div>
 
-<!-- Настройки -->
+<!-- РќР°СЃС‚СЂРѕР№РєРё -->
 <div class="modal" id="settingsModal" hidden>
   <div class="modal-card">
     <div class="modal-head">
-      <h2>Настройки</h2>
+      <h2>РќР°СЃС‚СЂРѕР№РєРё</h2>
       <button class="icon-btn" id="btnSettingsClose">
         <svg class="ic"><use href="#i-close"></use></svg></button>
     </div>
-    <div class="setting-row"><span>Звуки</span>
+    <div class="setting-row"><span>Р—РІСѓРєРё</span>
       <span class="tgl" data-toggle="sound"></span></div>
-    <div class="setting-row"><span>Координаты</span>
+    <div class="setting-row"><span>РљРѕРѕСЂРґРёРЅР°С‚С‹</span>
       <span class="tgl" data-toggle="coords"></span></div>
-    <div class="setting-row"><span>Подсказки</span>
+    <div class="setting-row"><span>РџРѕРґСЃРєР°Р·РєРё</span>
       <span class="tgl" data-toggle="hints"></span></div>
-    <div class="setting-row"><span>Оценки ходов</span>
+    <div class="setting-row"><span>РћС†РµРЅРєРё С…РѕРґРѕРІ</span>
       <span class="tgl" data-toggle="grades"></span></div>
-    <div class="setting-row"><span>Плавные анимации</span>
+    <div class="setting-row"><span>РџР»Р°РІРЅС‹Рµ Р°РЅРёРјР°С†РёРё</span>
       <span class="tgl" data-toggle="anim"></span></div>
-    <div class="setting-row"><span>Доска по центру</span>
+    <div class="setting-row"><span>Р”РѕСЃРєР° РїРѕ С†РµРЅС‚СЂСѓ</span>
       <span class="tgl" data-toggle="centerBoard"></span></div>
 
     <div class="theme-section">
-      <div class="theme-heading">Тема доски</div>
+      <div class="theme-heading">РўРµРјР° РґРѕСЃРєРё</div>
       <div class="theme-grid" id="boardThemeGrid"></div>
-      <div class="theme-heading">Набор фигур</div>
+      <div class="theme-heading">РќР°Р±РѕСЂ С„РёРіСѓСЂ</div>
       <div class="theme-grid pieces" id="pieceThemeGrid"></div>
     </div>
 
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2p"></script>
-<script src="js/engine.js?v=1.1.2p"></script>
-<script src="js/sound.js?v=1.1.2p"></script>
-<script src="js/net.js?v=1.1.2p"></script>
-<script src="js/sf.js?v=1.1.2p"></script>
-<script src="js/ui.js?v=1.1.2p"></script>
+<script src="js/config.js?v=1.1.2q"></script>
+<script src="js/engine.js?v=1.1.2q"></script>
+<script src="js/sound.js?v=1.1.2q"></script>
+<script src="js/net.js?v=1.1.2q"></script>
+<script src="js/sf.js?v=1.1.2q"></script>
+<script src="js/ui.js?v=1.1.2q"></script>
 </body>
 </html>
 
