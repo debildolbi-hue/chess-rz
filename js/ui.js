@@ -161,11 +161,7 @@
             spread: 90,
             style: 'trap',
             avatar: 'assets/legends/romzzzeus.png',
-            cardQuote: { text: 'хотите посмотреть что этот долбаеб за час написал?' },
             introQuotes: [
-                { text: 'Ход, который кажется ошибкой, — обычно и есть ловушка.', source: 'VOV4IK' },
-                { text: 'Я не ставлю ловушки. Я просто оставляю выбор.', source: 'VOV4IK' },
-                { text: 'Не доверяйте бесплатным фигурам.', source: 'VOV4IK' },
                 { text: 'хотите посмотреть что этот долбаеб за час написал?', source: 'VOV4IK' }
             ],
             introSays: [
@@ -592,8 +588,7 @@
             const el = document.querySelector(
                 '.legend-card[data-legend="' + id + '"] .legend-quote');
             if (!el || !L.introQuotes || !L.introQuotes.length) continue;
-            const q = L.cardQuote ||
-                L.introQuotes[Math.floor(Math.random() * L.introQuotes.length)];
+            const q = L.introQuotes[Math.floor(Math.random() * L.introQuotes.length)];
             el.textContent = '«' + q.text + '»';
         }
     }
@@ -903,7 +898,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2e';
+        img.src = 'assets/photo.png?v=1.1.2g';
     }
 
     function openMode(mode) {
