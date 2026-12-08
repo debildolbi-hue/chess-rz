@@ -104,6 +104,7 @@
             games: 0,
             accuracySum: 0,
             accuracyN: 0,
+            avatar: '',
             history: []
         };
     }
@@ -257,6 +258,26 @@
         try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ }
     }
 
+    const AVATAR_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+    async function setAvatar(dataUrl) {
+        if (!session) throw new Error('Вход не выполнен');
+        const s = String(dataUrl || '');
+        if (s && (!AVATAR_RE.test(s) || s.length > 30000)) {
+            throw new Error('Некорректный аватар');
+        }
+        session.stats.avatar = s;
+        const box = await encryptStats(session.stats, session.key, session.id);
+        const store = loadStore();
+        const record = store[session.id];
+        if (!record) throw new Error('Аккаунт не найден');
+        record.iv = box.iv;
+        record.data = box.data;
+        record.updated = Date.now();
+        saveStore(store);
+        return current();
+    }
+
     window.RZAccount = {
         available,
         register,
@@ -264,6 +285,7 @@
         logout,
         current,
         recordGame,
+        setAvatar,
         accuracyOf,
         clearLocalAccountData
     };

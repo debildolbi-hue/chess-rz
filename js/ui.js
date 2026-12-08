@@ -307,6 +307,7 @@
         host: false,
         onlineColor: E.WHITE,
         opponentName: '',
+        opponentAvatar: '',
         session: '',
         topic: '',
         room: '',
@@ -972,10 +973,14 @@
 
             let displayName = legend ? legend.name : sideName(side);
             let accountShown = false;
+            let accountAvatarSrc = '';
             if (!legend && isNetGame() && S.onlineGame) {
-                const n = side === S.onlineColor
-                    ? accountName() : S.opponentName;
-                if (n) { displayName = n; accountShown = true; }
+                const mine = side === S.onlineColor;
+                const n = mine ? accountName() : S.opponentName;
+                accountAvatarSrc = mine ? accountAvatar()
+                    : safeAvatar(S.opponentAvatar);
+                if (n) displayName = n;
+                if (n || accountAvatarSrc) accountShown = true;
             }
             name.textContent = displayName;
             name.title = displayName;
@@ -985,6 +990,9 @@
             const avatar = $('#avatar' + idx);
             if (legend) {
                 avatar.src = legendAvatarSrc(legend.id);
+                avatar.classList.add('on');
+            } else if (accountAvatarSrc) {
+                avatar.src = accountAvatarSrc;
                 avatar.classList.add('on');
             } else if (accountShown) {
                 avatar.src = monogramAvatar(
@@ -1294,7 +1302,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2t';
+        img.src = 'assets/photo.png?v=1.1.2u';
     }
 
     function openMode(mode) {
@@ -2582,14 +2590,33 @@
         return cur ? String(cur.name || '').slice(0, 24) : '';
     }
 
+    function safeAvatar(s) {
+        const v = String(s || '');
+        if (!v || v.length > 30000) return '';
+        return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)
+            ? v : '';
+    }
+
+    function accountAvatar() {
+        if (!window.RZAccount) return '';
+        const cur = RZAccount.current();
+        return cur ? safeAvatar(cur.stats.avatar) : '';
+    }
+
+    function netProfilePayload() {
+        const n = accountName();
+        const a = accountAvatar();
+        return (n || a) ? n + '|' + a : '';
+    }
+
     function netStartPayload() {
-        const name = accountName();
-        return String(S.timeMinutes) + (name ? '|' + name : '');
+        return String(S.timeMinutes) + '|' + accountName() + '|' + accountAvatar();
     }
 
     function createGame() {
         S.online = true;
         S.opponentName = '';
+        S.opponentAvatar = '';
         S.room = RZNET.randomId(8);
         S.session = RZNET.randomId(8, '0123456789abcdef');
         S.topic = CFG.topicPrefix + S.room;
@@ -2641,7 +2668,7 @@
                 if (!S.online || !S.mqtt || !S.mqtt.connected) return;
                 S.netState = NET.WAITING;
                 setNetStatus('Подключение к комнате…');
-                netSend('JOIN', accountName());
+                netSend('JOIN', netProfilePayload());
                 S.netLastJoin = performance.now();
                 S.netLastRecv = performance.now();
                 S.netWaitStart = performance.now();
@@ -2671,7 +2698,7 @@
                 }
             } else {
                 if (now - S.netLastJoin > 1500) {
-                    netSend('JOIN', accountName());
+                    netSend('JOIN', netProfilePayload());
                     S.netLastJoin = now;
                 }
                 if (now - S.netWaitStart > 35000) {
@@ -2773,6 +2800,7 @@
         S.netGrades = {};
         S.netStatus = '';
         S.opponentName = '';
+        S.opponentAvatar = '';
         $('#roomInput').value = '';
         $('#roomBox').hidden = true;
         $('#btnCancel').hidden = true;
@@ -2801,6 +2829,7 @@
                 const parts = String(msg.payload || '').split('|');
                 const guestName = String(parts[0] || '').trim().slice(0, 24);
                 if (guestName) S.opponentName = guestName;
+                if (parts.length > 1) S.opponentAvatar = safeAvatar(parts[1]);
                 if (S.netState === NET.WAITING && !S.onlineGame) {
                     netSend('START', netStartPayload());
                     startOnlineGame(E.WHITE, S.timeMinutes);
@@ -2818,6 +2847,7 @@
                 const parts = String(msg.payload || '').split('|');
                 const hostName = String(parts[1] || '').trim().slice(0, 24);
                 if (hostName) S.opponentName = hostName;
+                if (parts.length > 2) S.opponentAvatar = safeAvatar(parts[2]);
                 let minutes = parseInt(parts[0], 10);
                 if (!(minutes > 0 && minutes <= 180)) minutes = S.timeMinutes;
                 startOnlineGame(E.BLACK, minutes);
@@ -2826,7 +2856,9 @@
         }
 
         if (type === 'PROFILE') {
-            S.opponentName = String(msg.payload || '').trim().slice(0, 24);
+            const parts = String(msg.payload || '').split('|');
+            S.opponentName = String(parts[0] || '').trim().slice(0, 24);
+            S.opponentAvatar = safeAvatar(parts[1]);
             renderCards();
             return;
         }
@@ -3103,6 +3135,13 @@
         $('#btnSettingsClose').addEventListener('click', closeSettings);
         $('#btnAccount').addEventListener('click', openAccount);
         $('#accountClose').addEventListener('click', closeAccount);
+        $('#accountAvatarBtn').addEventListener('click', () => $('#avatarInput').click());
+        $('#accountAvatarPick').addEventListener('click', () => $('#avatarInput').click());
+        $('#avatarInput').addEventListener('change', ev => {
+            const f = ev.target.files && ev.target.files[0];
+            ev.target.value = '';
+            processAvatarFile(f);
+        });
         $('#accountModal').addEventListener('click', ev => {
             if (ev.target === $('#accountModal')) closeAccount();
         });
@@ -3127,7 +3166,7 @@
                 await RZAccount.login($('#loginName').value, $('#loginPass').value);
                 $('#loginPass').value = '';
                 refreshAccountUI();
-                if (S.online) netSend('PROFILE', accountName());
+                if (S.online) netSend('PROFILE', netProfilePayload());
                 setNotice('Вход выполнен', 2500);
             } catch (e) {
                 err.textContent = e.message || 'Не удалось войти';
@@ -3153,7 +3192,7 @@
                 $('#regPass').value = '';
                 $('#regPass2').value = '';
                 refreshAccountUI();
-                if (S.online) netSend('PROFILE', accountName());
+                if (S.online) netSend('PROFILE', netProfilePayload());
                 setNotice('Аккаунт создан', 2500);
             } catch (e) {
                 err.textContent = e.message || 'Не удалось создать аккаунт';
@@ -3403,8 +3442,20 @@
             (s.games || 0) + ' ' +
             accountPlural(s.games || 0, 'партия', 'партии', 'партий') +
             (acc != null ? ' · точность ' + acc + '%' : '');
-        $('#accountAvatar').textContent =
-            (cur.name || '?').trim().charAt(0).toUpperCase();
+        const avatarUrl = safeAvatar(s.avatar);
+        const avatarImg = $('#accountAvatarImg');
+        const avatarLetter = $('#accountAvatarLetter');
+        if (avatarUrl) {
+            avatarImg.src = avatarUrl;
+            avatarImg.hidden = false;
+            avatarLetter.hidden = true;
+        } else {
+            avatarImg.hidden = true;
+            avatarImg.removeAttribute('src');
+            avatarLetter.hidden = false;
+            avatarLetter.textContent =
+                (cur.name || '?').trim().charAt(0).toUpperCase();
+        }
 
         $('#accountStats').innerHTML = [
             [s.elo, 'Elo'],
@@ -3442,6 +3493,60 @@
                 `<span class="ahr-delta ${dcls}">${dtext}</span></div>`;
         }).join('');
     }
+
+    function processAvatarFile(file) {
+        const err = $('#avatarError');
+        err.textContent = '';
+        if (!file) return;
+        if (!/^image\//.test(file.type || '')) {
+            err.textContent = 'Нужен файл изображения';
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            err.textContent = 'Файл больше 5 МБ';
+            return;
+        }
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            try {
+                const size = Math.min(img.width, img.height);
+                if (!size) throw new Error('Пустое изображение');
+                const sx = (img.width - size) / 2;
+                const sy = (img.height - size) / 2;
+                const make = (px, quality) => {
+                    const c = document.createElement('canvas');
+                    c.width = c.height = px;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(img, sx, sy, size, size, 0, 0, px, px);
+                    return c.toDataURL('image/jpeg', quality);
+                };
+                let data = make(96, 0.82);
+                if (data.length > 22000) data = make(72, 0.72);
+                if (data.length > 28000) {
+                    err.textContent = 'Не удалось уменьшить фото';
+                    return;
+                }
+                RZAccount.setAvatar(data).then(() => {
+                    refreshAccountUI();
+                    if (S.online) netSend('PROFILE', netProfilePayload());
+                    setNotice('Аватар обновлён', 2500);
+                }).catch(e => {
+                    err.textContent = e.message || 'Не удалось сохранить аватар';
+                });
+            } catch (e) {
+                err.textContent = e.message || 'Не удалось обработать изображение';
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            err.textContent = 'Не удалось прочитать изображение';
+        };
+        img.src = url;
+    }
+
 
     function openAccount() {
         refreshAccountUI();

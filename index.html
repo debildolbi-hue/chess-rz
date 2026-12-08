@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2t">
+<link rel="stylesheet" href="css/style.css?v=1.1.2u">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -603,13 +603,19 @@
 
     <div id="accountProfile" hidden>
       <div class="account-profile-head">
-        <div class="account-avatar" id="accountAvatar">R</div>
+        <button class="account-avatar" id="accountAvatarBtn" type="button" title="Сменить аватар">
+          <img id="accountAvatarImg" alt="" hidden>
+          <span id="accountAvatarLetter">R</span>
+        </button>
         <div class="account-identity">
           <div class="account-name" id="accountName"></div>
           <div class="account-elo" id="accountElo"></div>
         </div>
+        <button class="ghost-btn small" id="accountAvatarPick" type="button">Аватар</button>
         <button class="ghost-btn small" id="accountLogout">Выйти</button>
       </div>
+      <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="account-error" id="avatarError"></div>
       <div class="account-stats" id="accountStats"></div>
       <div class="account-history-title">Последние партии</div>
       <div class="account-history" id="accountHistory"></div>
@@ -621,13 +627,13 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2t"></script>
-<script src="js/engine.js?v=1.1.2t"></script>
-<script src="js/sound.js?v=1.1.2t"></script>
-<script src="js/net.js?v=1.1.2t"></script>
-<script src="js/sf.js?v=1.1.2t"></script>
-<script src="js/account.js?v=1.1.2t"></script>
-<script src="js/ui.js?v=1.1.2t"></script>
+<script src="js/config.js?v=1.1.2u"></script>
+<script src="js/engine.js?v=1.1.2u"></script>
+<script src="js/sound.js?v=1.1.2u"></script>
+<script src="js/net.js?v=1.1.2u"></script>
+<script src="js/sf.js?v=1.1.2u"></script>
+<script src="js/account.js?v=1.1.2u"></script>
+<script src="js/ui.js?v=1.1.2u"></script>
 </body>
 </html>
 
