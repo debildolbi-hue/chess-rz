@@ -150,6 +150,53 @@
                 lose: ['Хорошая игра. Вы меня переиграли.'],
                 draw: ['Ничья — честный результат.']
             }
+        },
+        romzzzeus: {
+            id: 'romzzzeus',
+            name: 'romzzzeus',
+            short: 'romzzzeus',
+            meta: 'Легенда · 1500 Elo',
+            rating: 1500,
+            depth: 3,
+            spread: 90,
+            style: 'trap',
+            avatar: 'assets/legends/romzzzeus.png',
+            introQuotes: [
+                { text: 'Ход, который кажется ошибкой, — обычно и есть ловушка.', source: 'легенда Chess r/z' },
+                { text: 'Я не ставлю ловушки. Я просто оставляю выбор.', source: 'легенда Chess r/z' },
+                { text: 'Не доверяйте бесплатным фигурам.', source: 'легенда Chess r/z' },
+                { text: 'Иногда лучший план — тот, которого не видно.', source: 'легенда Chess r/z' }
+            ],
+            introSays: [
+                'Сделайте ход. Я подожду.',
+                'Не всё, что выглядит подарком, — подарок.',
+                'Начнём. И не спешите.'
+            ],
+            quotes: {
+                start: [
+                    'Тише. Партия уже началась.',
+                    'Ловушка не всегда выглядит как ловушка.',
+                    'Сделайте ход. Посмотрим, что вы заметите.'
+                ],
+                move: [
+                    'Пока всё по плану.',
+                    'Вы видите только половину.',
+                    'Интересно.',
+                    'Продолжайте.'
+                ],
+                check: ['Шах. Иногда это только начало.'],
+                mistake: [
+                    'Вы взяли не то.',
+                    'Вот и ловушка.',
+                    'Я ждал этого хода.'
+                ],
+                win: [
+                    'Ловушка закрылась.',
+                    'В следующий раз смотрите внимательнее.'
+                ],
+                lose: ['Вы увидели больше, чем я думал.'],
+                draw: ['Ничья. Иногда это тоже ловушка.']
+            }
         }
     };
 
@@ -588,7 +635,8 @@
             if (vsComputer() && !isHuman) {
                 if (legend) {
                     pright.appendChild(gm);
-                    gm.textContent = 'GM ' + legend.rating;
+                    gm.textContent = legend.rating >= 2000
+                        ? 'GM ' + legend.rating : 'ELO ' + legend.rating;
                     gm.hidden = false;
                 } else {
                     pright.appendChild(elo);
@@ -853,7 +901,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2d';
+        img.src = 'assets/photo.png?v=1.1.2e';
     }
 
     function openMode(mode) {
@@ -1488,7 +1536,7 @@
             let m;
             if (isLegends()) {
                 const L = LEGENDS[S.legend];
-                m = E.chooseMove(S.game.pos, L.depth, L.spread);
+                m = E.chooseMove(S.game.pos, L.depth, L.spread, L.style);
             } else {
                 const cfg = aiConfig(S.rating);
                 m = cfg.spread > 0

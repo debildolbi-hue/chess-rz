@@ -810,7 +810,8 @@
 
     // Ход с характером: выбирает случайный из ходов не хуже лучшего на spread.
     // Так легенда играет разнообразнее, но не делает откровенных глупостей.
-    function chooseMove(pos, depth, spread) {
+    // style='trap' чаще выбирает шахи, взятия, превращения и жертвы.
+    function chooseMove(pos, depth, spread, style) {
         const moves = legalMoves(pos);
         if (!moves.length) return null;
         orderMoves(pos, moves);
@@ -828,6 +829,23 @@
         }
         const margin = Math.max(0, spread || 0);
         const pool = scored.filter(x => x.score >= best - margin);
+
+        if (style === 'trap' && pool.length > 1) {
+            const tactical = pool.filter(x => {
+                if (x.m.flags & (F_CAPTURE | F_EP)) return true;
+                if (x.m.promo) return true;
+                if (isSacrifice(pos, x.m)) return true;
+                const u = makeMove(pos, x.m);
+                const chk = inCheck(pos, pos.side);
+                undoMove(pos, x.m, u);
+                return chk;
+            });
+            if (tactical.length) {
+                const src = Math.random() < 0.6 ? tactical : pool;
+                return src[Math.floor(Math.random() * src.length)].m;
+            }
+        }
+
         return pool[Math.floor(Math.random() * pool.length)].m;
     }
 
