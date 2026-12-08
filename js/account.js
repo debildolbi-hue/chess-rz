@@ -162,7 +162,9 @@
         if (!record) throw new Error('Аккаунт не найден');
 
         const salt = b64ToBytes(record.salt);
-        const key = await deriveKey(password, salt, record.iter || ITERATIONS);
+        const iter = Math.min(1000000, Math.max(10000,
+            Number(record.iter) || ITERATIONS));
+        const key = await deriveKey(password, salt, iter);
         let stats;
         try {
             stats = await decryptStats(record, key, id);

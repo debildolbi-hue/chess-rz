@@ -1280,7 +1280,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2r';
+        img.src = 'assets/photo.png?v=1.1.2s';
     }
 
     function openMode(mode) {
