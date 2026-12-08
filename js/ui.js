@@ -231,6 +231,11 @@
         reviewBest: [],
         reviewSummary: null,
         reviewToken: 0,
+        drag: null,
+        dragSuppressUntil: 0,
+        evalWhiteCp: 0,
+        evalMate: null,
+        evalToken: 0,
         lastMove: null,
         checkSq: -1,
         mateSq: -1,
@@ -398,6 +403,225 @@
     function viewDisplay(sq) {
         const f = E.fileOf(sq), r = E.rankOf(sq);
         return S.flip ? { col: 7 - f, row: r } : { col: f, row: 7 - r };
+    }
+
+    // --------------------------------------------------------
+    //  Материал и оценка позиции
+    // --------------------------------------------------------
+    const MATERIAL_VALUE = {
+        [E.PAWN]: 1, [E.KNIGHT]: 3, [E.BISHOP]: 3,
+        [E.ROOK]: 5, [E.QUEEN]: 9
+    };
+
+    function materialOf(pos) {
+        let white = 0, black = 0;
+        for (let sq = 0; sq < 64; ++sq) {
+            const p = pos.board[sq];
+            if (!p) continue;
+            const v = MATERIAL_VALUE[E.ptype(p)] || 0;
+            if (E.colorOf(p) === E.WHITE) white += v;
+            else black += v;
+        }
+        return { white, black, diff: white - black };
+    }
+
+    function diffText(d) {
+        return d > 0 ? '+' + d : d < 0 ? String(d) : '0';
+    }
+
+    function setDiff(el, d) {
+        if (!el) return;
+        el.textContent = diffText(d);
+        el.classList.toggle('plus', d > 0);
+        el.classList.toggle('minus', d < 0);
+    }
+
+    function renderMaterial() {
+        const m = materialOf(viewPosition().pos);
+        const w = $('#matWhite');
+        const b = $('#matBlack');
+        if (w) w.textContent = m.white;
+        if (b) b.textContent = m.black;
+        setDiff($('#matDiff'), m.diff);
+
+        const top = $('#materialTop');
+        if (top) {
+            top.hidden = S.home;
+            top.title = 'Материал: белые ' + m.white +
+                ', чёрные ' + m.black + ', перевес ' + diffText(m.diff);
+            const tw = $('#matTopWhite');
+            const tb = $('#matTopBlack');
+            if (tw) tw.textContent = m.white;
+            if (tb) tb.textContent = m.black;
+            setDiff($('#matTopDiff'), m.diff);
+        }
+        const strip = $('#materialStrip');
+        if (strip) {
+            strip.title = 'Материал: белые ' + m.white +
+                ', чёрные ' + m.black + ', перевес ' + diffText(m.diff);
+        }
+    }
+
+    function formatEval(cp, mate) {
+        if (mate != null) {
+            return (mate > 0 ? '#' : '−#') + Math.abs(mate);
+        }
+        if (!Number.isFinite(cp)) cp = 0;
+        const v = cp / 100;
+        return (v > 0 ? '+' : '') + v.toFixed(1);
+    }
+
+    function setEvalBar(cp, mate) {
+        S.evalWhiteCp = Number.isFinite(cp) ? cp : 0;
+        S.evalMate = mate;
+        let p;
+        if (mate != null) p = mate > 0 ? 0.98 : 0.02;
+        else p = 1 / (1 + Math.pow(10, -S.evalWhiteCp / 400));
+        const pct = Math.max(3, Math.min(97, p * 100));
+        const fill = $('#evalFill');
+        if (fill) fill.style.height = pct + '%';
+        const bar = $('#evalBar');
+        if (bar) {
+            bar.classList.toggle('flip', !!S.flip);
+            bar.title = 'Оценка позиции: ' + formatEval(S.evalWhiteCp, mate);
+        }
+        const el = $('#matEval');
+        if (el) {
+            el.textContent = formatEval(S.evalWhiteCp, mate);
+            el.classList.toggle('plus', S.evalWhiteCp > 0);
+            el.classList.toggle('minus', S.evalWhiteCp < 0);
+        }
+    }
+
+    async function updateEvalBar() {
+        const token = (S.evalToken || 0) + 1;
+        S.evalToken = token;
+        const pos = viewPosition().pos;
+
+        if (S.reviewReady && S.reviewEvals.length) {
+            const ply = S.reviewPly >= 0
+                ? Math.min(S.reviewPly, S.reviewEvals.length - 1)
+                : S.reviewEvals.length - 1;
+            setEvalBar(S.reviewEvals[ply] || 0, null);
+            return;
+        }
+
+        const sign = pos.side === E.WHITE ? 1 : -1;
+        let quick = 0;
+        try {
+            const r = E.evalPosition(E.clonePosition(pos), 2);
+            quick = r.score * sign;
+        } catch (e) { /* ignore */ }
+        setEvalBar(quick, null);
+
+        if (!window.RZStockfish || !RZStockfish.supported) return;
+        try {
+            const r = await RZStockfish.analyze(E.toFEN(pos), { depth: 10 });
+            if (token !== S.evalToken) return;
+            const cp = sfScoreToCp(r) * sign;
+            const mate = r.mate != null ? r.mate * sign : null;
+            setEvalBar(cp, mate);
+        } catch (e) { /* остаётся быстрая оценка */ }
+    }
+
+    // --------------------------------------------------------
+    //  Перетаскивание фигур
+    // --------------------------------------------------------
+    function onPiecePointerDown(ev) {
+        if (S.drag) return;
+        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+        if (S.reviewPly >= 0 || !canHumanMove() || !$('#promo').hidden) return;
+        const pieceEl = ev.target.closest('#pieces .piece');
+        if (!pieceEl) return;
+        const sq = parseInt(pieceEl.dataset.sq, 10);
+        const piece = S.game.pos.board[sq];
+        if (!piece || E.colorOf(piece) !== S.game.pos.side) return;
+        const rect = $('#board').getBoundingClientRect();
+        S.drag = {
+            sq,
+            pieceEl,
+            pointerId: ev.pointerId,
+            startX: ev.clientX,
+            startY: ev.clientY,
+            rect,
+            moved: false,
+            ghost: null
+        };
+        try { pieceEl.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        window.addEventListener('pointermove', onPiecePointerMove);
+        window.addEventListener('pointerup', onPiecePointerUp);
+        window.addEventListener('pointercancel', onPiecePointerCancel);
+    }
+
+    function onPiecePointerMove(ev) {
+        const d = S.drag;
+        if (!d) return;
+        if (!d.moved) {
+            const dx = ev.clientX - d.startX;
+            const dy = ev.clientY - d.startY;
+            if (Math.hypot(dx, dy) < 5) return;
+            d.moved = true;
+            if (S.selected !== d.sq) {
+                S.selected = d.sq;
+                renderMarks();
+            }
+            const size = d.rect.width / 8;
+            const ghost = document.createElement('div');
+            ghost.className = 'drag-piece';
+            ghost.style.width = size + 'px';
+            ghost.style.height = size + 'px';
+            ghost.style.backgroundImage = d.pieceEl.style.backgroundImage;
+            document.body.appendChild(ghost);
+            d.ghost = ghost;
+            d.pieceEl.style.opacity = '.16';
+            document.body.classList.add('dragging');
+        }
+        ev.preventDefault();
+        if (d.ghost) {
+            d.ghost.style.left = ev.clientX + 'px';
+            d.ghost.style.top = ev.clientY + 'px';
+        }
+    }
+
+    function finishDrag() {
+        window.removeEventListener('pointermove', onPiecePointerMove);
+        window.removeEventListener('pointerup', onPiecePointerUp);
+        window.removeEventListener('pointercancel', onPiecePointerCancel);
+        const d = S.drag;
+        S.drag = null;
+        document.body.classList.remove('dragging');
+        if (!d) return null;
+        if (d.ghost) d.ghost.remove();
+        if (d.pieceEl) {
+            d.pieceEl.style.opacity = '';
+            try { d.pieceEl.releasePointerCapture(d.pointerId); } catch (e) { /* ignore */ }
+        }
+        return d;
+    }
+
+    function onPiecePointerUp(ev) {
+        const d = S.drag;
+        if (!d) return;
+        const moved = d.moved;
+        const target = moved ? boardSquareFromEvent(ev) : -1;
+        finishDrag();
+        if (!moved) return;
+        S.dragSuppressUntil = performance.now() + 450;
+        const candidates = S.legal.filter(m =>
+            m.from === d.sq && m.to === target);
+        if (candidates.length) {
+            if (candidates.length > 1 && candidates[0].promo) {
+                showPromotion(candidates);
+            } else {
+                applyMove(candidates[0]);
+            }
+        } else {
+            renderMarks();
+        }
+    }
+
+    function onPiecePointerCancel() {
+        finishDrag();
     }
 
     function renderMarks() {
@@ -812,6 +1036,7 @@
         renderNotice();
         renderToggles();
         renderLegendSay();
+        renderMaterial();
         if (!$('#reviewStrip').hidden) drawReviewGraph();
     }
 
@@ -857,6 +1082,7 @@
         $('#btnNew').hidden = false;
         document.body.classList.remove('on-home');
         if (window.RZStockfish) RZStockfish.prewarm();
+        renderMaterial();
     }
 
     function showHome() {
@@ -873,6 +1099,7 @@
         $('#btnNew').hidden = true;
         document.body.classList.add('on-home');
         updateSeg();
+        renderMaterial();
 
         // Пешка падает и приземляется; удар совпадает с пиком menu.mp3
         const art = $('#homeArt');
@@ -905,7 +1132,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2k';
+        img.src = 'assets/photo.png?v=1.1.2l';
     }
 
     function openMode(mode) {
@@ -980,6 +1207,10 @@
         S.reviewBest = [];
         S.reviewSummary = null;
         S.reviewToken = (S.reviewToken || 0) + 1;
+        S.evalToken = (S.evalToken || 0) + 1;
+        S.dragSuppressUntil = 0;
+        if (S.drag) finishDrag();
+        setEvalBar(0, null);
         if ($('#reviewStrip')) $('#reviewStrip').hidden = true;
         if ($('#reviewProgress')) $('#reviewProgress').hidden = true;
         if ($('#btnReview')) $('#btnReview').hidden = true;
@@ -1196,6 +1427,7 @@
         renderStatus();
         renderBanner();
         maybeAI();
+        updateEvalBar();
     }
 
     function finishDraw(text) {
@@ -1240,6 +1472,7 @@
     }
 
     function onBoardClick(ev) {
+        if (performance.now() < S.dragSuppressUntil) return;
         if (S.reviewPly >= 0) { exitReview(); return; }
         if (!canHumanMove()) return;
         if (!$('#promo').hidden) return;
@@ -1578,6 +1811,8 @@
         renderStatus();
         renderBanner();
         drawReviewGraph();
+        renderMaterial();
+        updateEvalBar();
     }
     function exitReview() {
         S.reviewPly = -1;
@@ -1593,6 +1828,8 @@
         renderStatus();
         renderBanner();
         drawReviewGraph();
+        renderMaterial();
+        updateEvalBar();
     }
 
     // --------------------------------------------------------
@@ -1932,6 +2169,7 @@
         viewCache = null;
         refreshLegal();
         render();
+        updateEvalBar();
     }
 
     function resign() {
@@ -1978,6 +2216,7 @@
         renderMarks();
         updateClocks();
         renderBanner();
+        setEvalBar(S.evalWhiteCp, S.evalMate);
     }
 
     // --------------------------------------------------------
@@ -2627,6 +2866,7 @@
         });
 
         $('#board').addEventListener('click', onBoardClick);
+        $('#board').addEventListener('pointerdown', onPiecePointerDown);
         $('#promoList').addEventListener('click', ev => {
             const btn = ev.target.closest('button[data-promo]');
             if (btn) choosePromotion(parseInt(btn.dataset.promo, 10));

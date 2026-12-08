@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2k">
+<link rel="stylesheet" href="css/style.css?v=1.1.2l">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -80,6 +80,14 @@
         <span class="brand-name">Chess r/z</span>
         <span class="brand-sub">beta 1.1.2 · web</span>
       </div>
+    </div>
+
+    <div class="material-top" id="materialTop" hidden title="Материал">
+      <span class="mt-label">Материал</span>
+      <span class="mt-white" id="matTopWhite">39</span>
+      <span class="mt-sep">:</span>
+      <span class="mt-black" id="matTopBlack">39</span>
+      <span class="mt-diff" id="matTopDiff">0</span>
     </div>
 
     <button class="ghost-btn settings-btn" id="btnSettings">
@@ -195,6 +203,10 @@
           <div class="layer pieces" id="pieces"></div>
           <div class="layer ghost" id="ghost"></div>
 
+          <div class="eval-bar" id="evalBar" title="Оценка позиции">
+            <span class="eval-fill" id="evalFill"></span>
+          </div>
+
           <div class="promo" id="promo" hidden>
             <div class="promo-title">Превращение</div>
             <div class="promo-list" id="promoList"></div>
@@ -211,6 +223,15 @@
         </div>
         <div class="coords-files bottom" id="coordBottom"></div>
         <div class="coords-ranks right" id="coordRight"></div>
+      </div>
+
+      <div class="material-strip" id="materialStrip">
+        <span class="mat-title">Материал</span>
+        <span class="mat-side white"><b id="matWhite">39</b></span>
+        <span class="mat-side black"><b id="matBlack">39</b></span>
+        <span class="mat-diff" id="matDiff">0</span>
+        <span class="mat-eval-label">Оценка</span>
+        <span class="mat-eval" id="matEval">0.0</span>
       </div>
 
       <!-- Шкала оценок и разбор партии -->
@@ -494,12 +515,12 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2k"></script>
-<script src="js/engine.js?v=1.1.2k"></script>
-<script src="js/sound.js?v=1.1.2k"></script>
-<script src="js/net.js?v=1.1.2k"></script>
-<script src="js/sf.js?v=1.1.2k"></script>
-<script src="js/ui.js?v=1.1.2k"></script>
+<script src="js/config.js?v=1.1.2l"></script>
+<script src="js/engine.js?v=1.1.2l"></script>
+<script src="js/sound.js?v=1.1.2l"></script>
+<script src="js/net.js?v=1.1.2l"></script>
+<script src="js/sf.js?v=1.1.2l"></script>
+<script src="js/ui.js?v=1.1.2l"></script>
 </body>
 </html>
 
