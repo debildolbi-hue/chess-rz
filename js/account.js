@@ -60,6 +60,105 @@
         localStorage.setItem(STORE, JSON.stringify(store));
     }
 
+    const REMEMBERED = 'rz.remembered.account';
+    const KEY_DB = 'rz.account-keys';
+    const KEY_STORE = 'keys';
+
+    function openKeyDB() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) { reject(new Error('IndexedDB недоступен')); return; }
+            const req = indexedDB.open(KEY_DB, 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(KEY_STORE)) {
+                    db.createObjectStore(KEY_STORE, { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('IndexedDB'));
+        });
+    }
+
+    async function keyPut(record) {
+        const db = await openKeyDB();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(KEY_STORE, 'readwrite');
+            tx.objectStore(KEY_STORE).put(record);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+    }
+
+    async function keyGet(id) {
+        const db = await openKeyDB();
+        const value = await new Promise((resolve, reject) => {
+            const tx = db.transaction(KEY_STORE, 'readonly');
+            const req = tx.objectStore(KEY_STORE).get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+        db.close();
+        return value;
+    }
+
+    async function keyDelete(id) {
+        if (!id) return;
+        try {
+            const db = await openKeyDB();
+            await new Promise((resolve) => {
+                const tx = db.transaction(KEY_STORE, 'readwrite');
+                tx.objectStore(KEY_STORE).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+            });
+            db.close();
+        } catch (e) { /* ignore */ }
+    }
+
+    async function rememberKey(id, name, key) {
+        const prev = localStorage.getItem(REMEMBERED);
+        if (prev && prev !== id) await keyDelete(prev);
+        await keyPut({ id, name, key });
+        localStorage.setItem(REMEMBERED, id);
+    }
+
+    async function clearRemembered() {
+        try {
+            const id = localStorage.getItem(REMEMBERED);
+            if (id) await keyDelete(id);
+            localStorage.removeItem(REMEMBERED);
+        } catch (e) { /* ignore */ }
+    }
+
+    async function restoreSession() {
+        let id = '';
+        try { id = localStorage.getItem(REMEMBERED) || ''; } catch (e) { return null; }
+        if (!id) return null;
+        try {
+            const rec = await keyGet(id);
+            const store = loadStore();
+            const record = store[id];
+            if (!rec || !rec.key || !record) {
+                await clearRemembered();
+                return null;
+            }
+            const stats = await decryptStats(record, rec.key, id);
+            if (!stats || typeof stats !== 'object') {
+                await clearRemembered();
+                return null;
+            }
+            if (!Array.isArray(stats.history)) stats.history = [];
+            if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
+            if (!('sbSession' in stats)) stats.sbSession = null;
+            session = { id, name: stats.name || rec.name || '', stats, key: rec.key };
+            return current();
+        } catch (e) {
+            await clearRemembered();
+            return null;
+        }
+    }
+
     async function deriveKey(password, salt, iterations) {
         const base = await subtle.importKey(
             'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
@@ -128,7 +227,7 @@
         return n;
     }
 
-    async function register(name, password) {
+    async function register(name, password, remember) {
         if (!available) throw new Error('Шифрование недоступно: нужен HTTPS');
         const display = validateCredentials(name, password);
         const id = await accountId(display);
@@ -151,10 +250,12 @@
         };
         saveStore(store);
         session = { id, name: display, stats, key };
+        if (remember) await rememberKey(id, display, key);
+        else await clearRemembered();
         return current();
     }
 
-    async function login(name, password) {
+    async function login(name, password, remember) {
         if (!available) throw new Error('Шифрование недоступно: нужен HTTPS');
         const display = normalizeName(name);
         if (!display) throw new Error('Введите имя');
@@ -181,11 +282,14 @@
         if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
         if (!('sbSession' in stats)) stats.sbSession = null;
         session = { id, name: stats.name || display, stats, key };
+        if (remember) await rememberKey(id, session.name, key);
+        else await clearRemembered();
         return current();
     }
 
-    function logout() {
+    async function logout() {
         session = null;
+        await clearRemembered();
     }
 
     function stripInternal(stats) {
@@ -295,6 +399,7 @@
 
     function clearLocalAccountData() {
         session = null;
+        clearRemembered();
         try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ }
     }
 
@@ -317,6 +422,7 @@
         login,
         logout,
         current,
+        restoreSession,
         recordGame,
         setAvatar,
         getSupabaseSession,

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.2v">
+<link rel="stylesheet" href="css/style.css?v=1.1.2w">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -580,6 +580,10 @@
         <label for="loginPass">Пароль</label>
         <input class="field" id="loginPass" type="password" maxlength="128"
                autocomplete="current-password" placeholder="••••••••">
+        <label class="account-remember">
+          <input type="checkbox" id="loginRemember" checked>
+          <span>Запомнить меня</span>
+        </label>
         <div class="account-error" id="loginError"></div>
         <button class="primary-btn" type="submit">Войти</button>
       </form>
@@ -594,6 +598,10 @@
         <label for="regPass2">Повторите пароль</label>
         <input class="field" id="regPass2" type="password" maxlength="128"
                autocomplete="new-password" placeholder="ещё раз">
+        <label class="account-remember">
+          <input type="checkbox" id="regRemember" checked>
+          <span>Запомнить меня</span>
+        </label>
         <div class="account-error" id="regError"></div>
         <button class="primary-btn" type="submit">Создать аккаунт</button>
       </form>
@@ -601,7 +609,8 @@
       <p class="account-note">
         Аккаунт хранится только в этом браузере. Пароль не сохраняется,
         статистика зашифрована AES-GCM, ключ выводится из пароля через PBKDF2.
-        После перезагрузки или закрытия вкладки нужно войти снова; пароль
+        «Запомнить меня» хранит неизвлекаемый ключ в IndexedDB — не включайте
+        на общем устройстве. После выхода пароль понадобится снова; пароль
         восстановить нельзя.
       </p>
     </div>
@@ -640,14 +649,14 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.2v"></script>
-<script src="js/engine.js?v=1.1.2v"></script>
-<script src="js/sound.js?v=1.1.2v"></script>
-<script src="js/net.js?v=1.1.2v"></script>
-<script src="js/sf.js?v=1.1.2v"></script>
-<script src="js/account.js?v=1.1.2v"></script>
-<script src="js/supabase.js?v=1.1.2v"></script>
-<script src="js/ui.js?v=1.1.2v"></script>
+<script src="js/config.js?v=1.1.2w"></script>
+<script src="js/engine.js?v=1.1.2w"></script>
+<script src="js/sound.js?v=1.1.2w"></script>
+<script src="js/net.js?v=1.1.2w"></script>
+<script src="js/sf.js?v=1.1.2w"></script>
+<script src="js/account.js?v=1.1.2w"></script>
+<script src="js/supabase.js?v=1.1.2w"></script>
+<script src="js/ui.js?v=1.1.2w"></script>
 </body>
 </html>
 

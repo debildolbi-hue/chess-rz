@@ -1823,6 +1823,20 @@ body.intro-open { overflow: hidden; }
 }
 .account-form .field { width: 100%; }
 .account-form .primary-btn { margin-top: 9px; width: 100%; justify-content: center; }
+.account-remember {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 5px 0 1px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.account-remember input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
 .account-error {
   min-height: 16px;
   color: var(--red);

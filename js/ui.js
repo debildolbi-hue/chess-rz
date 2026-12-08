@@ -1302,7 +1302,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2v';
+        img.src = 'assets/photo.png?v=1.1.2w';
     }
 
     function openMode(mode) {
@@ -3177,8 +3177,8 @@
                 tg.classList.remove('off');
             }
         });
-        $('#accountLogout').addEventListener('click', () => {
-            if (window.RZAccount) RZAccount.logout();
+        $('#accountLogout').addEventListener('click', async () => {
+            if (window.RZAccount) await RZAccount.logout();
             if (S.online) netSend('PROFILE', '');
             setAccountTab('login');
             refreshAccountUI();
@@ -3191,7 +3191,8 @@
             err.textContent = '';
             btn.disabled = true;
             try {
-                await RZAccount.login($('#loginName').value, $('#loginPass').value);
+                await RZAccount.login($('#loginName').value, $('#loginPass').value,
+                    $('#loginRemember').checked);
                 $('#loginPass').value = '';
                 refreshAccountUI();
                 if (S.online) netSend('PROFILE', netProfilePayload());
@@ -3216,7 +3217,8 @@
             }
             btn.disabled = true;
             try {
-                await RZAccount.register($('#regName').value, p1);
+                await RZAccount.register($('#regName').value, p1,
+                    $('#regRemember').checked);
                 $('#regPass').value = '';
                 $('#regPass2').value = '';
                 refreshAccountUI();
@@ -3650,6 +3652,12 @@
         renderChat();
         initHomePhoto();
         refreshAccountUI();
+        if (window.RZAccount) {
+            RZAccount.restoreSession().then(() => {
+                refreshAccountUI();
+                if (window.RZSupabase) RZSupabase.syncIfPublic();
+            });
+        }
         newGame();
         setInterval(tickClock, 200);
         setInterval(renderNotice, 500);
