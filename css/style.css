@@ -802,6 +802,12 @@ body.center-board .review-strip {
 }
 .material-rail.top { margin-bottom: -4px; }
 .material-rail.bottom { margin-top: -4px; }
+.mr-label {
+  font-size: 9px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--dim);
+}
 .mr-side {
   display: flex;
   align-items: center;
@@ -988,6 +994,7 @@ body.center-board .review-strip {
   .review-meta { font-size: 10.5px; }
   .review-progress-track { width: 70px; }
   .material-rail { gap: 5px; min-height: 22px; padding: 0 2px; font-size: 11px; }
+  .mr-label { display: none; }
   .mr-side { font-size: 8.5px; }
   .mr-score { font-size: 12px; }
   .mr-captured img { width: 16px; height: 16px; }

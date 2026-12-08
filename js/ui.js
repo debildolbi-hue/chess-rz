@@ -1175,7 +1175,7 @@
             } catch (e) { /* пусто или битая — не показываем */ }
         };
         img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2m';
+        img.src = 'assets/photo.png?v=1.1.2n';
     }
 
     function openMode(mode) {
@@ -3018,6 +3018,7 @@
                 if (ev.key === 'n' || ev.key === 'N') {
                     ev.preventDefault();
                     if (isLegends() && !S.legendsGame) return;
+                    if (S.mode === MODE.AI) { S.aiSetup = true; newGame(); return; }
                     newGame();
                     if (isLegends()) legendSay('start');
                 }
