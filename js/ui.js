@@ -155,17 +155,18 @@
             id: 'romzzzeus',
             name: 'romzzzeus',
             short: 'romzzzeus',
-            meta: 'Легенда · 1500 Elo',
+            meta: 'VOV4IK · 1500 Elo',
             rating: 1500,
             depth: 3,
             spread: 90,
             style: 'trap',
             avatar: 'assets/legends/romzzzeus.png',
+            cardQuote: { text: 'хотите посмотреть что этот долбаеб за час написал?' },
             introQuotes: [
-                { text: 'Ход, который кажется ошибкой, — обычно и есть ловушка.', source: 'легенда Chess r/z' },
-                { text: 'Я не ставлю ловушки. Я просто оставляю выбор.', source: 'легенда Chess r/z' },
-                { text: 'Не доверяйте бесплатным фигурам.', source: 'легенда Chess r/z' },
-                { text: 'Иногда лучший план — тот, которого не видно.', source: 'легенда Chess r/z' }
+                { text: 'Ход, который кажется ошибкой, — обычно и есть ловушка.', source: 'VOV4IK' },
+                { text: 'Я не ставлю ловушки. Я просто оставляю выбор.', source: 'VOV4IK' },
+                { text: 'Не доверяйте бесплатным фигурам.', source: 'VOV4IK' },
+                { text: 'хотите посмотреть что этот долбаеб за час написал?', source: 'VOV4IK' }
             ],
             introSays: [
                 'Сделайте ход. Я подожду.',
@@ -591,7 +592,8 @@
             const el = document.querySelector(
                 '.legend-card[data-legend="' + id + '"] .legend-quote');
             if (!el || !L.introQuotes || !L.introQuotes.length) continue;
-            const q = L.introQuotes[Math.floor(Math.random() * L.introQuotes.length)];
+            const q = L.cardQuote ||
+                L.introQuotes[Math.floor(Math.random() * L.introQuotes.length)];
             el.textContent = '«' + q.text + '»';
         }
     }
