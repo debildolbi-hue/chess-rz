@@ -600,6 +600,13 @@ body.center-board .sidebar {
   padding: 12px;
   border: 1px solid var(--card-border);
 }
+/* Координаты выключены — убираем пустые полосы и центрируем доску */
+body.no-coords .board-frame {
+  grid-template-columns: auto minmax(0, 1fr) 0;
+  grid-template-rows: 0 minmax(0, 1fr) 0;
+  column-gap: 0;
+  row-gap: 0;
+}
 
 .coords-files, .coords-ranks {
   display: grid;
@@ -2321,7 +2328,7 @@ body:not(.on-home) .news-summary { display: none; }
   .seg { order: 10; width: 100%; margin: 0; }
   .seg button { flex: 1 1 0; padding: 9px 4px; font-size: 12.5px; }
   .primary-btn { padding: 9px 12px; font-size: 13px; }
-  .board-frame { padding: 8px; grid-template-columns: auto minmax(0, 1fr) 14px; grid-template-rows: 14px minmax(0, 1fr) 14px; }
+  .board-frame { padding: 4px; grid-template-columns: auto minmax(0, 1fr) 14px; grid-template-rows: 14px minmax(0, 1fr) 14px; }
   .coords-files, .coords-ranks { font-size: 10px; }
   .bottombar { padding: 8px 10px; }
   .ghost-btn span { display: none; }

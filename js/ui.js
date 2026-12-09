@@ -378,6 +378,7 @@
             t.classList.toggle('on', !!CFG.settings[t.dataset.toggle]);
         });
         document.body.classList.toggle('center-board', !!CFG.settings.centerBoard);
+        document.body.classList.toggle('no-coords', !CFG.settings.coords);
         document.body.dataset.board = boardThemeId();
         const mini = $('#csMini');
         if (mini) {
