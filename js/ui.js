@@ -2214,13 +2214,6 @@
         svg.setAttribute('class', 'laser-overlay');
         svg.setAttribute('width', '100%');
         svg.setAttribute('height', '100%');
-        svg.innerHTML =
-            '<defs><radialGradient id="laserBurstGrad">' +
-            '<stop offset="0%" stop-color="#fff2f2"/>' +
-            '<stop offset="35%" stop-color="#ff6b5a"/>' +
-            '<stop offset="70%" stop-color="#ff1a00" stop-opacity=".85"/>' +
-            '<stop offset="100%" stop-color="#ff0000" stop-opacity="0"/>' +
-            '</radialGradient></defs>';
 
         for (const off of [-4, 4]) {
             const x1 = sx + px * off, y1 = sy + py * off;
@@ -2241,37 +2234,21 @@
             svg.appendChild(g);
         }
 
-        const burst = document.createElementNS(NS, 'circle');
-        burst.setAttribute('cx', ex);
-        burst.setAttribute('cy', ey);
-        burst.setAttribute('r', 30);
-        burst.setAttribute('class', 'laser-burst');
-        burst.style.transformOrigin = ex + 'px ' + ey + 'px';
-        svg.appendChild(burst);
-
-        const ring = document.createElementNS(NS, 'circle');
-        ring.setAttribute('cx', ex);
-        ring.setAttribute('cy', ey);
-        ring.setAttribute('r', 18);
-        ring.setAttribute('class', 'laser-ring');
-        ring.style.transformOrigin = ex + 'px ' + ey + 'px';
-        svg.appendChild(ring);
-
         document.body.appendChild(svg);
         if (anchor && anchor !== board) {
             anchor.classList.add('levi-laser-ava');
-            setTimeout(() => anchor.classList.remove('levi-laser-ava'), 520);
+            setTimeout(() => anchor.classList.remove('levi-laser-ava'), 180);
         }
         try { SND.play('laser'); } catch (e) { /* звук не критичен */ }
 
         return new Promise(resolve => {
             setTimeout(() => {
                 try { if (onHit) onHit(); } catch (e) { /* ignore */ }
-            }, 120);
+            }, 40);
             setTimeout(() => {
                 svg.remove();
                 resolve();
-            }, 500);
+            }, 180);
         });
     }
 

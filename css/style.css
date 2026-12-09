@@ -798,8 +798,8 @@ body.no-coords .board-frame {
   z-index: 60;
   overflow: visible;
 }
-.laser-beam { animation: laserBeam 0.5s ease-out forwards; }
-.laser-line { animation: laserDraw .07s ease-out forwards; }
+.laser-beam { animation: laserBeam 0.17s ease-out forwards; }
+.laser-line { animation: laserDraw .025s linear forwards; }
 @keyframes laserDraw { to { stroke-dashoffset: 0; } }
 .laser-glow {
   stroke: #ff2b2b;
@@ -814,38 +814,16 @@ body.no-coords .board-frame {
   stroke-linecap: round;
   filter: drop-shadow(0 0 6px #ff3b30) drop-shadow(0 0 16px #ff0a00);
 }
-.laser-burst {
-  fill: url(#laserBurstGrad);
-  opacity: 0;
-  animation: laserBurst 0.45s 0.04s ease-out forwards;
-}
-.laser-ring {
-  fill: none;
-  stroke: #ff6b5a;
-  stroke-width: 2;
-  opacity: 0;
-  animation: laserRing 0.4s 0.06s ease-out forwards;
-}
 @keyframes laserBeam {
   0% { opacity: 0; }
-  6% { opacity: 1; }
-  65% { opacity: 1; }
+  10% { opacity: 1; }
+  70% { opacity: 1; }
   100% { opacity: 0; }
 }
-@keyframes laserBurst {
-  0% { opacity: 0; transform: scale(.15); }
-  22% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.6); }
-}
-@keyframes laserRing {
-  0% { opacity: 0; transform: scale(.2); }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.9); }
-}
-.levi-laser-ava { animation: leviLaserAva 0.5s ease-out; }
+.levi-laser-ava { animation: leviLaserAva 0.17s ease-out; }
 @keyframes leviLaserAva {
   0%, 100% { filter: none; }
-  12%, 45% { filter: drop-shadow(0 0 8px #ff4b3a) brightness(1.35); }
+  20%, 55% { filter: drop-shadow(0 0 8px #ff4b3a) brightness(1.35); }
 }
 
 /* ---------------- Нижняя панель доски ---------------- */
