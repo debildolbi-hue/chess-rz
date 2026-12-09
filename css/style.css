@@ -3060,7 +3060,20 @@ body:not(.on-home) .news-summary { display: none; }
   .account-btn,
   .leaderboard-link { padding: 8px; }
 
-  body:not(.on-home) .app { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  body:not(.on-home) .app {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  body:not(.on-home) .main {
+    flex: 1 1 auto;
+    align-content: center;
+    align-content: safe center;
+  }
+  /* Сложность выбирается до партии, в игре панель не нужна */
+  .difficulty { display: none !important; }
   .main { grid-template-columns: minmax(0, 1fr); margin-top: 8px; gap: 8px; }
   .board-col { max-width: 760px; margin: 0 auto; width: 100%; gap: 8px; }
   .sidebar { max-width: 760px; margin: 0 auto; width: 100%; gap: 8px; }
