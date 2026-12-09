@@ -185,6 +185,49 @@
                 lose: ['как я и говорил'],
                 draw: ['GG WP']
             }
+        },
+        'levi-mittens': {
+            id: 'levi-mittens',
+            name: 'chopped Levi и Mittens',
+            short: 'Levi и Mittens',
+            meta: 'человек и кот · 2800 Elo',
+            rating: 2800,
+            depth: 4,
+            spread: 30,
+            monogram: 'LM',
+            avatar: 'assets/legends/levi-mittens.png',
+            introQuotes: [
+                { text: 'Миттенс видит тактику раньше меня. Я уже привык.', source: 'реплика' },
+                { text: 'У нас один план и две пары глаз. Этого достаточно.', source: 'реплика' },
+                { text: 'Кот не любит долгих партий. Я тоже.', source: 'реплика' }
+            ],
+            introSays: [
+                'Леви за доской, Миттенс — за плечом. Начинаем.',
+                'Если Миттенс зевнёт — считайте, что вам повезло.',
+                'Играем в темпе кота: быстро и по делу.'
+            ],
+            quotes: {
+                start: [
+                    'Погнали. Кот уже нервничает.',
+                    'Миттенс говорит, что вы боитесь. Не бойтесь.',
+                    'Две пары глаз, один план. Поехали.'
+                ],
+                move: [
+                    'Миттенс одобряет — значит, ход хороший.',
+                    'Я бы сыграл иначе, но кот настоял.',
+                    'Смотрите внимательно: кот смотрит.',
+                    'Этот ход пахнет рыбой.'
+                ],
+                check: ['Шах. Миттенс доволен.', 'Шах! Кот даже ухом повёл.'],
+                mistake: [
+                    'Миттенс заметил. Я тоже.',
+                    'Кот бы так не сыграл.',
+                    'Спасибо. Миттенс передаёт привет.'
+                ],
+                win: ['Хорошая партия. Кот пойдёт спать.'],
+                lose: ['Миттенс делает вид, что мы не знакомы.'],
+                draw: ['Ничья. Кот требует добавки.']
+            }
         }
     };
 
@@ -920,6 +963,18 @@
         return monogramAvatar(L.monogram || '?', '#8e3434', '#341919');
     }
 
+    // Если файл портрета ещё не добавлен, показываем монограмму.
+    function setLegendAvatar(img, id) {
+        if (!img) return;
+        const L = LEGENDS[id] || {};
+        img.onerror = () => {
+            img.onerror = null;
+            img.src = monogramAvatar(L.monogram || '?', '#8e3434', '#341919');
+        };
+        img.src = legendAvatarSrc(id);
+        img.alt = L.name || '';
+    }
+
     // Сложность компьютера: 100–3000 -> глубина + допуск случайности.
     // Чем ниже число, тем шире выбор «не самых лучших» ходов.
     function aiConfig(rating) {
@@ -1001,7 +1056,7 @@
 
             const avatar = $('#avatar' + idx);
             if (legend) {
-                avatar.src = legendAvatarSrc(legend.id);
+                setLegendAvatar(avatar, legend.id);
                 avatar.classList.add('on');
             } else if (accountAvatarSrc) {
                 avatar.src = accountAvatarSrc;
@@ -1886,10 +1941,7 @@
         if (!isLegends() || !S.legendsGame) { box.hidden = true; return; }
         const L = LEGENDS[S.legend];
         const img = $('#legendSayAvatar');
-        if (img && L) {
-            img.src = legendAvatarSrc(L.id);
-            img.alt = L.name;
-        }
+        if (img && L) setLegendAvatar(img, L.id);
         const text = S.legendSayText ||
             (L && L.quotes.start.length ? L.quotes.start[0] : '');
         $('#legendSayText').textContent = text;
@@ -1946,8 +1998,7 @@
         const token = S.cutsceneToken;
 
         buildMiniBoard();
-        $('#csPortrait').src = legendAvatarSrc(legendId);
-        $('#csPortrait').alt = L.name;
+        setLegendAvatar($('#csPortrait'), legendId);
         $('#csMeta').textContent = L.meta;
         $('#csName').textContent = L.name;
         $('#csSource').textContent = line.source ? '— ' + line.source : '';
@@ -4205,7 +4256,7 @@
         setupModalScrollLock();
         $('#home').addEventListener('click', ev => {
             if (ev.target.closest('#homeIntro')) {
-                playCutscene('fischer', null);
+                playCutscene('levi-mittens', null);
                 return;
             }
             if (ev.target.closest('#homeLegends')) {
