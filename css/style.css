@@ -2901,6 +2901,13 @@ body:not(.on-home) .news-summary { display: none; }
   font-size: 12px;
   text-align: center;
 }
+.ps-empty-hint {
+  display: block;
+  margin-top: 7px;
+  color: #c9a96a;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
 .ps-row {
   display: flex;
   align-items: center;

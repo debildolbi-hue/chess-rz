@@ -3964,6 +3964,18 @@
         };
 
         for (const p of profiles) add(p, { online: false });
+        const selfP = window.RZPresence && RZPresence.self ? RZPresence.self() : null;
+        if (selfP) {
+            const selfName = String(selfP.name || '');
+            if (!term || selfName.toLowerCase().includes(term.toLowerCase())) {
+                add(selfP, {
+                    online: true,
+                    status: selfP.status || 'idle',
+                    peerId: '',
+                    self: true
+                });
+            }
+        }
         for (const o of online) {
             const name = String(o.name || '');
             if (term && !name.toLowerCase().includes(term.toLowerCase())) continue;
@@ -4007,9 +4019,13 @@
         const list = $('#playerSearchList');
         if (!list) return;
         if (!playerSearchResults.length) {
+            const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+            const hidden = !!(me && me.stats && me.stats.publicProfile === false);
             list.innerHTML = '<div class="ps-empty">' +
                 (term ? 'Попробуйте другое имя'
                     : 'Здесь появятся игроки с публичным профилем') +
+                (hidden ? '<span class="ps-empty-hint">Чтобы вас видели онлайн, ' +
+                    'включите публичный профиль в аккаунте.</span>' : '') +
                 '</div>';
             return;
         }
@@ -4021,8 +4037,10 @@
             const state = presenceText(p);
             const wld = (p.wins || 0) + '/' + (p.losses || 0) + '/' + (p.draws || 0);
             const meta = [state, wld, p.country].filter(Boolean).join(' · ');
-            const canInvite = p.online && p.status === 'idle' && p.peerId;
-            const inviteText = canInvite ? 'Вызвать' : state;
+            const isSelf = !!p.self;
+            const canInvite = !isSelf && p.online && p.status === 'idle' && p.peerId;
+            const inviteText = isSelf ? 'Это вы'
+                : canInvite ? 'Вызвать' : state;
             return '<div class="ps-row" data-ps-idx="' + i + '" role="button" tabindex="0">' +
                 '<span class="ps-ava">' +
                 (av ? '<img src="' + escapeHtml(av) + '" alt="">' : escapeHtml(letter)) +

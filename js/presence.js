@@ -55,8 +55,14 @@
         });
         channel.subscribe(state => {
             if (state === 'SUBSCRIBED') {
+                // После переподключения (свёрнутая вкладка, мобильный
+                // браузер) нужно заново объявить себя в канале.
+                lastSignature = '';
                 apply();
                 if (onSync) onSync(list());
+            } else if (state === 'CHANNEL_ERROR' ||
+                state === 'TIMED_OUT' || state === 'CLOSED') {
+                tracked = false;
             }
         });
         return channel;
@@ -91,9 +97,19 @@
         if (sig === lastSignature) return;
         lastSignature = sig;
         try {
-            ch.track(m);
+            const req = ch.track(m);
             tracked = true;
-        } catch (e) { /* ignore */ }
+            if (req && typeof req.then === 'function') {
+                req.catch(() => {
+                    // Канал ещё не готов — попробуем при следующем sync.
+                    tracked = false;
+                    lastSignature = '';
+                });
+            }
+        } catch (e) {
+            tracked = false;
+            lastSignature = '';
+        }
     }
 
     function untrack() {
@@ -185,10 +201,26 @@
         } catch (e) { /* ignore */ }
     }
 
+    function self() {
+        if (!tracked || !profile) return null;
+        return meta();
+    }
+
+    function retrack() {
+        if (!enabled || !profile) return;
+        lastSignature = '';
+        apply();
+    }
+
     function init() {
         peerId = 'rzp' + Math.random().toString(16).slice(2, 10);
         if (!enabled) return;
         ensureChannel();
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) retrack();
+        });
+        window.addEventListener('online', retrack);
+        window.addEventListener('focus', retrack);
     }
 
     window.RZPresence = {
@@ -197,6 +229,7 @@
         syncAccount,
         setStatus,
         list,
+        self,
         invite,
         decline,
         get peerId() { return peerId; },
