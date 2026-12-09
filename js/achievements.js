@@ -4,12 +4,13 @@
 (function () {
     'use strict';
 
-    const LEGEND_IDS = ['fischer', 'carlsen', 'nakamura', 'romzzzeus', 'levi-mittens'];
+    const LEGEND_IDS = ['fischer', 'carlsen', 'nakamura', 'romzzzeus', 'mellstroy', 'levi-mittens'];
     const LEGEND_NAMES = {
         fischer: 'Фишер',
         carlsen: 'Карлсен',
         nakamura: 'Накамура',
         romzzzeus: 'romzzzeus',
+        mellstroy: 'MELLSTROY',
         'levi-mittens': 'Levi и Mittens'
     };
     const LEGEND_IMAGES = {
@@ -17,6 +18,7 @@
         carlsen: 'assets/legends/carlsen.png',
         nakamura: 'assets/legends/nakamura.png',
         romzzzeus: 'assets/legends/romzzzeus.png',
+        mellstroy: 'assets/legends/mellstroy.png',
         'levi-mittens': 'assets/legends/levi-mittens.png'
     };
 
@@ -113,6 +115,12 @@
             test: s => (Number(legendWins(s).romzzzeus) || 0) >= 1
         },
         {
+            id: 'legend_mellstroy', img: LEGEND_IMAGES.mellstroy,
+            name: LEGEND_NAMES.mellstroy,
+            desc: 'Победа без подсказок и отмен',
+            test: s => (Number(legendWins(s).mellstroy) || 0) >= 1
+        },
+        {
             id: 'legend_levi', img: LEGEND_IMAGES['levi-mittens'],
             name: LEGEND_NAMES['levi-mittens'],
             desc: 'Победа без подсказок и отмен',
@@ -120,7 +128,7 @@
         },
         {
             id: 'legend_all', icon: '🏆', name: 'Все легенды',
-            desc: 'Победите всех пяти без подсказок и отмен',
+            desc: 'Победите всех шести без подсказок и отмен',
             test: (s) => {
                 const w = legendWins(s);
                 return LEGEND_IDS.every(id => (Number(w[id]) || 0) >= 1);

@@ -186,6 +186,33 @@
                 draw: ['GG WP']
             }
         },
+        mellstroy: {
+            id: 'mellstroy',
+            name: 'MELLSTROY',
+            short: 'MELLSTROY',
+            meta: 'стример · 1400 Elo · мемы',
+            rating: 1400,
+            depth: 3,
+            spread: 120,
+            style: 'trap',
+            monogram: 'M',
+            avatar: 'assets/legends/mellstroy.png',
+            introQuotes: [
+                { text: 'MELLSTROY вышел на доску. Дальше без комментариев.', source: 'реплика' }
+            ],
+            introSays: [
+                'MELLSTROY на связи. Начинаем.'
+            ],
+            quotes: {
+                start: ['Погнали.'],
+                move: ['Ход.'],
+                check: ['Шах.'],
+                mistake: ['Ну как так.'],
+                win: ['GG.'],
+                lose: ['Реванш.'],
+                draw: ['Ничья.']
+            }
+        },
         'levi-mittens': {
             id: 'levi-mittens',
             name: 'chopped Levi и Mittens',
@@ -4711,7 +4738,7 @@
         setupModalScrollLock();
         $('#home').addEventListener('click', ev => {
             if (ev.target.closest('#homeIntro')) {
-                playCutscene('levi-mittens', null);
+                playCutscene('mellstroy', null);
                 return;
             }
             if (ev.target.closest('#homeLegends')) {
