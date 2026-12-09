@@ -2562,6 +2562,125 @@
     // --------------------------------------------------------
     //  Колесо MELLSTROY
     // --------------------------------------------------------
+    const wheelAudio = { ctx: null, master: null, tick: null, stop: null };
+
+    function wheelTone(ctx, out, freq, at, dur, type, gain) {
+        try {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, at);
+            g.gain.setValueAtTime(0, at);
+            g.gain.linearRampToValueAtTime(gain, at + .012);
+            g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+            osc.connect(g);
+            g.connect(out);
+            osc.start(at);
+            osc.stop(at + dur + .02);
+        } catch (e) { /* звук не критичен */ }
+    }
+
+    function wheelAudioStop() {
+        if (wheelAudio.tick) {
+            clearTimeout(wheelAudio.tick);
+            wheelAudio.tick = null;
+        }
+        if (wheelAudio.stop) {
+            clearTimeout(wheelAudio.stop);
+            wheelAudio.stop = null;
+        }
+        const m = wheelAudio.master;
+        wheelAudio.master = null;
+        if (m && wheelAudio.ctx) {
+            try {
+                const t = wheelAudio.ctx.currentTime;
+                m.gain.cancelScheduledValues(t);
+                m.gain.setTargetAtTime(.0001, t, .06);
+            } catch (e) { /* ignore */ }
+            setTimeout(() => {
+                try { m.disconnect(); } catch (e) { /* ignore */ }
+            }, 320);
+        }
+    }
+
+    function wheelAudioStart(durationMs) {
+        if (!CFG.settings.sound) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+            if (!wheelAudio.ctx) wheelAudio.ctx = new AC();
+            const ctx = wheelAudio.ctx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            wheelAudioStop();
+            const master = ctx.createGain();
+            master.gain.value = .55;
+            master.connect(ctx.destination);
+            wheelAudio.master = master;
+
+            const t0 = ctx.currentTime + .03;
+            const secs = durationMs / 1000;
+            const notes = [392, 523.25, 659.25, 523.25,
+                440, 587.33, 698.46, 587.33];
+            const bass = [98, 98, 110, 110, 87.31, 87.31, 98, 98];
+            const step = .17;
+            let i = 0;
+            for (let t = t0; t < t0 + secs - .12; t += step) {
+                wheelTone(ctx, master, notes[i % notes.length],
+                    t, step * .8, 'triangle', .04);
+                if (i % 8 === 0) {
+                    wheelTone(ctx, master, bass[(i / 8) % bass.length],
+                        t, step * 7.4, 'sine', .055);
+                }
+                i++;
+            }
+
+            const startPerf = performance.now();
+            const tick = () => {
+                if (!wheelAudio.master) return;
+                const elapsed = performance.now() - startPerf;
+                if (elapsed >= durationMs - 100) return;
+                const now = ctx.currentTime;
+                try {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.value = 1150 + Math.random() * 350;
+                    g.gain.setValueAtTime(.05, now);
+                    g.gain.exponentialRampToValueAtTime(.0001, now + .045);
+                    osc.connect(g);
+                    g.connect(master);
+                    osc.start(now);
+                    osc.stop(now + .05);
+                } catch (e) { /* ignore */ }
+                const p = Math.min(1, elapsed / durationMs);
+                wheelAudio.tick = setTimeout(tick, 55 + p * p * 430);
+            };
+            tick();
+            wheelAudio.stop = setTimeout(wheelAudioStop, durationMs + 150);
+        } catch (e) { /* звук не критичен */ }
+    }
+
+    function wheelChime() {
+        if (!CFG.settings.sound) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+            if (!wheelAudio.ctx) wheelAudio.ctx = new AC();
+            const ctx = wheelAudio.ctx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const out = ctx.createGain();
+            out.gain.value = .5;
+            out.connect(ctx.destination);
+            const t0 = ctx.currentTime + .02;
+            [659.25, 880, 1046.5].forEach((f, i) => {
+                wheelTone(ctx, out, f, t0 + i * .11, .28, 'triangle', .09);
+            });
+            setTimeout(() => {
+                try { out.disconnect(); } catch (e) { /* ignore */ }
+            }, 900);
+        } catch (e) { /* звук не критичен */ }
+    }
+
     function mellstroyBlunderCandidate(before, mover, opts) {
         if (isNetGame() || (opts && opts.remote)) return false;
         if (S.mode !== MODE.LEGENDS || S.legend !== 'mellstroy' ||
@@ -2682,6 +2801,7 @@
     }
 
     function hideMellstroyWheel() {
+        wheelAudioStop();
         const wasOpen = S.wheelOpen;
         S.wheelToken = (S.wheelToken || 0) + 1;
         S.wheelOpen = false;
@@ -2732,19 +2852,24 @@
         disc.style.transition = 'none';
         disc.style.transform = 'rotate(0deg)';
         void disc.offsetWidth;
-        disc.style.transition = 'transform 3.4s cubic-bezier(.12, .8, .15, 1)';
+        const spinMs = 6000;
+        disc.style.transition =
+            'transform ' + (spinMs / 1000) + 's cubic-bezier(.08, .72, .1, 1)';
         const target = -(idx * 60 + 30) + 360 * 6;
         requestAnimationFrame(() => {
             disc.style.transform = 'rotate(' + target + 'deg)';
         });
+        wheelAudioStart(spinMs);
 
-        await new Promise(r => setTimeout(r, 3600));
+        await new Promise(r => setTimeout(r, spinMs + 200));
         if (S.wheelToken !== token || S.game !== gameRef || !S.wheelOpen)
             return;
         if (S.game.moves.length !== movesLen) {
             hideMellstroyWheel();
             return;
         }
+        wheelAudioStop();
+        wheelChime();
         result.innerHTML = mellstroyEffectText(idx);
         applyMellstroyEffect(idx);
         await new Promise(r => setTimeout(r, 1600));
