@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.5">
+<link rel="stylesheet" href="css/style.css?v=1.1.6">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -73,12 +73,36 @@
     <path d="M4 21c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5"
           fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
   </symbol>
+  <symbol id="i-back" viewBox="0 0 24 24">
+    <path d="M20 12H4M10 6l-6 6 6 6" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-more" viewBox="0 0 24 24">
+    <circle cx="5" cy="12" r="1.8" fill="currentColor"/>
+    <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+    <circle cx="19" cy="12" r="1.8" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-list" viewBox="0 0 24 24">
+    <path d="M8 6h12M8 12h12M8 18h12" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round"/>
+    <circle cx="4" cy="6" r="1.4" fill="currentColor"/>
+    <circle cx="4" cy="12" r="1.4" fill="currentColor"/>
+    <circle cx="4" cy="18" r="1.4" fill="currentColor"/>
+  </symbol>
 </svg>
 
 <div class="app" id="app">
 
   <!-- Верхняя панель -->
   <header class="topbar">
+    <button class="mobile-back" id="mobileBack" type="button" aria-label="На главную">
+      <svg class="ic"><use href="#i-back"></use></svg>
+    </button>
+    <div class="mobile-brand" id="mobileBrand" role="button" tabindex="0">
+      <img src="assets/pieces/wk.png" alt="">
+      <span>Chess r/z</span>
+    </div>
+
     <div class="brand" id="btnHome" title="Главное меню">
       <img src="assets/pieces/wk.png" alt="" class="brand-logo">
       <div class="brand-text">
@@ -494,6 +518,67 @@
   </main>
 </div>
 
+<!-- Мобильная нижняя панель -->
+<nav class="mobile-nav" id="mobileNav" aria-label="Действия в партии">
+  <button type="button" data-mobile-act="settings">
+    <svg class="ic"><use href="#i-gear"></use></svg>
+    <span>Настройки</span>
+  </button>
+  <button type="button" data-mobile-act="resign">
+    <svg class="ic"><use href="#i-flag"></use></svg>
+    <span>Прервать</span>
+  </button>
+  <button type="button" data-mobile-act="hint">
+    <svg class="ic"><use href="#i-bulb"></use></svg>
+    <span>Подсказка</span>
+  </button>
+  <button type="button" data-mobile-act="undo">
+    <svg class="ic"><use href="#i-undo"></use></svg>
+    <span>Отменить</span>
+  </button>
+  <button type="button" data-mobile-act="more">
+    <svg class="ic"><use href="#i-more"></use></svg>
+    <span>Ещё</span>
+  </button>
+</nav>
+
+<!-- Мобильное меню «Ещё» -->
+<div class="mobile-more" id="mobileMore" hidden>
+  <div class="mobile-more-card">
+    <div class="mobile-more-head">
+      <button class="mobile-more-back" id="mobileMoreBack" type="button" hidden>← Назад</button>
+      <span class="mobile-more-title" id="mobileMoreTitle">Ещё</span>
+      <button class="icon-btn" id="mobileMoreClose" type="button" title="Закрыть">
+        <svg class="ic"><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="mobile-more-menu" id="mobileMoreMenu">
+      <button type="button" data-more-act="moves">
+        <svg class="ic"><use href="#i-list"></use></svg><span>Ходы</span></button>
+      <button type="button" data-more-act="chat" id="mobileMoreChat">
+        <svg class="ic"><use href="#i-chat"></use></svg><span>Чат</span></button>
+      <button type="button" data-more-act="account">
+        <svg class="ic"><use href="#i-user"></use></svg><span>Аккаунт</span></button>
+      <button type="button" data-more-act="rating">
+        <svg class="ic"><use href="#i-chart"></use></svg><span>Рейтинг</span></button>
+      <button type="button" data-more-act="draw" id="mobileMoreDraw">
+        <span class="mobile-more-half">½</span><span>Ничья</span></button>
+      <button type="button" data-more-act="flip">
+        <svg class="ic"><use href="#i-flip"></use></svg><span>Перевернуть</span></button>
+      <button type="button" data-more-act="new" id="mobileMoreNew">
+        <svg class="ic"><use href="#i-refresh"></use></svg><span>Новая партия</span></button>
+      <button type="button" data-more-act="analysis">
+        <svg class="ic"><use href="#i-chart"></use></svg><span>Анализ</span></button>
+      <button type="button" data-more-act="pgn">
+        <svg class="ic"><use href="#i-copy"></use></svg><span>PGN</span></button>
+      <button type="button" data-more-act="review" id="mobileMoreReview">
+        <svg class="ic"><use href="#i-chart"></use></svg><span>Разбор партии</span></button>
+    </div>
+    <div class="mobile-more-panel" id="mobileMorePanel" hidden>
+      <div id="mobileMoreSlot"></div>
+    </div>
+  </div>
+</div>
+
 <!-- Вступление легенды -->
 <div class="cutscene" id="cutscene" hidden>
   <div class="cs-stage" id="csStage">
@@ -715,16 +800,16 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.5"></script>
-<script src="js/engine.js?v=1.1.5"></script>
-<script src="js/sound.js?v=1.1.5"></script>
-<script src="js/net.js?v=1.1.5"></script>
-<script src="js/sf.js?v=1.1.5"></script>
-<script src="js/account.js?v=1.1.5"></script>
-<script src="js/supabase.js?v=1.1.5"></script>
-<script src="js/ui.js?v=1.1.5"></script>
-<script src="js/news.js?v=1.1.5"></script>
-<script src="js/native.js?v=1.1.5"></script>
+<script src="js/config.js?v=1.1.6"></script>
+<script src="js/engine.js?v=1.1.6"></script>
+<script src="js/sound.js?v=1.1.6"></script>
+<script src="js/net.js?v=1.1.6"></script>
+<script src="js/sf.js?v=1.1.6"></script>
+<script src="js/account.js?v=1.1.6"></script>
+<script src="js/supabase.js?v=1.1.6"></script>
+<script src="js/ui.js?v=1.1.6"></script>
+<script src="js/news.js?v=1.1.6"></script>
+<script src="js/native.js?v=1.1.6"></script>
 </body>
 </html>
 

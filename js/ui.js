@@ -1133,6 +1133,26 @@
             const label = reviewBtn.querySelector('span');
             if (label) label.textContent = S.reviewLoading ? 'Анализ…' : 'Разбор партии';
         }
+
+        const mResign = $('[data-mobile-act="resign"]');
+        if (mResign) mResign.disabled = !canResign;
+        const mUndo = $('[data-mobile-act="undo"]');
+        if (mUndo) {
+            mUndo.disabled = $('[data-act="undo"]').disabled;
+            const mUndoLabel = mUndo.querySelector('span');
+            if (mUndoLabel) {
+                mUndoLabel.textContent = S.mode === MODE.NET && S.drawIn
+                    ? 'Отклонить' : 'Отменить';
+            }
+        }
+        const mHint = $('[data-mobile-act="hint"]');
+        if (mHint) {
+            const canHintNow = !S.over && !S.thinking && !isNetGame() &&
+                !(S.mode === MODE.AI && S.aiSetup) &&
+                !(isLegends() && !S.legendsGame) &&
+                !(vsComputer() && S.game.pos.side !== S.humanColor);
+            mHint.disabled = !canHintNow;
+        }
     }
 
     function renderNotice() {
@@ -3651,10 +3671,156 @@
     }
 
     // --------------------------------------------------------
+    //  Мобильное меню
+    // --------------------------------------------------------
+    let mobileMovesHome = null;
+
+    function mobileMovesReturn() {
+        const panel = $('#movesPanel');
+        if (!panel || !mobileMovesHome) return;
+        if (panel.parentNode !== mobileMovesHome.parent) {
+            mobileMovesHome.parent.insertBefore(panel, mobileMovesHome.next);
+        }
+    }
+
+    function mobileMoreMenuView() {
+        mobileMovesReturn();
+        const menu = $('#mobileMoreMenu');
+        const panel = $('#mobileMorePanel');
+        const back = $('#mobileMoreBack');
+        const title = $('#mobileMoreTitle');
+        if (menu) menu.hidden = false;
+        if (panel) panel.hidden = true;
+        if (back) back.hidden = true;
+        if (title) title.textContent = 'Ещё';
+    }
+
+    function updateMobileMore() {
+        const chat = $('#mobileMoreChat');
+        if (chat) chat.hidden = !!($('#chatTab') && $('#chatTab').hidden);
+        const nw = $('#mobileMoreNew');
+        if (nw) nw.hidden = !$('#btnNew') || $('#btnNew').hidden || $('#btnNew').disabled;
+        const review = $('#mobileMoreReview');
+        if (review) review.hidden = !$('#btnReview') || $('#btnReview').hidden;
+        const draw = $('#mobileMoreDraw');
+        if (draw) draw.disabled = !$('[data-act="draw"]') ||
+            $('[data-act="draw"]').disabled;
+    }
+
+    function openMobileMore() {
+        const more = $('#mobileMore');
+        if (!more) return;
+        mobileMoreMenuView();
+        updateMobileMore();
+        more.hidden = false;
+        requestAnimationFrame(() => more.classList.add('open'));
+    }
+
+    function closeMobileMore() {
+        const more = $('#mobileMore');
+        if (!more) return;
+        more.classList.remove('open');
+        mobileMoreMenuView();
+        setTimeout(() => { more.hidden = true; }, 180);
+    }
+
+    function mobileMovesOpen(kind) {
+        const panel = $('#movesPanel');
+        if (!panel) return;
+        if (!mobileMovesHome) {
+            mobileMovesHome = {
+                parent: panel.parentNode,
+                next: panel.nextSibling
+            };
+        }
+        const slot = $('#mobileMoreSlot');
+        if (slot && panel.parentNode !== slot) slot.appendChild(panel);
+        const menu = $('#mobileMoreMenu');
+        const body = $('#mobileMorePanel');
+        const back = $('#mobileMoreBack');
+        const title = $('#mobileMoreTitle');
+        if (menu) menu.hidden = true;
+        if (body) body.hidden = false;
+        if (back) back.hidden = false;
+        if (title) title.textContent = kind === 'chat' ? 'Чат' : 'Ходы';
+        const tab = document.querySelector('#tabs .tab[data-tab="' + kind + '"]');
+        if (tab) tab.click();
+    }
+
+    function bindMobile() {
+        const home = () => {
+            const b = $('#btnHome');
+            if (b) b.click();
+        };
+        const back = $('#mobileBack');
+        if (back) back.addEventListener('click', home);
+        const brand = $('#mobileBrand');
+        if (brand) {
+            brand.addEventListener('click', home);
+            brand.addEventListener('keydown', ev => {
+                if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    home();
+                }
+            });
+        }
+
+        const nav = $('#mobileNav');
+        if (nav) nav.addEventListener('click', ev => {
+            const btn = ev.target.closest('[data-mobile-act]');
+            if (!btn || btn.disabled) return;
+            const act = btn.dataset.mobileAct;
+            if (act === 'settings') openSettings();
+            else if (act === 'resign') {
+                if (S.over) return;
+                if (confirm('Прервать партию и сдаться?')) resign();
+            } else if (act === 'hint') showHint();
+            else if (act === 'undo') undoMove();
+            else if (act === 'more') openMobileMore();
+        });
+
+        const more = $('#mobileMore');
+        const close = $('#mobileMoreClose');
+        if (close) close.addEventListener('click', closeMobileMore);
+        if (more) more.addEventListener('click', ev => {
+            if (ev.target === more) closeMobileMore();
+        });
+        const backPanel = $('#mobileMoreBack');
+        if (backPanel) backPanel.addEventListener('click', mobileMoreMenuView);
+
+        const menu = $('#mobileMoreMenu');
+        if (menu) menu.addEventListener('click', ev => {
+            const btn = ev.target.closest('[data-more-act]');
+            if (!btn || btn.disabled) return;
+            const act = btn.dataset.moreAct;
+            if (act === 'moves' || act === 'chat') {
+                mobileMovesOpen(act);
+                return;
+            }
+            closeMobileMore();
+            setTimeout(() => {
+                if (act === 'account') { const b = $('#btnAccount'); if (b) b.click(); }
+                else if (act === 'rating') window.location.href = 'leaderboard/index.html';
+                else if (act === 'draw') { const b = $('[data-act="draw"]'); if (b) b.click(); }
+                else if (act === 'flip') { const b = $('[data-act="flip"]'); if (b) b.click(); }
+                else if (act === 'new') { const b = $('#btnNew'); if (b) b.click(); }
+                else if (act === 'analysis') { const b = $('#btnAnalyze'); if (b) b.click(); }
+                else if (act === 'review') { const b = $('#btnReview'); if (b) b.click(); }
+                else if (act === 'pgn') { const b = $('#btnPgn'); if (b) b.click(); }
+            }, 180);
+        });
+
+        document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape' && more && !more.hidden) closeMobileMore();
+        });
+    }
+
+    // --------------------------------------------------------
     //  События
     // --------------------------------------------------------
     function bind() {
         $('#btnHome').addEventListener('click', showHome);
+        bindMobile();
         $('#home').addEventListener('click', ev => {
             if (ev.target.closest('#homeIntro')) {
                 playCutscene('fischer', null);
