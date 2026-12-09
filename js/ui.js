@@ -355,6 +355,12 @@
         premove: null,
         annotations: [],
         rDrag: null,
+        wheelOpen: false,
+        wheelToken: 0,
+        wheelClockWasRun: false,
+        mellBoost: false,
+        mellQuoteLock: 0,
+        skipTurns: 0,
         drag: null,
         dragSuppressUntil: 0,
         evalWhiteCp: 0,
@@ -1283,8 +1289,10 @@
             if (vsComputer() && !isHuman) {
                 if (legend) {
                     pright.appendChild(gm);
-                    gm.textContent = legend.rating >= 2000
-                        ? 'GM ' + legend.rating : 'ELO ' + legend.rating;
+                    gm.textContent = (S.legend === 'mellstroy' && S.mellBoost)
+                        ? 'GM 3000'
+                        : (legend.rating >= 2000
+                            ? 'GM ' + legend.rating : 'ELO ' + legend.rating);
                     gm.hidden = false;
                 } else {
                     pright.appendChild(elo);
@@ -1590,6 +1598,7 @@
         S.premove = null;
         S.annotations = [];
         S.rDrag = null;
+        hideMellstroyWheel();
         closeCutscene();
         $('#homeGreeting').textContent = greetingText();
         renderLegendQuotes();
@@ -1698,6 +1707,10 @@
         S.premove = null;
         S.annotations = [];
         S.rDrag = null;
+        S.mellBoost = false;
+        S.mellQuoteLock = 0;
+        S.skipTurns = 0;
+        hideMellstroyWheel();
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
         S.accountRecorded = false;
@@ -1914,7 +1927,8 @@
                 }
             }
 
-            if (isLegends() && S.legendsGame && before.side !== S.humanColor) {
+            if (isLegends() && S.legendsGame && before.side !== S.humanColor &&
+                !(S.mellQuoteLock && performance.now() < S.mellQuoteLock)) {
                 if (E.inCheck(S.game.pos, S.game.pos.side)) legendSay('check');
                 else if (Math.random() < 0.35) legendSay('move');
             }
@@ -1929,6 +1943,12 @@
         // Levi и Mittens реагируют на грубые ошибки игрока лазером.
         if (leviBlunderCandidate(before, before.side, opts)) {
             S.leviCheck = leviBlunderCheck(before, m, ply);
+        } else if (mellstroyBlunderCandidate(before, before.side, opts)) {
+            S.leviCheck = mellstroyBlunderCheck(before, m, ply);
+        }
+        if (applyMellstroySkip()) {
+            updateEvalBar();
+            return;
         }
         maybeAI();
         updateEvalBar();
@@ -2399,7 +2419,10 @@
             let m;
             if (isLegends()) {
                 const L = LEGENDS[S.legend];
-                m = E.chooseMove(S.game.pos, L.depth, L.spread, L.style);
+                if (S.legend === 'mellstroy' && S.mellBoost)
+                    m = E.chooseMove(S.game.pos, 5, 0);
+                else
+                    m = E.chooseMove(S.game.pos, L.depth, L.spread, L.style);
             } else {
                 const cfg = aiConfig(S.rating);
                 m = cfg.spread > 0
@@ -2534,6 +2557,226 @@
                 resolve();
             }, 180);
         });
+    }
+
+    // --------------------------------------------------------
+    //  Колесо MELLSTROY
+    // --------------------------------------------------------
+    function mellstroyBlunderCandidate(before, mover, opts) {
+        if (isNetGame() || (opts && opts.remote)) return false;
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'mellstroy' ||
+            !S.legendsGame || S.over) return false;
+        return mover === S.humanColor;
+    }
+
+    async function mellstroyBlunderCheck(before, m, ply) {
+        if (!window.RZStockfish || !RZStockfish.supported) return false;
+        const gameRef = S.game;
+        try {
+            const res = await sfGrade(before, m, ply);
+            if (!res || res.grade !== E.G_BLUNDER) return false;
+            if (S.over || S.game !== gameRef) return false;
+            if (S.game.moves.length !== ply + 1 || S.game.moves[ply] !== m)
+                return false;
+            await runMellstroyWheel(gameRef);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function mellstroyWheelPossible(idx) {
+        const my = myColor(), opp = -my, pos = S.game.pos;
+        let oppChange = 0, myPieces = 0, myNonPawn = 0;
+        for (let sq = 0; sq < 64; ++sq) {
+            const p = pos.board[sq];
+            if (!p) continue;
+            const c = E.colorOf(p), t = E.ptype(p);
+            if (c === opp && t !== E.KING && t !== E.QUEEN) oppChange++;
+            if (c === my && t !== E.KING) {
+                myPieces++;
+                if (t !== E.PAWN) myNonPawn++;
+            }
+        }
+        switch (idx) {
+            case 0: return oppChange > 0;
+            case 1: return true;
+            case 2: return !S.mellBoost;
+            case 3: return true;
+            case 4: return myPieces >= 2;
+            case 5: return myNonPawn > 0;
+        }
+        return false;
+    }
+
+    function mellstroyEffectText(idx) {
+        const texts = [
+            '<b>♛ Все фигуры MELLSTROY стали ферзями!</b>',
+            '<b>💀 Поражение.</b> Колесо не на вашей стороне.',
+            '<b>⚡ MELLSTROY получает 3000 Elo до конца партии.</b>' +
+                '<span class="wheel-quote">«Я УЖЕ КРАСНЫЙ, КУЛЬТУРНО НЕ ПОЛУЧИТСЯ НАХУЙ!»</span>',
+            '<b>⏭ Вы пропускаете 3 хода.</b>',
+            '<b>✂ У вас исчезают 2 фигуры.</b>',
+            '<b>♟ Все ваши фигуры стали пешками.</b>'
+        ];
+        return texts[idx] || '';
+    }
+
+    function shuffleArray(a) {
+        for (let i = a.length - 1; i > 0; --i) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+    }
+
+    function applyMellstroyEffect(idx) {
+        if (S.over) return;
+        const pos = S.game.pos;
+        const my = myColor();
+        const opp = -my;
+        if (idx === 0) {
+            for (let sq = 0; sq < 64; ++sq) {
+                const p = pos.board[sq];
+                if (!p || E.colorOf(p) !== opp) continue;
+                const t = E.ptype(p);
+                if (t === E.KING || t === E.QUEEN) continue;
+                pos.board[sq] = opp * E.QUEEN;
+            }
+        } else if (idx === 1) {
+            endGame(opp, 'Колесо MELLSTROY: поражение');
+            return;
+        } else if (idx === 2) {
+            S.mellBoost = true;
+            S.mellQuoteLock = performance.now() + 6000;
+            S.legendSayText =
+                'Я УЖЕ КРАСНЫЙ, КУЛЬТУРНО НЕ ПОЛУЧИТСЯ НАХУЙ!';
+        } else if (idx === 3) {
+            S.skipTurns = 3;
+        } else if (idx === 4) {
+            const list = [];
+            for (let sq = 0; sq < 64; ++sq) {
+                const p = pos.board[sq];
+                if (p && E.colorOf(p) === my && E.ptype(p) !== E.KING)
+                    list.push(sq);
+            }
+            shuffleArray(list);
+            for (let i = 0; i < Math.min(2, list.length); ++i)
+                pos.board[list[i]] = 0;
+        } else if (idx === 5) {
+            for (let sq = 0; sq < 64; ++sq) {
+                const p = pos.board[sq];
+                if (!p || E.colorOf(p) !== my) continue;
+                const t = E.ptype(p);
+                if (t === E.KING || t === E.PAWN) continue;
+                pos.board[sq] = my * E.PAWN;
+            }
+        }
+        refreshLegal();
+        render();
+        renderMaterial();
+        renderStatus();
+        renderLegendSay();
+        updateButtons();
+        updateEvalBar();
+    }
+
+    function hideMellstroyWheel() {
+        const wasOpen = S.wheelOpen;
+        S.wheelToken = (S.wheelToken || 0) + 1;
+        S.wheelOpen = false;
+        const overlay = $('#wheelOverlay');
+        if (overlay) {
+            overlay.classList.remove('open');
+            overlay.hidden = true;
+        }
+        const disc = $('#wheelDisc');
+        if (disc) {
+            disc.style.transition = 'none';
+            disc.style.transform = 'rotate(0deg)';
+        }
+        if (wasOpen && !S.over) {
+            S.clockRun = !!S.wheelClockWasRun;
+            S.clockStamp = performance.now();
+            updateClocks();
+        }
+    }
+
+    async function runMellstroyWheel(gameRef) {
+        const movesLen = S.game.moves.length;
+        let idx = -1;
+        for (let i = 0; i < 80; ++i) {
+            const c = Math.floor(Math.random() * 6);
+            if (mellstroyWheelPossible(c)) { idx = c; break; }
+        }
+        if (idx < 0) idx = 1;
+
+        const token = (S.wheelToken || 0) + 1;
+        S.wheelToken = token;
+        S.wheelOpen = true;
+        S.wheelClockWasRun = S.clockRun;
+        S.clockRun = false;
+        S.clockStamp = performance.now();
+        updateClocks();
+
+        const overlay = $('#wheelOverlay');
+        const disc = $('#wheelDisc');
+        const result = $('#wheelResult');
+        if (!overlay || !disc || !result) {
+            hideMellstroyWheel();
+            return;
+        }
+        overlay.hidden = false;
+        result.textContent = 'Крутим…';
+        requestAnimationFrame(() => overlay.classList.add('open'));
+        disc.style.transition = 'none';
+        disc.style.transform = 'rotate(0deg)';
+        void disc.offsetWidth;
+        disc.style.transition = 'transform 3.4s cubic-bezier(.12, .8, .15, 1)';
+        const target = -(idx * 60 + 30) + 360 * 6;
+        requestAnimationFrame(() => {
+            disc.style.transform = 'rotate(' + target + 'deg)';
+        });
+
+        await new Promise(r => setTimeout(r, 3600));
+        if (S.wheelToken !== token || S.game !== gameRef || !S.wheelOpen)
+            return;
+        if (S.game.moves.length !== movesLen) {
+            hideMellstroyWheel();
+            return;
+        }
+        result.innerHTML = mellstroyEffectText(idx);
+        applyMellstroyEffect(idx);
+        await new Promise(r => setTimeout(r, 1600));
+        if (S.wheelToken !== token) return;
+        hideMellstroyWheel();
+    }
+
+    function applyMellstroySkip() {
+        if (!S.skipTurns || S.over || S.animating) return false;
+        if (S.reviewPly >= 0) return false;
+        if (S.game.pos.side !== myColor()) return false;
+        if (E.inCheck(S.game.pos, myColor())) {
+            S.skipTurns = 0;
+            setNotice('MELLSTROY: пропуск сгорел — шах', 2600);
+            return false;
+        }
+        S.skipTurns--;
+        S.premove = null;
+        S.selected = -1;
+        S.legal = [];
+        S.game.pos.side = -S.game.pos.side;
+        S.game.pos.ep = 0;
+        S.game.pos.halfmove++;
+        S.clockStamp = performance.now();
+        refreshLegal();
+        render();
+        renderStatus();
+        setNotice(S.skipTurns > 0
+            ? 'MELLSTROY: ход пропущен, осталось ' + S.skipTurns
+            : 'MELLSTROY: три хода пропущены', 2300);
+        setTimeout(() => { if (!S.over) maybeAI(); }, 140);
+        return true;
     }
 
     // --------------------------------------------------------
