@@ -323,6 +323,8 @@
         reviewToken: 0,
         reviewData: null,
         silentReviewTimer: null,
+        leviCheck: null,
+        leviRemovals: [],
         drag: null,
         dragSuppressUntil: 0,
         evalWhiteCp: 0,
@@ -1462,6 +1464,8 @@
         S.reviewData = null;
         clearTimeout(S.silentReviewTimer);
         S.silentReviewTimer = null;
+        S.leviCheck = null;
+        S.leviRemovals = [];
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
         S.accountRecorded = false;
@@ -1557,6 +1561,8 @@
                            !!opts.remote;
         const san = E.sanOf(S.game.pos, m);
         const ply = S.game.moves.length;
+        // После отмены хода старые «испепеления» на этом ходе не действуют.
+        S.leviRemovals = (S.leviRemovals || []).filter(r => r.ply < ply);
         let grade = (typeof opts.grade === 'number') ? opts.grade : E.G_NONE;
 
         // Отправка хода сопернику — до изменения позиции.
@@ -1683,6 +1689,10 @@
         updateClocks();
         renderStatus();
         renderBanner();
+        // Levi и Mittens реагируют на грубые ошибки игрока лазером.
+        if (leviBlunderCandidate(before, before.side, opts)) {
+            S.leviCheck = leviBlunderCheck(before, m, ply);
+        }
         maybeAI();
         updateEvalBar();
     }
@@ -2087,15 +2097,17 @@
         S.thinking = true;
         renderStatus();
         updateButtons();
-        const expectFen = E.toFEN(S.game.pos);
+        const gameRef = S.game;
+        const movesLen = S.game.moves.length;
         // Компьютер «думает» по-человечески: пауза растёт с уровнем,
         // но остаётся в разумных пределах.
         const rating = Number(S.rating) || 1200;
         const base = isLegends() ? 950 : 600 + Math.min(650, rating / 5);
         const thinkMs = Math.round(base + Math.random() * 500);
-        setTimeout(() => {
+        const startTurn = () => {
             // Позиция могла измениться (новая партия, отмена, сеть)
-            if (S.over || !vsComputer() || E.toFEN(S.game.pos) !== expectFen) {
+            if (S.over || !vsComputer() || S.game !== gameRef ||
+                S.game.moves.length !== movesLen) {
                 S.thinking = false;
                 renderStatus();
                 return;
@@ -2113,7 +2125,154 @@
             S.thinking = false;
             if (m) applyMove(m);
             else renderStatus();
+        };
+        setTimeout(() => {
+            // Ждём проверку на лазер, чтобы Levi не ходил
+            // в позицию, из которой фигура сейчас исчезнет.
+            const pending = S.leviCheck;
+            S.leviCheck = null;
+            if (pending && typeof pending.then === 'function') {
+                pending.then(startTurn, startTurn);
+            } else {
+                startTurn();
+            }
         }, thinkMs);
+    }
+
+    // --------------------------------------------------------
+    //  Лазер Levi и Mittens за грубую ошибку игрока
+    // --------------------------------------------------------
+    function leviBlunderCandidate(before, mover, opts) {
+        if (isNetGame() || (opts && opts.remote)) return false;
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'levi-mittens' ||
+            !S.legendsGame || S.over) return false;
+        return mover === S.humanColor;
+    }
+
+    async function leviBlunderCheck(before, m, ply) {
+        if (!window.RZStockfish || !RZStockfish.supported) return false;
+        const gameRef = S.game;
+        try {
+            const res = await sfGrade(before, m, ply);
+            if (!res || res.grade !== E.G_BLUNDER) return false;
+            if (S.over || S.game !== gameRef) return false;
+            if (S.game.moves.length !== ply + 1 || S.game.moves[ply] !== m)
+                return false;
+            const pc = S.game.pos.board[m.to];
+            if (!pc || E.ptype(pc) === E.KING) return false;
+            const sq = m.to;
+            await playLeviLaser(sq, () => {
+                if (S.game === gameRef && !S.over) removeLeviPiece(sq, ply);
+            });
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function removeLeviPiece(sq, ply) {
+        if (S.game.moves.length !== ply + 1) return;
+        const pos = S.game.pos;
+        const pc = pos.board[sq];
+        if (!pc || E.ptype(pc) === E.KING) return;
+        pos.board[sq] = 0;
+        if (!(S.leviRemovals || []).some(r => r.ply === ply && r.sq === sq))
+            S.leviRemovals.push({ ply, sq });
+        render();
+        renderMaterial();
+        renderStatus();
+        updateButtons();
+        setNotice('Levi и Mittens испепелили фигуру', 2600);
+    }
+
+    function playLeviLaser(toSq, onHit) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const board = $('#board');
+        if (!board) { if (onHit) onHit(); return Promise.resolve(); }
+        const boardRect = board.getBoundingClientRect();
+        const legendColor = -S.humanColor;
+        const topColor = S.flip ? E.WHITE : E.BLACK;
+        const idx = legendColor === topColor ? 0 : 1;
+        let anchor = $('#avatar' + idx);
+        if (!anchor || !anchor.getBoundingClientRect().width)
+            anchor = $('#legendSayAvatar');
+        if (!anchor || !anchor.getBoundingClientRect().width) anchor = board;
+        const a = anchor.getBoundingClientRect();
+        const sx = a.left + a.width / 2;
+        const sy = a.top + a.height * 0.42;
+        const file = E.fileOf(toSq);
+        const rank = E.rankOf(toSq);
+        const df = S.flip ? 7 - file : file;
+        const dr = S.flip ? rank : 7 - rank;
+        const ex = boardRect.left + (df + 0.5) * boardRect.width / 8;
+        const ey = boardRect.top + (dr + 0.5) * boardRect.height / 8;
+        const dx = ex - sx, dy = ey - sy;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const px = -dy / len, py = dx / len;
+
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('class', 'laser-overlay');
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+        svg.innerHTML =
+            '<defs><radialGradient id="laserBurstGrad">' +
+            '<stop offset="0%" stop-color="#fff8d6"/>' +
+            '<stop offset="35%" stop-color="#ffcf6b"/>' +
+            '<stop offset="70%" stop-color="#ff7a1f" stop-opacity=".85"/>' +
+            '<stop offset="100%" stop-color="#ff5a00" stop-opacity="0"/>' +
+            '</radialGradient></defs>';
+
+        for (const off of [-4, 4]) {
+            const x1 = sx + px * off, y1 = sy + py * off;
+            const x2 = ex + px * off * 0.3, y2 = ey + py * off * 0.3;
+            const g = document.createElementNS(NS, 'g');
+            g.setAttribute('class', 'laser-beam');
+            for (const cls of ['laser-glow', 'laser-core']) {
+                const line = document.createElementNS(NS, 'line');
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                line.setAttribute('class', cls + ' laser-line');
+                line.style.strokeDasharray = String(len);
+                line.style.strokeDashoffset = String(len);
+                g.appendChild(line);
+            }
+            svg.appendChild(g);
+        }
+
+        const burst = document.createElementNS(NS, 'circle');
+        burst.setAttribute('cx', ex);
+        burst.setAttribute('cy', ey);
+        burst.setAttribute('r', 30);
+        burst.setAttribute('class', 'laser-burst');
+        burst.style.transformOrigin = ex + 'px ' + ey + 'px';
+        svg.appendChild(burst);
+
+        const ring = document.createElementNS(NS, 'circle');
+        ring.setAttribute('cx', ex);
+        ring.setAttribute('cy', ey);
+        ring.setAttribute('r', 18);
+        ring.setAttribute('class', 'laser-ring');
+        ring.style.transformOrigin = ex + 'px ' + ey + 'px';
+        svg.appendChild(ring);
+
+        document.body.appendChild(svg);
+        if (anchor && anchor !== board) {
+            anchor.classList.add('levi-laser-ava');
+            setTimeout(() => anchor.classList.remove('levi-laser-ava'), 1000);
+        }
+        try { SND.play('laser'); } catch (e) { /* звук не критичен */ }
+
+        return new Promise(resolve => {
+            setTimeout(() => {
+                try { if (onHit) onHit(); } catch (e) { /* ignore */ }
+            }, 280);
+            setTimeout(() => {
+                svg.remove();
+                resolve();
+            }, 1000);
+        });
     }
 
     // --------------------------------------------------------
@@ -2914,8 +3073,11 @@
             : E.initStart(E.newPosition());
         const walk = E.clonePosition(start);
         const positions = [E.clonePosition(start)];
-        for (const m of S.game.moves) {
-            E.makeMove(walk, m);
+        for (let i = 0; i < S.game.moves.length; ++i) {
+            E.makeMove(walk, S.game.moves[i]);
+            // Фигуры, испепелённые лазером Levi, отсутствуют и в отчёте.
+            const rm = (S.leviRemovals || []).find(r => r.ply === i);
+            if (rm) walk.board[rm.sq] = 0;
             positions.push(E.clonePosition(walk));
         }
 

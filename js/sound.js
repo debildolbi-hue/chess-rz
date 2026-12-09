@@ -15,6 +15,7 @@
         'win': 'sounds/chesscom-game-win.mp3',
         'lose': 'sounds/chesscom-game-lose.mp3',
         'draw': 'sounds/game-draw.wav',
+        'laser': 'sounds/laser.wav',
         'menu': 'sounds/menu.mp3'
     };
 
