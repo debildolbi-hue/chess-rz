@@ -217,15 +217,19 @@
       <div class="board-frame">
         <div class="coords-files top" id="coordTop"></div>
         <div class="coords-ranks left" id="coordLeft"></div>
+
+        <div class="eval-bar" id="evalBar" title="Оценка позиции">
+          <span class="eval-track">
+            <span class="eval-fill" id="evalFill"></span>
+          </span>
+          <span class="eval-value" id="evalValue">0.0</span>
+        </div>
+
         <div class="board" id="board">
           <div class="squares" id="squares"></div>
           <div class="layer marks" id="marks"></div>
           <div class="layer pieces" id="pieces"></div>
           <div class="layer ghost" id="ghost"></div>
-
-          <div class="eval-bar" id="evalBar" title="Оценка позиции">
-            <span class="eval-fill" id="evalFill"></span>
-          </div>
 
           <div class="promo" id="promo" hidden>
             <div class="promo-title">Превращение</div>

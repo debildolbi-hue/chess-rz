@@ -619,11 +619,19 @@
             bar.classList.toggle('flip', !!S.flip);
             bar.title = 'Оценка позиции: ' + formatEval(S.evalWhiteCp, mate);
         }
+        const positive = mate != null ? mate > 0 : S.evalWhiteCp > 0;
+        const negative = mate != null ? mate < 0 : S.evalWhiteCp < 0;
         const el = $('#matEval');
         if (el) {
             el.textContent = formatEval(S.evalWhiteCp, mate);
-            el.classList.toggle('plus', S.evalWhiteCp > 0);
-            el.classList.toggle('minus', S.evalWhiteCp < 0);
+            el.classList.toggle('plus', positive);
+            el.classList.toggle('minus', negative);
+        }
+        const barValue = $('#evalValue');
+        if (barValue) {
+            barValue.textContent = formatEval(S.evalWhiteCp, mate);
+            barValue.classList.toggle('plus', positive);
+            barValue.classList.toggle('minus', negative);
         }
     }
 
