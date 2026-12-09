@@ -3787,6 +3787,12 @@
         });
         const backPanel = $('#mobileMoreBack');
         if (backPanel) backPanel.addEventListener('click', mobileMoreMenuView);
+        const slot = $('#mobileMoreSlot');
+        if (slot) slot.addEventListener('click', ev => {
+            if (ev.target.closest('.mcell[data-ply]')) {
+                setTimeout(closeMobileMore, 0);
+            }
+        });
 
         const menu = $('#mobileMoreMenu');
         if (menu) menu.addEventListener('click', ev => {
