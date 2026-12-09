@@ -1,113 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 170" fill="none" role="img" aria-label="Золотое поле">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 170" fill="none" role="img" aria-label="Прозрачное золотое поле">
   <defs>
-    <linearGradient id="boardFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2a2113"/>
-      <stop offset=".55" stop-color="#1d1710"/>
-      <stop offset="1" stop-color="#100c08"/>
+    <linearGradient id="diamondRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b98d45" stop-opacity=".25"/>
+      <stop offset=".25" stop-color="#f2d08a" stop-opacity=".95"/>
+      <stop offset=".75" stop-color="#f2d08a" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#b98d45" stop-opacity=".25"/>
     </linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#b98d45" stop-opacity=".2"/>
-      <stop offset=".2" stop-color="#f2d08a" stop-opacity=".95"/>
-      <stop offset=".8" stop-color="#f2d08a" stop-opacity=".95"/>
-      <stop offset="1" stop-color="#b98d45" stop-opacity=".2"/>
-    </linearGradient>
-    <radialGradient id="boardGlow" cx="50%" cy="55%" r="55%">
-      <stop offset="0" stop-color="#ffcf6b" stop-opacity=".3"/>
-      <stop offset=".55" stop-color="#ffb347" stop-opacity=".08"/>
+    <radialGradient id="diamondGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0" stop-color="#ffcf6b" stop-opacity=".22"/>
+      <stop offset=".6" stop-color="#ffb347" stop-opacity=".06"/>
       <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ffe1a0" stop-opacity=".28"/>
-      <stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="boardBlur" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="9"/>
+    <filter id="diamondBlur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10"/>
     </filter>
-    <filter id="lineGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="2.2"/>
+    <filter id="diamondLineGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.4"/>
     </filter>
   </defs>
 
-  <!-- тёплое свечение под доской -->
-  <ellipse cx="190" cy="100" rx="188" ry="78" fill="url(#boardGlow)" filter="url(#boardBlur)"/>
+  <ellipse cx="190" cy="100" rx="190" ry="72" fill="url(#diamondGlow)" filter="url(#diamondBlur)"/>
 
-  <!-- основа доски -->
-  <polygon points="40,26 340,26 380,150 0,150"
-           fill="url(#boardFill)"/>
-  <polygon points="40,26 340,26 380,150 0,150"
-           fill="url(#centerGlow)"/>
-
-  <!-- клетки -->
-<g>
-  <polygon points="40,26 77.5,26 70,57 30,57" fill="#211b10" opacity=".9"/>
-  <polygon points="77.5,26 115,26 110,57 70,57" fill="#2e2516" opacity=".9"/>
-  <polygon points="115,26 152.5,26 150,57 110,57" fill="#211b10" opacity=".9"/>
-  <polygon points="152.5,26 190,26 190,57 150,57" fill="#2e2516" opacity=".9"/>
-  <polygon points="190,26 227.5,26 230,57 190,57" fill="#211b10" opacity=".9"/>
-  <polygon points="227.5,26 265,26 270,57 230,57" fill="#2e2516" opacity=".9"/>
-  <polygon points="265,26 302.5,26 310,57 270,57" fill="#211b10" opacity=".9"/>
-  <polygon points="302.5,26 340,26 350,57 310,57" fill="#2e2516" opacity=".9"/>
-  <polygon points="30,57 70,57 62.5,88 20,88" fill="#2e2516" opacity=".9"/>
-  <polygon points="70,57 110,57 105,88 62.5,88" fill="#211b10" opacity=".9"/>
-  <polygon points="110,57 150,57 147.5,88 105,88" fill="#2e2516" opacity=".9"/>
-  <polygon points="150,57 190,57 190,88 147.5,88" fill="#211b10" opacity=".9"/>
-  <polygon points="190,57 230,57 232.5,88 190,88" fill="#2e2516" opacity=".9"/>
-  <polygon points="230,57 270,57 275,88 232.5,88" fill="#211b10" opacity=".9"/>
-  <polygon points="270,57 310,57 317.5,88 275,88" fill="#2e2516" opacity=".9"/>
-  <polygon points="310,57 350,57 360,88 317.5,88" fill="#211b10" opacity=".9"/>
-  <polygon points="20,88 62.5,88 55,119 10,119" fill="#211b10" opacity=".9"/>
-  <polygon points="62.5,88 105,88 100,119 55,119" fill="#2e2516" opacity=".9"/>
-  <polygon points="105,88 147.5,88 145,119 100,119" fill="#211b10" opacity=".9"/>
-  <polygon points="147.5,88 190,88 190,119 145,119" fill="#2e2516" opacity=".9"/>
-  <polygon points="190,88 232.5,88 235,119 190,119" fill="#211b10" opacity=".9"/>
-  <polygon points="232.5,88 275,88 280,119 235,119" fill="#2e2516" opacity=".9"/>
-  <polygon points="275,88 317.5,88 325,119 280,119" fill="#211b10" opacity=".9"/>
-  <polygon points="317.5,88 360,88 370,119 325,119" fill="#2e2516" opacity=".9"/>
-  <polygon points="10,119 55,119 47.5,150 0,150" fill="#2e2516" opacity=".9"/>
-  <polygon points="55,119 100,119 95,150 47.5,150" fill="#211b10" opacity=".9"/>
-  <polygon points="100,119 145,119 142.5,150 95,150" fill="#2e2516" opacity=".9"/>
-  <polygon points="145,119 190,119 190,150 142.5,150" fill="#211b10" opacity=".9"/>
-  <polygon points="190,119 235,119 237.5,150 190,150" fill="#2e2516" opacity=".9"/>
-  <polygon points="235,119 280,119 285,150 237.5,150" fill="#211b10" opacity=".9"/>
-  <polygon points="280,119 325,119 332.5,150 285,150" fill="#2e2516" opacity=".9"/>
-  <polygon points="325,119 370,119 380,150 332.5,150" fill="#211b10" opacity=".9"/>
-</g>
-
-  <!-- золотая сетка -->
-  <g stroke="#d9b25a" stroke-width="1.15" opacity=".8" stroke-linecap="round">
-  <line x1="40" y1="26" x2="340" y2="26"/>
-  <line x1="30" y1="57" x2="350" y2="57"/>
-  <line x1="20" y1="88" x2="360" y2="88"/>
-  <line x1="10" y1="119" x2="370" y2="119"/>
-  <line x1="0" y1="150" x2="380" y2="150"/>
-  <line x1="40" y1="26" x2="0" y2="150"/>
-  <line x1="77.5" y1="26" x2="47.5" y2="150"/>
-  <line x1="115" y1="26" x2="95" y2="150"/>
-  <line x1="152.5" y1="26" x2="142.5" y2="150"/>
-  <line x1="190" y1="26" x2="190" y2="150"/>
-  <line x1="227.5" y1="26" x2="237.5" y2="150"/>
-  <line x1="265" y1="26" x2="285" y2="150"/>
-  <line x1="302.5" y1="26" x2="332.5" y2="150"/>
-  <line x1="340" y1="26" x2="380" y2="150"/>
+  <g>
+  <polygon points="8,84 53.5,67.5 99,84 53.5,100.5" fill="#ffb347" opacity=".035"/>
+  <polygon points="53.5,100.5 99,84 144.5,100.5 99,117" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="99,117 144.5,100.5 190,117 144.5,133.5" fill="#ffb347" opacity=".035"/>
+  <polygon points="144.5,133.5 190,117 235.5,133.5 190,150" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="53.5,67.5 99,51 144.5,67.5 99,84" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="99,84 144.5,67.5 190,84 144.5,100.5" fill="#ffb347" opacity=".035"/>
+  <polygon points="144.5,100.5 190,84 235.5,100.5 190,117" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="190,117 235.5,100.5 281,117 235.5,133.5" fill="#ffb347" opacity=".035"/>
+  <polygon points="99,51 144.5,34.5 190,51 144.5,67.5" fill="#ffb347" opacity=".035"/>
+  <polygon points="144.5,67.5 190,51 235.5,67.5 190,84" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="190,84 235.5,67.5 281,84 235.5,100.5" fill="#ffb347" opacity=".035"/>
+  <polygon points="235.5,100.5 281,84 326.5,100.5 281,117" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="144.5,34.5 190,18 235.5,34.5 190,51" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="190,51 235.5,34.5 281,51 235.5,67.5" fill="#ffb347" opacity=".035"/>
+  <polygon points="235.5,67.5 281,51 326.5,67.5 281,84" fill="#ffcf6b" opacity=".085"/>
+  <polygon points="281,84 326.5,67.5 372,84 326.5,100.5" fill="#ffb347" opacity=".035"/>
   </g>
-  <g stroke="#ffd27a" stroke-width="2.4" opacity=".55" filter="url(#lineGlow)" stroke-linecap="round">
-  <line x1="40" y1="26" x2="340" y2="26"/>
-  <line x1="30" y1="57" x2="350" y2="57"/>
-  <line x1="20" y1="88" x2="360" y2="88"/>
-  <line x1="10" y1="119" x2="370" y2="119"/>
-  <line x1="0" y1="150" x2="380" y2="150"/>
-  <line x1="40" y1="26" x2="0" y2="150"/>
-  <line x1="77.5" y1="26" x2="47.5" y2="150"/>
-  <line x1="115" y1="26" x2="95" y2="150"/>
-  <line x1="152.5" y1="26" x2="142.5" y2="150"/>
-  <line x1="190" y1="26" x2="190" y2="150"/>
-  <line x1="227.5" y1="26" x2="237.5" y2="150"/>
-  <line x1="265" y1="26" x2="285" y2="150"/>
-  <line x1="302.5" y1="26" x2="332.5" y2="150"/>
-  <line x1="340" y1="26" x2="380" y2="150"/>
+  <ellipse cx="190" cy="84" rx="86" ry="40" fill="url(#diamondGlow)"/>
+
+  <g stroke="#d9b25a" stroke-width="1.15" opacity=".7" stroke-linecap="round">
+  <line x1="8" y1="84" x2="190" y2="150"/>
+  <line x1="8" y1="84" x2="190" y2="18"/>
+  <line x1="53.5" y1="67.5" x2="235.5" y2="133.5"/>
+  <line x1="53.5" y1="100.5" x2="235.5" y2="34.5"/>
+  <line x1="99" y1="51" x2="281" y2="117"/>
+  <line x1="99" y1="117" x2="281" y2="51"/>
+  <line x1="144.5" y1="34.5" x2="326.5" y2="100.5"/>
+  <line x1="144.5" y1="133.5" x2="326.5" y2="67.5"/>
+  <line x1="190" y1="18" x2="372" y2="84"/>
+  <line x1="190" y1="150" x2="372" y2="84"/>
+  </g>
+  <g stroke="#ffd27a" stroke-width="2.4" opacity=".4" filter="url(#diamondLineGlow)" stroke-linecap="round">
+  <line x1="8" y1="84" x2="190" y2="150"/>
+  <line x1="8" y1="84" x2="190" y2="18"/>
+  <line x1="53.5" y1="67.5" x2="235.5" y2="133.5"/>
+  <line x1="53.5" y1="100.5" x2="235.5" y2="34.5"/>
+  <line x1="99" y1="51" x2="281" y2="117"/>
+  <line x1="99" y1="117" x2="281" y2="51"/>
+  <line x1="144.5" y1="34.5" x2="326.5" y2="100.5"/>
+  <line x1="144.5" y1="133.5" x2="326.5" y2="67.5"/>
+  <line x1="190" y1="18" x2="372" y2="84"/>
+  <line x1="190" y1="150" x2="372" y2="84"/>
   </g>
 
-  <!-- золотой борт -->
-  <polygon points="40,26 340,26 380,150 0,150"
-           fill="none" stroke="url(#rim)" stroke-width="2.2" stroke-linejoin="round"/>
+  <polygon points="8,84 190,18 372,84 190,150"
+           fill="none" stroke="url(#diamondRim)" stroke-width="2.2" stroke-linejoin="round"/>
 </svg>

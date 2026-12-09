@@ -1538,16 +1538,16 @@
         if (window.matchMedia &&
             window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         box.innerHTML = '';
-        const n = 8 + Math.floor(Math.random() * 5);
+        const n = 18 + Math.floor(Math.random() * 7);
         for (let i = 0; i < n; i++) {
             const s = document.createElement('i');
-            const ang = (-155 + Math.random() * 130) * Math.PI / 180;
-            const dist = 60 + Math.random() * 80;
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 80 + Math.random() * 90;
             s.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
             s.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
-            s.style.setProperty('--d', (0.85 + Math.random() * 0.3).toFixed(2) + 's');
+            s.style.setProperty('--d', (0.95 + Math.random() * 0.4).toFixed(2) + 's');
             s.style.setProperty('--delay', (Math.random() * 0.06).toFixed(2) + 's');
-            s.style.fontSize = (10 + Math.random() * 8).toFixed(1) + 'px';
+            s.style.fontSize = (24 + Math.random() * 16).toFixed(1) + 'px';
             s.textContent = Math.random() < 0.5 ? '✦' : '✧';
             box.appendChild(s);
         }
