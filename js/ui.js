@@ -2216,10 +2216,10 @@
         svg.setAttribute('height', '100%');
         svg.innerHTML =
             '<defs><radialGradient id="laserBurstGrad">' +
-            '<stop offset="0%" stop-color="#fff8d6"/>' +
-            '<stop offset="35%" stop-color="#ffcf6b"/>' +
-            '<stop offset="70%" stop-color="#ff7a1f" stop-opacity=".85"/>' +
-            '<stop offset="100%" stop-color="#ff5a00" stop-opacity="0"/>' +
+            '<stop offset="0%" stop-color="#fff2f2"/>' +
+            '<stop offset="35%" stop-color="#ff6b5a"/>' +
+            '<stop offset="70%" stop-color="#ff1a00" stop-opacity=".85"/>' +
+            '<stop offset="100%" stop-color="#ff0000" stop-opacity="0"/>' +
             '</radialGradient></defs>';
 
         for (const off of [-4, 4]) {
@@ -2260,18 +2260,18 @@
         document.body.appendChild(svg);
         if (anchor && anchor !== board) {
             anchor.classList.add('levi-laser-ava');
-            setTimeout(() => anchor.classList.remove('levi-laser-ava'), 1000);
+            setTimeout(() => anchor.classList.remove('levi-laser-ava'), 520);
         }
         try { SND.play('laser'); } catch (e) { /* звук не критичен */ }
 
         return new Promise(resolve => {
             setTimeout(() => {
                 try { if (onHit) onHit(); } catch (e) { /* ignore */ }
-            }, 280);
+            }, 120);
             setTimeout(() => {
                 svg.remove();
                 resolve();
-            }, 1000);
+            }, 500);
         });
     }
 
