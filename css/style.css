@@ -704,6 +704,25 @@ body.no-coords .board-frame {
 @keyframes mateFlash {
   0% { opacity: .9; } 100% { opacity: 0; }
 }
+.mark.premove-from { box-shadow: inset 0 0 0 3px rgba(80, 160, 255, .55); }
+.mark.premove-to { box-shadow: inset 0 0 0 3px rgba(80, 160, 255, .8); }
+.mark .pre-piece {
+  position: absolute;
+  inset: 0;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: .55;
+}
+.annotations {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
 
 .mark .dot {
   position: absolute;

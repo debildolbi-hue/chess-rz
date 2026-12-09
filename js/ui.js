@@ -325,6 +325,9 @@
         silentReviewTimer: null,
         leviCheck: null,
         leviRemovals: [],
+        premove: null,
+        annotations: [],
+        rDrag: null,
         drag: null,
         dragSuppressUntil: 0,
         evalWhiteCp: 0,
@@ -403,6 +406,27 @@
         if (S.mode === MODE.NET && !S.onlineGame) return false;
         if (isLegends() && !S.legendsGame) return false;
         return true;
+    }
+    function myColor() {
+        return isNetGame() ? S.onlineColor : S.humanColor;
+    }
+    function canPremove() {
+        if (S.over || S.animating || S.reviewPly >= 0 || S.aiSetup) return false;
+        if (!vsComputer() && !isNetGame()) return false;
+        if (S.mode === MODE.NET && !S.onlineGame) return false;
+        if (isLegends() && !S.legendsGame) return false;
+        if (canHumanMove()) return false;
+        return S.game.pos.side !== myColor();
+    }
+    function humanLegalMoves() {
+        try {
+            const pos = E.clonePosition(S.game.pos);
+            pos.side = myColor();
+            pos.ep = -1;
+            return E.legalMoves(pos);
+        } catch (e) {
+            return [];
+        }
     }
     function sideName(side) { return side === E.WHITE ? 'Белые' : 'Чёрные'; }
     function imgFor(p) {
@@ -720,12 +744,17 @@
     function onPiecePointerDown(ev) {
         if (S.drag) return;
         if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-        if (S.reviewPly >= 0 || !canHumanMove() || !$('#promo').hidden) return;
+        if (S.reviewPly >= 0 || !$('#promo').hidden) return;
+        const canMove = canHumanMove();
+        const premoveMode = !canMove && canPremove();
+        if (!canMove && !premoveMode) return;
         const pieceEl = ev.target.closest('#pieces .piece');
         if (!pieceEl) return;
         const sq = parseInt(pieceEl.dataset.sq, 10);
         const piece = S.game.pos.board[sq];
-        if (!piece || E.colorOf(piece) !== S.game.pos.side) return;
+        const mine = premoveMode ? myColor() : S.game.pos.side;
+        if (!piece || E.colorOf(piece) !== mine) return;
+        if (premoveMode) S.legal = humanLegalMoves();
         const rect = $('#board').getBoundingClientRect();
         S.drag = {
             sq,
@@ -735,7 +764,8 @@
             startY: ev.clientY,
             rect,
             moved: false,
-            ghost: null
+            ghost: null,
+            premove: premoveMode
         };
         try { pieceEl.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
         window.addEventListener('pointermove', onPiecePointerMove);
@@ -797,17 +827,48 @@
         finishDrag();
         if (!moved) return;
         S.dragSuppressUntil = performance.now() + 450;
-        const candidates = S.legal.filter(m =>
+        const legal = d.premove ? humanLegalMoves() : S.legal;
+        const candidates = legal.filter(m =>
             m.from === d.sq && m.to === target);
         if (candidates.length) {
-            if (candidates.length > 1 && candidates[0].promo) {
+            if (d.premove) {
+                setPremove(candidates[0]);
+            } else if (candidates.length > 1 && candidates[0].promo) {
                 showPromotion(candidates);
             } else {
                 applyMove(candidates[0]);
             }
         } else {
+            S.selected = -1;
             renderMarks();
         }
+    }
+
+    function setPremove(m) {
+        if (!m) return;
+        S.premove = { from: m.from, to: m.to };
+        S.selected = -1;
+        S.legal = [];
+        renderMarks();
+    }
+
+    function clearPremove() {
+        if (!S.premove) return;
+        S.premove = null;
+        renderMarks();
+    }
+
+    function tryExecutePremove() {
+        const pre = S.premove;
+        if (!pre) return;
+        if (S.over || S.animating || S.reviewPly >= 0) return;
+        if (S.game.pos.side !== myColor()) return;
+        S.premove = null;
+        const moves = E.legalMoves(S.game.pos).filter(m =>
+            m.from === pre.from && m.to === pre.to);
+        if (!moves.length) { renderMarks(); return; }
+        const m = moves.find(x => x.promo === E.QUEEN) || moves[0];
+        applyMove(m);
     }
 
     function onPiecePointerCancel() {
@@ -843,6 +904,13 @@
             mark(S.hintFrom, 'hint-from');
             mark(S.hintTo, 'hint-to');
         }
+        if (S.premove) {
+            mark(S.premove.from, 'premove-from');
+            const pc = S.game.pos.board[S.premove.from];
+            mark(S.premove.to, 'premove-to', pc
+                ? `<span class="pre-piece" style="background-image:url('${imgFor(pc)}')"></span>`
+                : '');
+        }
         if (S.checkSq >= 0 && S.reviewPly < 0) mark(S.checkSq, 'check-ring');
         if (S.mateSq >= 0 && S.reviewPly < 0) mark(S.mateSq, 'mate-flash');
 
@@ -853,6 +921,110 @@
                     `<span class="grade" style="background-image:url('${gradeImg(S.lastGrade)}')"></span></div>`;
         }
         marks.innerHTML = html;
+        renderAnnotations();
+    }
+
+    // --------------------------------------------------------
+    //  Стрелки и круги (ПКМ), как на lichess
+    // --------------------------------------------------------
+    function displayPoint(sq) {
+        const f = E.fileOf(sq), r = E.rankOf(sq);
+        const df = S.flip ? 7 - f : f;
+        const dr = S.flip ? r : 7 - r;
+        return { x: df + 0.5, y: dr + 0.5 };
+    }
+
+    function annotationColor(ev) {
+        if (ev.shiftKey) return '#ff4b4b';
+        if (ev.altKey) return '#ff9f1c';
+        if (ev.ctrlKey || ev.metaKey) return '#3d8bff';
+        return '#4fc96a';
+    }
+
+    function renderAnnotations() {
+        const svg = $('#annotations');
+        if (!svg) return;
+        const shapes = (S.annotations || []).slice();
+        if (S.rDrag && S.rDrag.to !== S.rDrag.from) {
+            shapes.push({
+                kind: 'arrow', from: S.rDrag.from,
+                to: S.rDrag.to, color: S.rDrag.color
+            });
+        }
+        let html = '';
+        for (const a of shapes) {
+            const p1 = displayPoint(a.from);
+            const p2 = displayPoint(a.to);
+            if (a.kind === 'circle') {
+                html += `<circle cx="${p1.x}" cy="${p1.y}" r="0.42" ` +
+                        `fill="none" stroke="${a.color}" stroke-width="0.07" opacity="0.9"/>`;
+                continue;
+            }
+            const dx = p2.x - p1.x, dy = p2.y - p1.y;
+            const len = Math.hypot(dx, dy);
+            if (len < 0.2) continue;
+            const ux = dx / len, uy = dy / len;
+            const endX = p2.x - ux * 0.28, endY = p2.y - uy * 0.28;
+            const baseX = p2.x - ux * 0.42, baseY = p2.y - uy * 0.42;
+            const px = -uy * 0.14, py = ux * 0.14;
+            html += `<line x1="${p1.x}" y1="${p1.y}" x2="${endX}" y2="${endY}" ` +
+                    `stroke="${a.color}" stroke-width="0.11" stroke-linecap="round" opacity="0.9"/>`;
+            html += `<polygon points="${p2.x},${p2.y} ${baseX + px},${baseY + py} ` +
+                    `${baseX - px},${baseY - py}" fill="${a.color}" opacity="0.9"/>`;
+        }
+        svg.innerHTML = html;
+    }
+
+    function addAnnotationArrow(from, to, color) {
+        if (from === to) return;
+        const i = S.annotations.findIndex(a =>
+            a.kind === 'arrow' && a.from === from && a.to === to);
+        if (i >= 0) S.annotations.splice(i, 1);
+        else S.annotations.push({ kind: 'arrow', from, to, color });
+    }
+
+    function toggleAnnotationCircle(sq, color) {
+        const i = S.annotations.findIndex(a =>
+            a.kind === 'circle' && a.from === sq);
+        if (i >= 0) S.annotations.splice(i, 1);
+        else S.annotations.push({ kind: 'circle', from: sq, to: sq, color });
+    }
+
+    function startAnnotation(ev) {
+        if (S.reviewPly >= 0 || !$('#home').hidden) return;
+        const sq = boardSquareFromEvent(ev);
+        if (sq < 0) return;
+        ev.preventDefault();
+        S.rDrag = {
+            from: sq, to: sq, color: annotationColor(ev),
+            pointerId: ev.pointerId
+        };
+        try { $('#board').setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        window.addEventListener('pointermove', onAnnotationMove);
+        window.addEventListener('pointerup', onAnnotationUp);
+        renderAnnotations();
+    }
+
+    function onAnnotationMove(ev) {
+        const d = S.rDrag;
+        if (!d) return;
+        const sq = boardSquareFromEvent(ev);
+        if (sq >= 0 && sq !== d.to) {
+            d.to = sq;
+            renderAnnotations();
+        }
+    }
+
+    function onAnnotationUp(ev) {
+        const d = S.rDrag;
+        S.rDrag = null;
+        window.removeEventListener('pointermove', onAnnotationMove);
+        window.removeEventListener('pointerup', onAnnotationUp);
+        if (!d) return;
+        const end = boardSquareFromEvent(ev);
+        if (end >= 0 && end !== d.from) addAnnotationArrow(d.from, end, d.color);
+        else toggleAnnotationCircle(d.from, d.color);
+        renderAnnotations();
     }
 
     // --------------------------------------------------------
@@ -1363,6 +1535,9 @@
         S.home = true;
         S.clockRun = false;
         S.thinking = false;
+        S.premove = null;
+        S.annotations = [];
+        S.rDrag = null;
         closeCutscene();
         $('#homeGreeting').textContent = greetingText();
         renderLegendQuotes();
@@ -1466,6 +1641,9 @@
         S.silentReviewTimer = null;
         S.leviCheck = null;
         S.leviRemovals = [];
+        S.premove = null;
+        S.annotations = [];
+        S.rDrag = null;
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
         S.accountRecorded = false;
@@ -1588,6 +1766,8 @@
         S.legal = [];
         S.hintFrom = S.hintTo = -1;
         S.game.doMove(m);
+        S.annotations = [];
+        S.rDrag = null;
 
         if (m.flags & (E.F_CASTLE_K | E.F_CASTLE_Q)) {
             const us = mover;
@@ -1689,6 +1869,9 @@
         updateClocks();
         renderStatus();
         renderBanner();
+        if (S.premove && !S.over && S.game.pos.side === myColor()) {
+            setTimeout(tryExecutePremove, 30);
+        }
         // Levi и Mittens реагируют на грубые ошибки игрока лазером.
         if (leviBlunderCandidate(before, before.side, opts)) {
             S.leviCheck = leviBlunderCheck(before, m, ply);
@@ -1762,6 +1945,9 @@
     function endGame(result, text) {
         if (S.over) return;
         S.over = true;
+        S.premove = null;
+        S.annotations = [];
+        S.rDrag = null;
         S.result = result;
         S.overText = text;
         S.clockRun = false;
@@ -1800,11 +1986,26 @@
     function onBoardClick(ev) {
         if (performance.now() < S.dragSuppressUntil) return;
         if (S.reviewPly >= 0) { exitReview(); return; }
-        if (!canHumanMove()) return;
         if (!$('#promo').hidden) return;
 
         const sq = boardSquareFromEvent(ev);
         if (sq < 0) return;
+
+        // Повторный клик по фигуре преморда снимает его.
+        if (S.premove && sq === S.premove.from) {
+            S.premove = null;
+            S.selected = -1;
+            S.legal = [];
+            renderMarks();
+            return;
+        }
+
+        if (!canHumanMove()) {
+            if (!canPremove()) return;
+            onPremoveClick(sq);
+            return;
+        }
+
         const pos = S.game.pos;
         const piece = pos.board[sq];
 
@@ -1832,6 +2033,35 @@
             return;
         }
         S.selected = -1;
+        renderMarks();
+    }
+
+    function onPremoveClick(sq) {
+        const pos = S.game.pos;
+        const piece = pos.board[sq];
+        const mine = myColor();
+        if (S.selected >= 0) {
+            const candidates = S.legal.filter(m =>
+                m.from === S.selected && m.to === sq);
+            if (candidates.length) {
+                setPremove(candidates[0]);
+                return;
+            }
+        }
+        if (piece && E.colorOf(piece) === mine) {
+            S.premove = null;
+            if (S.selected === sq) {
+                S.selected = -1;
+                S.legal = [];
+            } else {
+                S.selected = sq;
+                S.legal = humanLegalMoves();
+            }
+            renderMarks();
+            return;
+        }
+        S.selected = -1;
+        S.legal = [];
         renderMarks();
     }
 
@@ -2177,7 +2407,7 @@
         if (!pc || E.ptype(pc) === E.KING) return;
         pos.board[sq] = 0;
         if (!(S.leviRemovals || []).some(r => r.ply === ply && r.sq === sq))
-            S.leviRemovals.push({ ply, sq });
+            S.leviRemovals.push({ ply, sq, piece: pc });
         render();
         renderMaterial();
         renderStatus();
@@ -3216,6 +3446,14 @@
         S.result = 0;
         S.overText = '';
         S.selected = -1;
+        S.premove = null;
+        S.annotations = [];
+        S.rDrag = null;
+        S.leviRemovals = (S.leviRemovals || []).filter(r => {
+            if (r.ply < S.game.moves.length) return true;
+            if (!S.game.pos.board[r.sq]) S.game.pos.board[r.sq] = r.piece || 0;
+            return false;
+        });
         S.lastGrade = E.G_NONE;
         S.gradeSq = -1;
         S.hintFrom = S.hintTo = -1;
@@ -3599,6 +3837,9 @@
     function endOnlineGame(result, text) {
         if (S.over) return;
         S.over = true;
+        S.premove = null;
+        S.annotations = [];
+        S.rDrag = null;
         S.result = result;
         S.overText = text;
         S.clockRun = false;
@@ -4729,7 +4970,14 @@
         });
 
         $('#board').addEventListener('click', onBoardClick);
-        $('#board').addEventListener('pointerdown', onPiecePointerDown);
+        $('#board').addEventListener('pointerdown', ev => {
+            if (ev.pointerType === 'mouse' && ev.button === 2) {
+                startAnnotation(ev);
+                return;
+            }
+            onPiecePointerDown(ev);
+        });
+        $('#board').addEventListener('contextmenu', ev => ev.preventDefault());
         $('#promoList').addEventListener('click', ev => {
             const btn = ev.target.closest('button[data-promo]');
             if (btn) choosePromotion(parseInt(btn.dataset.promo, 10));

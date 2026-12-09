@@ -12,8 +12,8 @@
         'promote': 'sounds/promote.wav',
         'check': 'sounds/move-check.wav',
         'end': 'sounds/game-end.wav',
-        'win': 'sounds/chesscom-game-win.mp3',
-        'lose': 'sounds/chesscom-game-lose.mp3',
+        'win': 'sounds/lichess-victory.mp3',
+        'lose': 'sounds/lichess-defeat.mp3',
         'draw': 'sounds/game-draw.wav',
         'laser': 'sounds/laser.wav',
         'menu': 'sounds/menu.mp3'
