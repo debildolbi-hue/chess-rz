@@ -804,6 +804,22 @@ body.no-coords .board-frame {
   background: repeating-conic-gradient(from 0deg,
     rgba(232, 197, 120, .55) 0 .7deg, transparent .7deg 60deg);
 }
+.wheel-ics {
+  position: absolute;
+  inset: 0;
+}
+.wheel-ics.two { display: none; }
+.wheel-disc.two {
+  background: conic-gradient(from 0deg,
+    #5c1717 0 180deg, #2a1111 180deg 360deg);
+}
+.wheel-disc.two::before {
+  background: repeating-conic-gradient(from 0deg,
+    rgba(232, 197, 120, .55) 0 .7deg, transparent .7deg 180deg);
+}
+.wheel-disc.two .wheel-ics.six { display: none; }
+.wheel-disc.two .wheel-ics.two { display: block; }
+.wheel-disc.two .wheel-ic span { font-size: clamp(22px, 6vw, 34px); }
 .wheel-disc::after {
   content: "";
   position: absolute;

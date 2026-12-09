@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.43">
+<link rel="stylesheet" href="css/style.css?v=1.1.44">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -174,9 +174,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.43" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.44" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.43" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.44" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -203,9 +203,9 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/mellstroy.png?v=1.1.43" alt="MELLSTROY"
+          <img src="assets/legends/mellstroy.png?v=1.1.44" alt="MELLSTROY"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.43" alt="chopped Levi и Mittens"
+          <img src="assets/legends/levi-mittens.png?v=1.1.44" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
@@ -298,16 +298,22 @@
 
           <div class="wheel-overlay" id="wheelOverlay" hidden>
             <div class="wheel-panel">
-              <div class="wheel-title">Колесо MELLSTROY</div>
+              <div class="wheel-title" id="wheelTitle">Колесо MELLSTROY</div>
               <div class="wheel-stage">
                 <div class="wheel-needle"></div>
                 <div class="wheel-disc" id="wheelDisc">
-                  <div class="wheel-ic" style="--a:30deg"><span>♛</span></div>
-                  <div class="wheel-ic" style="--a:90deg"><span>💀</span></div>
-                  <div class="wheel-ic" style="--a:150deg"><span>⚡</span></div>
-                  <div class="wheel-ic" style="--a:210deg"><span>⏭</span></div>
-                  <div class="wheel-ic" style="--a:270deg"><span>✂</span></div>
-                  <div class="wheel-ic" style="--a:330deg"><span>♟</span></div>
+                  <div class="wheel-ics six">
+                    <div class="wheel-ic" style="--a:30deg"><span>♛</span></div>
+                    <div class="wheel-ic" style="--a:90deg"><span>💀</span></div>
+                    <div class="wheel-ic" style="--a:150deg"><span>⚡</span></div>
+                    <div class="wheel-ic" style="--a:210deg"><span>⏭</span></div>
+                    <div class="wheel-ic" style="--a:270deg"><span>✂</span></div>
+                    <div class="wheel-ic" style="--a:330deg"><span>♟</span></div>
+                  </div>
+                  <div class="wheel-ics two">
+                    <div class="wheel-ic" style="--a:90deg"><span>🎡</span></div>
+                    <div class="wheel-ic" style="--a:270deg"><span>🚫</span></div>
+                  </div>
                 </div>
               </div>
               <div class="wheel-result" id="wheelResult">Крутим…</div>
@@ -1026,19 +1032,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.43"></script>
-<script src="js/config.js?v=1.1.43"></script>
-<script src="js/engine.js?v=1.1.43"></script>
-<script src="js/sound.js?v=1.1.43"></script>
-<script src="js/net.js?v=1.1.43"></script>
-<script src="js/sf.js?v=1.1.43"></script>
-<script src="js/achievements.js?v=1.1.43"></script>
-<script src="js/account.js?v=1.1.43"></script>
-<script src="js/supabase.js?v=1.1.43"></script>
-<script src="js/presence.js?v=1.1.43"></script>
-<script src="js/ui.js?v=1.1.43"></script>
-<script src="js/news.js?v=1.1.43"></script>
-<script src="js/native.js?v=1.1.43"></script>
+<script src="js/vendor/supabase.js?v=1.1.44"></script>
+<script src="js/config.js?v=1.1.44"></script>
+<script src="js/engine.js?v=1.1.44"></script>
+<script src="js/sound.js?v=1.1.44"></script>
+<script src="js/net.js?v=1.1.44"></script>
+<script src="js/sf.js?v=1.1.44"></script>
+<script src="js/achievements.js?v=1.1.44"></script>
+<script src="js/account.js?v=1.1.44"></script>
+<script src="js/supabase.js?v=1.1.44"></script>
+<script src="js/presence.js?v=1.1.44"></script>
+<script src="js/ui.js?v=1.1.44"></script>
+<script src="js/news.js?v=1.1.44"></script>
+<script src="js/native.js?v=1.1.44"></script>
 </body>
 </html>
 

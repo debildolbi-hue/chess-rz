@@ -204,12 +204,12 @@
                 'MELLSTROY на связи. Начинаем.'
             ],
             quotes: {
-                start: ['Погнали.'],
-                move: ['Ход.'],
-                check: ['Шах.'],
-                mistake: ['Ну как так.'],
-                win: ['GG.'],
-                lose: ['Реванш.'],
+                start: ['Начинаем наше лудо-приключение.'],
+                move: ['ам'],
+                check: ['Омайгад'],
+                mistake: ['Ты блять долбаеб нахуй?'],
+                win: ['МЕНТАМ ГОВОРИ, ЧТО Я ТЕБЯ УБИЛ СУКА'],
+                lose: ['Ладно все, последний деп.'],
                 draw: ['Ничья.']
             }
         },
@@ -1744,6 +1744,7 @@
         updateSeg();
         render();
         updateClocks();
+        maybeMellstroyGameWheel();
         maybeAI();
     }
 
@@ -1793,7 +1794,7 @@
 
     function applyMove(m, opts) {
         opts = opts || {};
-        if (S.over || !m) return;
+        if (S.over || !m || S.wheelOpen) return;
         // Жёсткая защита от рассинхронизации: в сети ходит только своя сторона,
         // а удалённый ход применяется только когда ход у соперника.
         if (isNetGame()) {
@@ -2392,7 +2393,7 @@
     //  ИИ
     // --------------------------------------------------------
     function maybeAI() {
-        if (S.aiSetup) return;
+        if (S.aiSetup || S.wheelOpen) return;
         if (!vsComputer() || S.over || S.animating) return;
         if (isLegends() && !S.legendsGame) return;
         if (S.game.pos.side === S.humanColor) return;
@@ -2822,14 +2823,12 @@
         }
     }
 
-    async function runMellstroyWheel(gameRef) {
-        const movesLen = S.game.moves.length;
-        let idx = -1;
-        for (let i = 0; i < 80; ++i) {
-            const c = Math.floor(Math.random() * 6);
-            if (mellstroyWheelPossible(c)) { idx = c; break; }
-        }
-        if (idx < 0) idx = 1;
+    async function spinMellstroyWheel(idx, sectors, spinMs, turns, title) {
+        const overlay = $('#wheelOverlay');
+        const disc = $('#wheelDisc');
+        const result = $('#wheelResult');
+        const titleEl = $('#wheelTitle');
+        if (!overlay || !disc || !result) return null;
 
         const token = (S.wheelToken || 0) + 1;
         S.wheelToken = token;
@@ -2838,43 +2837,85 @@
         S.clockRun = false;
         S.clockStamp = performance.now();
         updateClocks();
+        const movesLen = S.game.moves.length;
 
-        const overlay = $('#wheelOverlay');
-        const disc = $('#wheelDisc');
-        const result = $('#wheelResult');
-        if (!overlay || !disc || !result) {
-            hideMellstroyWheel();
-            return;
-        }
+        if (titleEl) titleEl.textContent = title;
         overlay.hidden = false;
         result.textContent = 'Крутим…';
+        disc.classList.toggle('two', sectors === 2);
         requestAnimationFrame(() => overlay.classList.add('open'));
         disc.style.transition = 'none';
         disc.style.transform = 'rotate(0deg)';
         void disc.offsetWidth;
-        const spinMs = 6000;
         disc.style.transition =
             'transform ' + (spinMs / 1000) + 's cubic-bezier(.08, .72, .1, 1)';
-        const target = -(idx * 60 + 30) + 360 * 6;
+        const step = 360 / sectors;
+        const target = -(idx * step + step / 2) + 360 * turns;
         requestAnimationFrame(() => {
             disc.style.transform = 'rotate(' + target + 'deg)';
         });
         wheelAudioStart(spinMs);
 
         await new Promise(r => setTimeout(r, spinMs + 200));
-        if (S.wheelToken !== token || S.game !== gameRef || !S.wheelOpen)
-            return;
+        if (S.wheelToken !== token || !S.wheelOpen) return null;
         if (S.game.moves.length !== movesLen) {
             hideMellstroyWheel();
-            return;
+            return null;
         }
         wheelAudioStop();
         wheelChime();
-        result.innerHTML = mellstroyEffectText(idx);
+        return token;
+    }
+
+    async function runMellstroyWheel(gameRef) {
+        let idx = -1;
+        for (let i = 0; i < 80; ++i) {
+            const c = Math.floor(Math.random() * 6);
+            if (mellstroyWheelPossible(c)) { idx = c; break; }
+        }
+        if (idx < 0) idx = 1;
+
+        const token = await spinMellstroyWheel(idx, 6, 6000, 6,
+            'Колесо MELLSTROY');
+        if (!token) return;
+        if (S.game !== gameRef || S.over) {
+            hideMellstroyWheel();
+            return;
+        }
+        const result = $('#wheelResult');
+        if (result) result.innerHTML = mellstroyEffectText(idx);
         applyMellstroyEffect(idx);
         await new Promise(r => setTimeout(r, 1600));
         if (S.wheelToken !== token) return;
         hideMellstroyWheel();
+    }
+
+    // Двухсекторный жребий: включить большое колесо или нет.
+    async function runMellstroyChoiceWheel() {
+        const idx = Math.random() < .5 ? 0 : 1;
+        const token = await spinMellstroyWheel(idx, 2, 4600, 5,
+            'Колесо MELLSTROY · жребий');
+        if (!token) return null;
+        const result = $('#wheelResult');
+        if (result) {
+            result.innerHTML = idx === 0
+                ? '<b>🎡 Да!</b> Запускаем большое колесо…'
+                : '<b>🚫 Нет.</b> Большое колесо появится после первой грубой ошибки.';
+        }
+        await new Promise(r => setTimeout(r, 1900));
+        if (S.wheelToken !== token) return null;
+        hideMellstroyWheel();
+        return idx === 0;
+    }
+
+    async function maybeMellstroyGameWheel() {
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'mellstroy' ||
+            !S.legendsGame || S.over) return;
+        const enabled = await runMellstroyChoiceWheel();
+        if (enabled === null) return;
+        if (enabled && !S.over) await runMellstroyWheel(S.game);
+        if (S.over) return;
+        if (!applyMellstroySkip()) maybeAI();
     }
 
     function applyMellstroySkip() {
