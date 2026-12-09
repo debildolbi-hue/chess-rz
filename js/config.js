@@ -5,17 +5,21 @@
     'use strict';
 
     const STORAGE_KEY = 'rz.chess.settings.v1';
+    // Версия набора умолчаний: при смене один раз поправляем старые
+    // сохранённые настройки (координаты и оценки ходов — выключены).
+    const DEFAULTS_REV = 2;
 
     const DEFAULTS = {
         sound: true,
-        coords: true,
+        coords: false,
         hints: true,
-        grades: true,
+        grades: false,
         anim: true,
         centerBoard: false,
         boardTheme: 'brown',
         pieceSet: 'neo',
-        aiRating: 1200
+        aiRating: 1200,
+        defaultsRev: DEFAULTS_REV
     };
 
     const config = {
@@ -38,6 +42,13 @@
             const saved = JSON.parse(raw);
             for (const k of Object.keys(DEFAULTS)) {
                 if (typeof saved[k] === typeof DEFAULTS[k]) config.settings[k] = saved[k];
+            }
+            if (saved.defaultsRev !== DEFAULTS_REV) {
+                // Старые сохранения: один раз выключаем координаты и оценки.
+                config.settings.coords = false;
+                config.settings.grades = false;
+                config.settings.defaultsRev = DEFAULTS_REV;
+                config.save();
             }
         } catch (e) { /* приватный режим — просто игнорируем */ }
     };

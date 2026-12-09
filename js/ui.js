@@ -1315,28 +1315,7 @@
         showHome._sound = setTimeout(() => SND.play('menu'), 460);
     }
 
-    // Фото в правом нижнем углу: показываем, только если в файле есть
-    // непрозрачные пиксели (пустую/битую картинку не выводим).
-    function initHomePhoto() {
-        const img = $('#homePhoto');
-        const box = $('#homePhotoBox');
-        if (!img || !box) return;
-        img.onload = () => {
-            try {
-                const c = document.createElement('canvas');
-                c.width = 48;
-                c.height = 48;
-                const ctx = c.getContext('2d');
-                ctx.drawImage(img, 0, 0, 48, 48);
-                const d = ctx.getImageData(0, 0, 48, 48).data;
-                let visible = 0;
-                for (let i = 3; i < d.length; i += 4) if (d[i] > 24) visible++;
-                if (visible > 40) box.hidden = false;
-            } catch (e) { /* пусто или битая — не показываем */ }
-        };
-        img.onerror = () => { box.hidden = true; };
-        img.src = 'assets/photo.png?v=1.1.2w';
-    }
+    // Фото в правом нижнем углу убрано.
 
     function openMode(mode) {
         enterGameArea();
@@ -5195,7 +5174,6 @@
         bind();
         applySettings();
         renderChat();
-        initHomePhoto();
         if (window.RZPresence) {
             RZPresence.init();
             RZPresence.onSync = () => {

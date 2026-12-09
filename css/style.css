@@ -287,29 +287,7 @@ body.on-home .home {
   100% { transform: translateY(0) scale(1); }
 }
 
-/* Фото в правом нижнем углу — оригинал в тёмной рамке */
-.home-photo {
-  position: fixed;
-  right: 20px;
-  bottom: 18px;
-  width: clamp(110px, 9vw, 148px);
-  padding: 6px;
-  border-radius: 14px;
-  background: linear-gradient(160deg, #2a2f38, #15181d);
-  border: 1px solid rgba(232, 197, 120, .45);
-  box-shadow:
-    0 16px 32px rgba(0, 0, 0, .42),
-    inset 0 0 0 1px rgba(255, 255, 255, .04);
-  transform: rotate(-2deg);
-  z-index: 5;
-}
-.home-photo img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, .08);
-}
+/* Фото в правом нижнем углу убрано */
 
 .home-body { min-width: 0; padding-top: 34px; grid-row: 1; }
 .home-head { margin-bottom: 4px; text-align: center; }
@@ -576,7 +554,6 @@ body.on-home .home {
   .home-feature { flex-wrap: wrap; }
   .hf-actions { margin-left: auto; }
   .home-card { min-height: 0; }
-  .home-photo { display: none; }
 }
 @media (max-width: 520px) {
   .home-greeting { font-size: 34px; }
