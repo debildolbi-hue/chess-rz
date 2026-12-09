@@ -17,6 +17,9 @@ create table if not exists public.profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   name text not null check (char_length(name) between 3 and 24),
   avatar text,
+  bio text not null default '',
+  country text not null default '',
+  opening text not null default '',
   elo int not null default 1200,
   wins int not null default 0,
   losses int not null default 0,
@@ -28,6 +31,10 @@ create table if not exists public.profiles (
 
 alter table public.profiles
   add column if not exists visible boolean not null default true;
+alter table public.profiles
+  add column if not exists bio text not null default '',
+  add column if not exists country text not null default '',
+  add column if not exists opening text not null default '';
 
 alter table public.profiles enable row level security;
 
@@ -54,7 +61,8 @@ create policy "profiles_update_own"
 - В профиле аккаунта включается «Показывать в глобальном рейтинге».
 - Клиент анонимно входит в Supabase; сессия хранится внутри зашифрованной
   статистики локального аккаунта.
-- Публикуются только имя, аватар, Elo, W/L/D и число игр.
+- Публикуются имя, аватар, Elo, W/L/D, число игр, а также био, страна и
+  любимый дебют — если игрок их заполнил и не скрыл в настройках профиля.
 - Opt-out обновляет `visible = false`; строка остаётся у владельца, но
   пропадает из `/leaderboard`.
 - Пароль, история партий и закрытая статистика в Supabase не передаются.

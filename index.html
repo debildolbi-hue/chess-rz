@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.9">
+<link rel="stylesheet" href="css/style.css?v=1.1.14">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -755,35 +755,117 @@
     </div>
 
     <div id="accountProfile" hidden>
-      <div class="account-profile-head">
-        <button class="account-avatar" id="accountAvatarBtn" type="button" title="Сменить аватар">
-          <img id="accountAvatarImg" alt="" hidden>
-          <span id="accountAvatarLetter">R</span>
-        </button>
-        <div class="account-identity">
-          <div class="account-name" id="accountName"></div>
-          <div class="account-elo" id="accountElo"></div>
+      <div id="accountView">
+        <div class="account-hero">
+          <button class="account-avatar big" id="accountAvatarBtn" type="button" title="Сменить аватар">
+            <img id="accountAvatarImg" alt="" hidden>
+            <span id="accountAvatarLetter">R</span>
+          </button>
+          <div class="account-hero-main">
+            <div class="account-name-row">
+              <h3 class="account-name" id="accountName"></h3>
+              <span class="account-country" id="accountCountry"></span>
+            </div>
+            <div class="account-login" id="accountLogin"></div>
+            <div class="account-bio" id="accountBio"></div>
+            <div class="account-opening" id="accountOpening"></div>
+          </div>
+          <div class="account-hero-elo">
+            <span>Elo</span>
+            <b id="accountEloValue">1200</b>
+            <small id="accountEloSub"></small>
+          </div>
         </div>
-        <button class="ghost-btn small" id="accountAvatarPick" type="button">Аватар</button>
-        <button class="ghost-btn small" id="accountLogout">Выйти</button>
+        <div class="account-hero-actions">
+          <button class="ghost-btn small" id="accountEditBtn" type="button">Редактировать</button>
+          <button class="ghost-btn small" id="accountAvatarPick" type="button">Аватар</button>
+          <button class="ghost-btn small" id="accountLogout" type="button">Выйти</button>
+        </div>
+        <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
+        <div class="account-error" id="avatarError"></div>
+
+        <div class="account-stat-grid" id="accountStats"></div>
+
+        <div class="account-panel">
+          <div class="account-panel-head">
+            <h4>Рейтинг по партиям</h4>
+            <span id="accountGraphMeta"></span>
+          </div>
+          <div class="account-graph-wrap">
+            <canvas id="accountEloGraph" aria-label="График рейтинга"></canvas>
+          </div>
+        </div>
+
+        <div class="account-panel">
+          <div class="account-panel-head">
+            <h4>Достижения</h4>
+            <span id="accountAchievementsMeta"></span>
+          </div>
+          <div class="account-achievements" id="accountAchievements"></div>
+        </div>
+
+        <div class="account-panel account-public-panel">
+          <div class="setting-row account-public">
+            <span>Показывать в глобальном рейтинге</span>
+            <span class="tgl" id="publicProfileToggle"></span>
+          </div>
+          <div class="account-privacy" id="accountPrivacy">
+            <label><input type="checkbox" id="privacyBio"> Показывать био</label>
+            <label><input type="checkbox" id="privacyCountry"> Показывать страну</label>
+            <label><input type="checkbox" id="privacyOpening"> Показывать дебют</label>
+          </div>
+          <div class="account-error" id="publicProfileError"></div>
+          <a class="ghost-btn small account-leader-link" href="leaderboard/index.html">
+            Открыть таблицу рейтинга
+          </a>
+        </div>
+
+        <div class="account-panel">
+          <div class="account-panel-head">
+            <h4>Последние партии</h4>
+            <span id="accountHistoryMeta"></span>
+          </div>
+          <div class="account-history" id="accountHistory"></div>
+        </div>
+
+        <p class="account-note">
+          Elo примерный: результат и сила соперника; точность считается
+          по оценкам Stockfish. В публичный профиль попадают имя, аватар,
+          Elo и W/L/D, а также био, страна и дебют — если включены.
+        </p>
       </div>
-      <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden>
-      <div class="account-error" id="avatarError"></div>
-      <div class="account-stats" id="accountStats"></div>
-      <div class="setting-row account-public">
-        <span>Показывать в глобальном рейтинге</span>
-        <span class="tgl" id="publicProfileToggle"></span>
+
+      <div id="accountEdit" hidden>
+        <div class="account-edit-head">
+          <h3>Редактировать профиль</h3>
+        </div>
+        <div class="account-edit-grid">
+          <label class="account-field">Отображаемое имя
+            <input class="field" id="editDisplayName" maxlength="24" spellcheck="false">
+          </label>
+          <label class="account-field">Страна
+            <select class="field" id="editCountry"></select>
+          </label>
+          <label class="account-field wide">Био
+            <textarea class="field" id="editBio" maxlength="160" rows="3"
+                      placeholder="Пара слов о себе"></textarea>
+          </label>
+          <label class="account-field wide">Любимый дебют
+            <input class="field" id="editOpening" maxlength="40" list="openingList"
+                   placeholder="Например, итальянская партия">
+            <datalist id="openingList"></datalist>
+          </label>
+        </div>
+        <div class="account-edit-note">
+          Имя входа не меняется: <b id="editLoginName"></b>.
+          Используйте его при следующем входе.
+        </div>
+        <div class="account-error" id="accountEditError"></div>
+        <div class="account-edit-actions">
+          <button class="primary-btn" id="accountEditSave" type="button">Сохранить</button>
+          <button class="ghost-btn" id="accountEditCancel" type="button">Отмена</button>
+        </div>
       </div>
-      <div class="account-error" id="publicProfileError"></div>
-      <a class="ghost-btn small account-leader-link" href="leaderboard/index.html">
-        Открыть таблицу рейтинга
-      </a>
-      <div class="account-history-title">Последние партии</div>
-      <div class="account-history" id="accountHistory"></div>
-      <p class="account-note">
-        Elo примерный: результат и сила соперника; точность считается
-        по оценкам Stockfish.
-      </p>
     </div>
   </div>
 </div>
@@ -800,17 +882,17 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.9"></script>
-<script src="js/config.js?v=1.1.9"></script>
-<script src="js/engine.js?v=1.1.9"></script>
-<script src="js/sound.js?v=1.1.9"></script>
-<script src="js/net.js?v=1.1.9"></script>
-<script src="js/sf.js?v=1.1.9"></script>
-<script src="js/account.js?v=1.1.9"></script>
-<script src="js/supabase.js?v=1.1.9"></script>
-<script src="js/ui.js?v=1.1.9"></script>
-<script src="js/news.js?v=1.1.9"></script>
-<script src="js/native.js?v=1.1.9"></script>
+<script src="js/vendor/supabase.js?v=1.1.14"></script>
+<script src="js/config.js?v=1.1.14"></script>
+<script src="js/engine.js?v=1.1.14"></script>
+<script src="js/sound.js?v=1.1.14"></script>
+<script src="js/net.js?v=1.1.14"></script>
+<script src="js/sf.js?v=1.1.14"></script>
+<script src="js/account.js?v=1.1.14"></script>
+<script src="js/supabase.js?v=1.1.14"></script>
+<script src="js/ui.js?v=1.1.14"></script>
+<script src="js/news.js?v=1.1.14"></script>
+<script src="js/native.js?v=1.1.14"></script>
 </body>
 </html>
 

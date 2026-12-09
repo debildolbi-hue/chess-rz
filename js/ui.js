@@ -3898,6 +3898,13 @@
         $('#accountClose').addEventListener('click', closeAccount);
         $('#accountAvatarBtn').addEventListener('click', () => $('#avatarInput').click());
         $('#accountAvatarPick').addEventListener('click', () => $('#avatarInput').click());
+        $('#accountEditBtn').addEventListener('click', showAccountEdit);
+        $('#accountEditCancel').addEventListener('click', showAccountView);
+        $('#accountEditSave').addEventListener('click', saveAccountProfile);
+        ['privacyBio', 'privacyCountry', 'privacyOpening'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', accountPrivacyChanged);
+        });
         $('#avatarInput').addEventListener('change', ev => {
             const f = ev.target.files && ev.target.files[0];
             ev.target.value = '';
@@ -4243,9 +4250,12 @@
         if (!S.home) renderCards();
         const auth = $('#accountAuth');
         const profile = $('#accountProfile');
+        const card = $('#accountModal .account-card');
         if (auth) auth.hidden = !!cur;
         if (profile) profile.hidden = !cur;
+        if (card) card.classList.toggle('wide', !!cur);
         if (cur) renderAccountProfile(cur);
+        else showAccountView();
     }
 
     function accountPlural(n, one, few, many) {
@@ -4257,18 +4267,271 @@
         return many;
     }
 
+    const PROFILE_COUNTRIES = [
+        '🇷🇺 Россия', '🇧🇾 Беларусь', '🇰🇿 Казахстан', '🇺🇦 Украина',
+        '🇦🇲 Армения', '🇬🇪 Грузия', '🇺🇸 США', '🇩🇪 Германия',
+        '🇫🇷 Франция', '🇪🇸 Испания', '🇮🇹 Италия', '🇬🇧 Великобритания',
+        '🇵🇱 Польша', '🇳🇱 Нидерланды', '🇳🇴 Норвегия', '🇸🇪 Швеция',
+        '🇹🇷 Турция', '🇮🇱 Израиль', '🇨🇦 Канада', '🇧🇷 Бразилия',
+        '🇮🇳 Индия', '🇨🇳 Китай', '🇯🇵 Япония', '🇦🇺 Австралия'
+    ];
+    const PROFILE_OPENINGS = [
+        'Итальянская партия', 'Испанская партия', 'Сицилианская защита',
+        'Французская защита', 'Защита Каро-Канн', 'Ферзевый гамбит',
+        'Славянская защита', 'Староиндийская защита', 'Английское начало',
+        'Дебют Рети', 'Королевский гамбит', 'Защита Грюнфельда'
+    ];
+    function fillCountrySelect(value) {
+        const sel = $('#editCountry');
+        if (!sel) return;
+        const list = PROFILE_COUNTRIES.slice();
+        if (value && !list.includes(value)) list.unshift(value);
+        sel.innerHTML = '<option value="">Не указывать</option>' +
+            list.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+        sel.value = value || '';
+    }
+
+    function fillOpeningList() {
+        const dl = $('#openingList');
+        if (!dl || dl.dataset.filled === '1') return;
+        dl.innerHTML = PROFILE_OPENINGS
+            .map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
+        dl.dataset.filled = '1';
+    }
+
+    function accountAchievements(s, acc) {
+        const hist = Array.isArray(s.history) ? s.history : [];
+        const modes = new Set(hist.map(e => e.mode).filter(Boolean));
+        return [
+            { icon: '♟', name: 'Первый ход', desc: 'Сыграйте первую партию',
+              ok: (s.games || 0) >= 1 },
+            { icon: '⚔', name: 'Первая победа', desc: 'Выиграйте партию',
+              ok: (s.wins || 0) >= 1 },
+            { icon: '🏅', name: '10 побед', desc: 'Выиграйте 10 партий',
+              ok: (s.wins || 0) >= 10 },
+            { icon: '📚', name: '50 партий', desc: 'Сыграйте 50 партий',
+              ok: (s.games || 0) >= 50 },
+            { icon: '🎯', name: 'Снайпер', desc: 'Точность 90%+',
+              ok: acc != null && acc >= 90 },
+            { icon: '🔥', name: 'На серии', desc: '3 победы подряд',
+              ok: (s.bestStreak || 0) >= 3 },
+            { icon: '📈', name: '1500 Elo', desc: 'Достигните 1500',
+              ok: (s.peakElo || s.elo || 0) >= 1500 },
+            { icon: '👑', name: '1800 Elo', desc: 'Достигните 1800',
+              ok: (s.peakElo || s.elo || 0) >= 1800 },
+            { icon: '🌍', name: 'Все режимы', desc: 'AI, LEGENDS и сеть',
+              ok: modes.has('ai') && modes.has('legends') && modes.has('net') }
+        ];
+    }
+
+    function drawAccountGraph(s) {
+        const c = $('#accountEloGraph');
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
+        const w = Math.floor(rect.width);
+        const h = Math.floor(rect.height);
+        if (!w || !h) return;
+        const dpr = window.devicePixelRatio || 1;
+        const cw = Math.round(w * dpr);
+        const ch = Math.round(h * dpr);
+        if (c.width !== cw || c.height !== ch) {
+            c.width = cw;
+            c.height = ch;
+        }
+        const ctx = c.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const hist = (Array.isArray(s.history) ? s.history : [])
+            .slice(0, 20).reverse();
+        const currentElo = Number(s.elo) || 1200;
+        const vals = hist.map(e => Number(e.after))
+            .filter(v => Number.isFinite(v));
+        if (!vals.length) vals.push(currentElo);
+
+        const padL = 30, padR = 8, padT = 10, padB = 18;
+        const gw = Math.max(1, w - padL - padR);
+        const gh = Math.max(1, h - padT - padB);
+        let min = Math.min(...vals, currentElo);
+        let max = Math.max(...vals, currentElo);
+        if (max - min < 20) { min -= 10; max += 10; }
+        const yFor = v => padT + gh -
+            ((v - min) / (max - min)) * gh;
+        const xFor = i => padL + (vals.length === 1
+            ? gw / 2 : (i / (vals.length - 1)) * gw);
+
+        ctx.strokeStyle = 'rgba(255,255,255,.07)';
+        ctx.lineWidth = 1;
+        for (const v of [min, (min + max) / 2, max]) {
+            const y = Math.round(yFor(v)) + .5;
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+        }
+
+        if (vals.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(xFor(0), yFor(vals[0]));
+            for (let i = 1; i < vals.length; ++i)
+                ctx.lineTo(xFor(i), yFor(vals[i]));
+            ctx.lineTo(xFor(vals.length - 1), padT + gh);
+            ctx.lineTo(xFor(0), padT + gh);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(232,197,120,.10)';
+            ctx.fill();
+
+            ctx.beginPath();
+            for (let i = 0; i < vals.length; ++i) {
+                const x = xFor(i), y = yFor(vals[i]);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#e8c578';
+            ctx.lineWidth = 2;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            for (let i = 0; i < vals.length; ++i) {
+                ctx.beginPath();
+                ctx.arc(xFor(i), yFor(vals[i]), 2.4, 0, Math.PI * 2);
+                ctx.fillStyle = '#e8c578';
+                ctx.fill();
+            }
+        }
+
+        ctx.beginPath();
+        ctx.arc(xFor(vals.length - 1), yFor(currentElo), 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,.38)';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(Math.round(max)), 2, padT + 3);
+        ctx.fillText(String(Math.round(min)), 2, padT + gh + 3);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(232,197,120,.75)';
+        ctx.fillText('Elo ' + currentElo, w - padR, padT + 3);
+        if (vals.length === 1) {
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(255,255,255,.36)';
+            ctx.fillText('Сыграйте ещё партию, чтобы увидеть динамику',
+                padL + gw / 2, padT + gh / 2 + 14);
+        }
+    }
+
+    function showAccountView() {
+        const view = $('#accountView');
+        const edit = $('#accountEdit');
+        if (view) view.hidden = false;
+        if (edit) edit.hidden = true;
+    }
+
+    function showAccountEdit() {
+        const cur = window.RZAccount ? RZAccount.current() : null;
+        if (!cur) return;
+        const view = $('#accountView');
+        const edit = $('#accountEdit');
+        if (view) view.hidden = true;
+        if (edit) edit.hidden = false;
+        $('#accountEditError').textContent = '';
+        $('#editDisplayName').value = cur.name;
+        $('#editLoginName').textContent = cur.loginName || cur.name;
+        $('#editBio').value = cur.stats.bio || '';
+        $('#editOpening').value = cur.stats.opening || '';
+        fillCountrySelect(cur.stats.country || '');
+        fillOpeningList();
+    }
+
+    async function saveAccountProfile() {
+        const cur = window.RZAccount ? RZAccount.current() : null;
+        if (!cur) return;
+        const err = $('#accountEditError');
+        const btn = $('#accountEditSave');
+        err.textContent = '';
+        btn.disabled = true;
+        try {
+            await RZAccount.updateProfile({
+                name: $('#editDisplayName').value,
+                bio: $('#editBio').value,
+                country: $('#editCountry').value,
+                opening: $('#editOpening').value
+            });
+            refreshAccountUI();
+            showAccountView();
+            setNotice('Профиль сохранён', 2500);
+            if (cur.stats.publicProfile && window.RZSupabase)
+                RZSupabase.syncIfPublic();
+        } catch (e) {
+            err.textContent = e.message || 'Не удалось сохранить профиль';
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function accountPrivacyChanged() {
+        const cur = window.RZAccount ? RZAccount.current() : null;
+        if (!cur) return;
+        const err = $('#publicProfileError');
+        err.textContent = '';
+        try {
+            await RZAccount.updateProfile({
+                name: cur.name,
+                bio: cur.stats.bio,
+                country: cur.stats.country,
+                opening: cur.stats.opening,
+                showBio: $('#privacyBio').checked,
+                showCountry: $('#privacyCountry').checked,
+                showOpening: $('#privacyOpening').checked
+            });
+            refreshAccountUI();
+            if (cur.stats.publicProfile && window.RZSupabase)
+                await RZSupabase.syncIfPublic();
+            setNotice('Настройки публикации обновлены', 2200);
+        } catch (e) {
+            err.textContent = e.message || 'Не удалось обновить настройки';
+        }
+    }
+
     function renderAccountProfile(cur) {
         const s = cur.stats;
         const acc = window.RZAccount ? RZAccount.accuracyOf(s) : null;
+        const hist = Array.isArray(s.history) ? s.history : [];
+        const ach = accountAchievements(s, acc);
+        const unlocked = ach.filter(a => a.ok).length;
+
         $('#accountName').textContent = cur.name;
+        $('#accountLogin').textContent = 'Логин: ' +
+            (cur.loginName || cur.name) +
+            (cur.created ? ' · на Chess r/z с ' +
+                new Date(cur.created).toLocaleDateString('ru-RU',
+                    { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+        const country = s.country || '';
+        const countryEl = $('#accountCountry');
+        countryEl.textContent = country;
+        countryEl.hidden = !country;
+        const bio = s.bio || '';
+        const bioEl = $('#accountBio');
+        bioEl.textContent = bio || 'Пара слов о себе — и профиль станет живее.';
+        bioEl.classList.toggle('empty', !bio);
+        const opening = s.opening || '';
+        const openingEl = $('#accountOpening');
+        openingEl.textContent = opening ? '♟ ' + opening : '';
+        openingEl.hidden = !opening;
+
+        $('#accountEloValue').textContent = s.elo;
+        $('#accountEloSub').textContent = (s.games || 0) + ' ' +
+            accountPlural(s.games || 0, 'партия', 'партии', 'партий') +
+            ' · ' + (acc != null ? acc + '% точность' : 'точность пока нет');
+
         const pub = $('#publicProfileToggle');
         if (pub) pub.classList.toggle('on', !!s.publicProfile);
-        const pubErr = $('#publicProfileError');
-        if (pubErr) pubErr.textContent = '';
-        $('#accountElo').textContent = 'Elo ' + s.elo + ' · ' +
-            (s.games || 0) + ' ' +
-            accountPlural(s.games || 0, 'партия', 'партии', 'партий') +
-            (acc != null ? ' · точность ' + acc + '%' : '');
+        $('#publicProfileError').textContent = '';
+        $('#privacyBio').checked = s.showBio !== false;
+        $('#privacyCountry').checked = s.showCountry !== false;
+        $('#privacyOpening').checked = s.showOpening !== false;
+
         const avatarUrl = safeAvatar(s.avatar);
         const avatarImg = $('#accountAvatarImg');
         const avatarLetter = $('#accountAvatarLetter');
@@ -4284,41 +4547,68 @@
                 (cur.name || '?').trim().charAt(0).toUpperCase();
         }
 
-        $('#accountStats').innerHTML = [
-            [s.elo, 'Elo'],
+        const stats = [
+            [s.games || 0, 'Партии'],
             [s.wins || 0, 'Победы'],
+            [s.draws || 0, 'Ничьи'],
             [s.losses || 0, 'Поражения'],
-            [s.draws || 0, 'Ничьи']
-        ].map(([v, l]) =>
+            [acc != null ? acc + '%' : '—', 'Точность'],
+            [s.peakElo || s.elo || 1200, 'Пик Elo'],
+            [s.bestStreak || 0, 'Лучшая серия'],
+            [unlocked + '/' + ach.length, 'Достижения']
+        ];
+        $('#accountStats').innerHTML = stats.map(([v, l]) =>
             `<div class="account-stat"><b>${v}</b><span>${l}</span></div>`
         ).join('');
 
-        const hist = Array.isArray(s.history) ? s.history : [];
-        const box = $('#accountHistory');
-        if (!hist.length) {
-            box.innerHTML = '<div class="account-history-empty">Пока нет сыгранных партий</div>';
-            return;
-        }
+        $('#accountAchievementsMeta').textContent =
+            unlocked + ' из ' + ach.length;
+        $('#accountAchievements').innerHTML = ach.map(a =>
+            `<div class="account-ach${a.ok ? ' on' : ''}" title="${escapeHtml(a.desc)}">` +
+            `<span class="account-ach-ic">${a.ok ? a.icon : '🔒'}</span>` +
+            `<span><span class="account-ach-name">${escapeHtml(a.name)}</span>` +
+            `<span class="account-ach-desc">${escapeHtml(a.desc)}</span></span></div>`
+        ).join('');
+
+        $('#accountGraphMeta').textContent = hist.length
+            ? 'Последние ' + Math.min(hist.length, 20) + ' партий'
+            : 'Пока нет данных';
+        $('#accountHistoryMeta').textContent = hist.length
+            ? hist.length + ' из 40' : '';
+
         const resultLabel = r => r === 'win' ? 'Победа'
             : r === 'loss' ? 'Поражение' : 'Ничья';
         const modeLabel = m => m === 'ai' ? 'Компьютер'
             : m === 'legends' ? 'Легенда' : m === 'net' ? 'Сеть' : 'Партия';
-        box.innerHTML = hist.map(e => {
-            const date = new Date(e.t).toLocaleDateString('ru-RU',
-                { day: '2-digit', month: '2-digit' });
-            const delta = Number(e.delta) || 0;
-            const dcls = delta > 0 ? 'plus' : delta < 0 ? 'minus' : '';
-            const dtext = delta > 0 ? '+' + delta : String(delta);
-            const mode = modeLabel(e.mode);
-            const opp = e.opponent && e.opponent !== mode
-                ? escapeHtml(e.opponent) + ' ' : '';
-            return `<div class="account-history-row">` +
-                `<span>${date} · ${mode} · ` +
-                `${opp}(${e.opp || 1500}) <span class="ahr-result ${e.result}">` +
-                `${resultLabel(e.result)}</span></span>` +
-                `<span>${e.accuracy != null ? e.accuracy + '%' : '—'}</span>` +
-                `<span class="ahr-delta ${dcls}">${dtext}</span></div>`;
-        }).join('');
+        const box = $('#accountHistory');
+        if (!hist.length) {
+            box.innerHTML = '<div class="account-history-empty">Пока нет сыгранных партий</div>';
+        } else {
+            box.innerHTML = hist.map(e => {
+                const date = new Date(e.t).toLocaleDateString('ru-RU',
+                    { day: '2-digit', month: '2-digit' });
+                const delta = Number(e.delta) || 0;
+                const dcls = delta > 0 ? 'plus' : delta < 0 ? 'minus' : '';
+                const dtext = delta > 0 ? '+' + delta : String(delta);
+                const mode = modeLabel(e.mode);
+                const opp = e.opponent && e.opponent !== mode
+                    ? escapeHtml(e.opponent) + ' ' : '';
+                return `<div class="account-history-row">` +
+                    `<span>${date} · ${mode} · ` +
+                    `${opp}(${e.opp || 1500}) <span class="ahr-result ${e.result}">` +
+                    `${resultLabel(e.result)}</span></span>` +
+                    `<span>${e.accuracy != null ? e.accuracy + '%' : '—'}</span>` +
+                    `<span class="ahr-delta ${dcls}">${dtext}</span></div>`;
+            }).join('');
+        }
+
+        $('#editDisplayName').value = cur.name;
+        $('#editLoginName').textContent = cur.loginName || cur.name;
+        $('#editBio').value = s.bio || '';
+        $('#editOpening').value = s.opening || '';
+        fillCountrySelect(country);
+        fillOpeningList();
+        requestAnimationFrame(() => drawAccountGraph(s));
     }
 
     function processAvatarFile(file) {
@@ -4378,14 +4668,19 @@
 
     function openAccount() {
         refreshAccountUI();
-        if (!RZAccount.current()) setAccountTab('login');
+        if (RZAccount.current()) showAccountView();
+        else setAccountTab('login');
         const m = $('#accountModal');
         if (RZAccount && !RZAccount.available) {
             $('#loginError').textContent = 'Аккаунты требуют HTTPS';
             $('#regError').textContent = 'Аккаунты требуют HTTPS';
         }
         m.hidden = false;
-        requestAnimationFrame(() => m.classList.add('open'));
+        requestAnimationFrame(() => {
+            m.classList.add('open');
+            const cur = RZAccount.current();
+            if (cur) drawAccountGraph(cur.stats);
+        });
     }
 
     function closeAccount() {

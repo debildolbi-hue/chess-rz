@@ -143,15 +143,20 @@
                 await clearRemembered();
                 return null;
             }
-            const stats = await decryptStats(record, rec.key, id);
+            let stats = await decryptStats(record, rec.key, id);
             if (!stats || typeof stats !== 'object') {
                 await clearRemembered();
                 return null;
             }
-            if (!Array.isArray(stats.history)) stats.history = [];
-            if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
-            if (!('sbSession' in stats)) stats.sbSession = null;
-            session = { id, name: stats.name || rec.name || '', stats, key: rec.key };
+            stats = normalizeStats(stats, rec.name || '');
+            session = {
+                id,
+                name: stats.name || rec.name || '',
+                loginName: rec.name || stats.name || '',
+                created: record.created || 0,
+                stats,
+                key: rec.key
+            };
             return current();
         } catch (e) {
             await clearRemembered();
@@ -197,17 +202,66 @@
         return {
             name,
             elo: 1200,
+            peakElo: 1200,
             wins: 0,
             losses: 0,
             draws: 0,
             games: 0,
+            streak: 0,
+            bestStreak: 0,
             accuracySum: 0,
             accuracyN: 0,
             avatar: '',
+            bio: '',
+            country: '',
+            opening: '',
+            showBio: true,
+            showCountry: true,
+            showOpening: true,
             publicProfile: false,
             sbSession: null,
             history: []
         };
+    }
+
+    function normalizeStats(stats, fallbackName) {
+        if (!stats || typeof stats !== 'object') return stats;
+        if (!Array.isArray(stats.history)) stats.history = [];
+        if (typeof stats.name !== 'string' || !stats.name)
+            stats.name = fallbackName || '';
+        if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
+        if (!('sbSession' in stats)) stats.sbSession = null;
+        if (typeof stats.bio !== 'string') stats.bio = '';
+        if (typeof stats.country !== 'string') stats.country = '';
+        if (typeof stats.opening !== 'string') stats.opening = '';
+        if (typeof stats.showBio !== 'boolean') stats.showBio = true;
+        if (typeof stats.showCountry !== 'boolean') stats.showCountry = true;
+        if (typeof stats.showOpening !== 'boolean') stats.showOpening = true;
+        if (typeof stats.peakElo !== 'number')
+            stats.peakElo = Math.max(1200, Number(stats.elo) || 1200);
+        if (typeof stats.streak !== 'number') stats.streak = 0;
+        if (typeof stats.bestStreak !== 'number') stats.bestStreak = 0;
+        if (!stats.bestStreak && stats.history.length) {
+            let run = 0, best = 0;
+            for (let i = stats.history.length - 1; i >= 0; --i) {
+                if (stats.history[i].result === 'win') {
+                    run++;
+                    if (run > best) best = run;
+                } else {
+                    run = 0;
+                }
+            }
+            stats.bestStreak = best;
+        }
+        if (!stats.streak && stats.history.length) {
+            let run = 0;
+            for (const e of stats.history) {
+                if (e.result === 'win') run++;
+                else break;
+            }
+            stats.streak = run;
+        }
+        return stats;
     }
 
     function validateCredentials(name, password) {
@@ -249,7 +303,14 @@
             updated: now
         };
         saveStore(store);
-        session = { id, name: display, stats, key };
+        session = {
+            id,
+            name: display,
+            loginName: display,
+            created: now,
+            stats,
+            key
+        };
         if (remember) await rememberKey(id, display, key);
         else await clearRemembered();
         return current();
@@ -278,11 +339,16 @@
         if (!stats || typeof stats !== 'object') {
             throw new Error('Не удалось прочитать статистику');
         }
-        if (!Array.isArray(stats.history)) stats.history = [];
-        if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
-        if (!('sbSession' in stats)) stats.sbSession = null;
-        session = { id, name: stats.name || display, stats, key };
-        if (remember) await rememberKey(id, session.name, key);
+        stats = normalizeStats(stats, record.name || display);
+        session = {
+            id,
+            name: stats.name || record.name || display,
+            loginName: record.name || display,
+            created: record.created || 0,
+            stats,
+            key
+        };
+        if (remember) await rememberKey(id, record.name || display, key);
         else await clearRemembered();
         return current();
     }
@@ -302,8 +368,32 @@
         if (!session) return null;
         return {
             name: session.name,
+            loginName: session.loginName || session.name,
+            created: session.created || 0,
             stats: stripInternal(session.stats)
         };
+    }
+
+    async function updateProfile(info) {
+        if (!session) throw new Error('Вход не выполнен');
+        info = info || {};
+        const display = normalizeName(info.name || session.name);
+        if (display.length < 3 || display.length > 24) {
+            throw new Error('Имя: от 3 до 24 символов');
+        }
+        session.name = display;
+        session.stats.name = display;
+        session.stats.bio = String(info.bio || '').trim().slice(0, 160);
+        session.stats.country = String(info.country || '').trim().slice(0, 40);
+        session.stats.opening = String(info.opening || '').trim().slice(0, 40);
+        if (typeof info.showBio === 'boolean')
+            session.stats.showBio = info.showBio;
+        if (typeof info.showCountry === 'boolean')
+            session.stats.showCountry = info.showCountry;
+        if (typeof info.showOpening === 'boolean')
+            session.stats.showOpening = info.showOpening;
+        await persistStats();
+        return current();
     }
 
     function getSupabaseSession() {
@@ -357,9 +447,17 @@
 
         stats.elo = after;
         stats.games++;
-        if (result === 'win') stats.wins++;
-        else if (result === 'loss') stats.losses++;
-        else stats.draws++;
+        stats.peakElo = Math.max(Number(stats.peakElo) || 1200, after);
+        if (result === 'win') {
+            stats.wins++;
+            stats.streak = (Number(stats.streak) || 0) + 1;
+            if (stats.streak > (Number(stats.bestStreak) || 0))
+                stats.bestStreak = stats.streak;
+        } else {
+            if (result === 'loss') stats.losses++;
+            else stats.draws++;
+            stats.streak = 0;
+        }
 
         const accRaw = info.accuracy;
         let acc = null;
@@ -424,6 +522,7 @@
         current,
         restoreSession,
         recordGame,
+        updateProfile,
         setAvatar,
         getSupabaseSession,
         setSupabaseSession,

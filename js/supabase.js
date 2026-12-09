@@ -90,6 +90,9 @@
             user_id: session.user_id,
             name: account.name,
             avatar: s.avatar || '',
+            bio: s.showBio === false ? '' : String(s.bio || '').slice(0, 160),
+            country: s.showCountry === false ? '' : String(s.country || '').slice(0, 40),
+            opening: s.showOpening === false ? '' : String(s.opening || '').slice(0, 40),
             elo: Math.round(s.elo || 1200),
             wins: s.wins || 0,
             losses: s.losses || 0,
@@ -152,7 +155,7 @@
 
     async function fetchLeaderboard() {
         if (!enabled) throw new Error('Supabase не настроен');
-        return api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,updated_at' +
+        return api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,updated_at' +
             '&visible=eq.true&order=elo.desc&limit=100',
             { headers: { apikey: key } });
     }
