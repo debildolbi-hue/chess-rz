@@ -294,6 +294,8 @@
         gradePending: false,
         hintFrom: -1,
         hintTo: -1,
+        hintUsed: false,
+        undoUsed: false,
         promoMoves: null,
         notice: '',
         noticeUntil: 0,
@@ -1426,6 +1428,8 @@
         S.lastGrade = E.G_NONE;
         S.gradePending = false;
         S.hintFrom = S.hintTo = -1;
+        S.hintUsed = false;
+        S.undoUsed = false;
         S.notice = '';
         S.thinking = false;
         S.animating = false;
@@ -1684,7 +1688,10 @@
             oppRating,
             accuracy,
             mode,
-            opponent
+            opponent,
+            legend: isLegends() && S.legendsGame ? S.legend : '',
+            hintUsed: !!S.hintUsed,
+            undoUsed: !!S.undoUsed
         }).then(res => {
             if (!res) return;
             refreshAccountUI();
@@ -2982,6 +2989,7 @@
             return;
         }
         if (!S.game.moves.length) return;
+        S.undoUsed = true;
         S.game.undoLast();
         S.san.pop();
         S.grades.pop();
@@ -4208,6 +4216,7 @@
         if (!m) return;
         S.hintFrom = m.from;
         S.hintTo = m.to;
+        S.hintUsed = true;
         if (isLegends()) setNotice('Подсказка: ' + E.sanOf(S.game.pos, m));
         renderMarks();
         setTimeout(() => {
@@ -4297,31 +4306,6 @@
         dl.innerHTML = PROFILE_OPENINGS
             .map(v => `<option value="${escapeHtml(v)}"></option>`).join('');
         dl.dataset.filled = '1';
-    }
-
-    function accountAchievements(s, acc) {
-        const hist = Array.isArray(s.history) ? s.history : [];
-        const modes = new Set(hist.map(e => e.mode).filter(Boolean));
-        return [
-            { icon: '♟', name: 'Первый ход', desc: 'Сыграйте первую партию',
-              ok: (s.games || 0) >= 1 },
-            { icon: '⚔', name: 'Первая победа', desc: 'Выиграйте партию',
-              ok: (s.wins || 0) >= 1 },
-            { icon: '🏅', name: '10 побед', desc: 'Выиграйте 10 партий',
-              ok: (s.wins || 0) >= 10 },
-            { icon: '📚', name: '50 партий', desc: 'Сыграйте 50 партий',
-              ok: (s.games || 0) >= 50 },
-            { icon: '🎯', name: 'Снайпер', desc: 'Точность 90%+',
-              ok: acc != null && acc >= 90 },
-            { icon: '🔥', name: 'На серии', desc: '3 победы подряд',
-              ok: (s.bestStreak || 0) >= 3 },
-            { icon: '📈', name: '1500 Elo', desc: 'Достигните 1500',
-              ok: (s.peakElo || s.elo || 0) >= 1500 },
-            { icon: '👑', name: '1800 Elo', desc: 'Достигните 1800',
-              ok: (s.peakElo || s.elo || 0) >= 1800 },
-            { icon: '🌍', name: 'Все режимы', desc: 'AI, LEGENDS и сеть',
-              ok: modes.has('ai') && modes.has('legends') && modes.has('net') }
-        ];
     }
 
     function drawAccountGraph(s) {
@@ -4498,7 +4482,8 @@
         const s = cur.stats;
         const acc = window.RZAccount ? RZAccount.accuracyOf(s) : null;
         const hist = Array.isArray(s.history) ? s.history : [];
-        const ach = accountAchievements(s, acc);
+        const ach = window.RZAchievements
+            ? RZAchievements.forStats(s) : [];
         const unlocked = ach.filter(a => a.ok).length;
 
         $('#accountName').textContent = cur.name;
@@ -4563,12 +4548,15 @@
 
         $('#accountAchievementsMeta').textContent =
             unlocked + ' из ' + ach.length;
-        $('#accountAchievements').innerHTML = ach.map(a =>
-            `<div class="account-ach${a.ok ? ' on' : ''}" title="${escapeHtml(a.desc)}">` +
-            `<span class="account-ach-ic">${a.ok ? a.icon : '🔒'}</span>` +
-            `<span><span class="account-ach-name">${escapeHtml(a.name)}</span>` +
-            `<span class="account-ach-desc">${escapeHtml(a.desc)}</span></span></div>`
-        ).join('');
+        $('#accountAchievements').innerHTML = ach.map(a => {
+            const icon = a.img
+                ? `<img class="account-ach-portrait" src="${a.img}" alt="">`
+                : `<span class="account-ach-ic">${a.ok ? a.icon : '🔒'}</span>`;
+            return `<div class="account-ach${a.ok ? ' on' : ''}" title="${escapeHtml(a.desc)}">` +
+                icon +
+                `<span><span class="account-ach-name">${escapeHtml(a.name)}</span>` +
+                `<span class="account-ach-desc">${escapeHtml(a.desc)}</span></span></div>`;
+        }).join('');
 
         $('#accountGraphMeta').textContent = hist.length
             ? 'Последние ' + Math.min(hist.length, 20) + ' партий'

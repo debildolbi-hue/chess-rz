@@ -211,6 +211,12 @@
             bestStreak: 0,
             accuracySum: 0,
             accuracyN: 0,
+            legendWins: {
+                fischer: 0,
+                carlsen: 0,
+                nakamura: 0,
+                romzzzeus: 0
+            },
             avatar: '',
             bio: '',
             country: '',
@@ -241,6 +247,12 @@
             stats.peakElo = Math.max(1200, Number(stats.elo) || 1200);
         if (typeof stats.streak !== 'number') stats.streak = 0;
         if (typeof stats.bestStreak !== 'number') stats.bestStreak = 0;
+        if (!stats.legendWins || typeof stats.legendWins !== 'object')
+            stats.legendWins = {};
+        for (const id of ['fischer', 'carlsen', 'nakamura', 'romzzzeus']) {
+            if (typeof stats.legendWins[id] !== 'number')
+                stats.legendWins[id] = 0;
+        }
         if (!stats.bestStreak && stats.history.length) {
             let run = 0, best = 0;
             for (let i = stats.history.length - 1; i >= 0; --i) {
@@ -470,6 +482,16 @@
             stats.accuracyN++;
         }
 
+        const cleanLegendWin = info.mode === 'legends' &&
+            result === 'win' &&
+            !info.hintUsed && !info.undoUsed &&
+            ['fischer', 'carlsen', 'nakamura', 'romzzzeus']
+                .includes(info.legend);
+        if (cleanLegendWin) {
+            const id = info.legend;
+            stats.legendWins[id] = (Number(stats.legendWins[id]) || 0) + 1;
+        }
+
         const entry = {
             t: Date.now(),
             result,
@@ -479,7 +501,11 @@
             before,
             after,
             delta: after - before,
-            accuracy: acc != null ? Math.round(acc) : null
+            accuracy: acc != null ? Math.round(acc) : null,
+            legend: info.legend || '',
+            hintUsed: !!info.hintUsed,
+            undoUsed: !!info.undoUsed,
+            clean: cleanLegendWin || undefined
         };
         stats.history.unshift(entry);
         if (stats.history.length > 40) stats.history.length = 40;

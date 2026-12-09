@@ -156,6 +156,38 @@
   }
   .pub-stat b { display: block; color: var(--gold); font-size: 19px; font-variant-numeric: tabular-nums; }
   .pub-stat span { color: var(--dim); font-size: 9px; text-transform: uppercase; letter-spacing: .7px; }
+  .pub-ach-wrap {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pub-ach-title {
+    margin-bottom: 8px;
+    color: var(--dim);
+    font-size: 9.5px;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+  }
+  .pub-ach-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pub-ach {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+  .pub-ach img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(232, 197, 120, .35);
+  }
+  .pub-ach .emoji { font-size: 14px; }
   @media (max-width: 620px) {
     .head, .row { grid-template-columns: 30px 1fr 66px 44px 44px 44px; padding: 9px 9px; gap: 4px; }
     .ava { width: 28px; height: 28px; font-size: 12px; }
@@ -201,11 +233,16 @@
     <p class="pub-bio" id="pubBio"></p>
     <div class="pub-opening" id="pubOpening" hidden></div>
     <div class="pub-stats" id="pubStats"></div>
+    <div class="pub-ach-wrap" id="pubAchWrap" hidden>
+      <div class="pub-ach-title">Достижения</div>
+      <div class="pub-ach-grid" id="pubAchGrid"></div>
+    </div>
   </div>
 </div>
 
-<script src="../js/config.js?v=1.1.15"></script>
-<script src="../js/native.js?v=1.1.15"></script>
+<script src="../js/config.js?v=1.1.16"></script>
+<script src="../js/native.js?v=1.1.16"></script>
+<script src="../js/achievements.js?v=1.1.16"></script>
 <script>
 (function () {
   'use strict';
@@ -273,6 +310,26 @@
     document.getElementById('pubStats').innerHTML = stats.map(([v, l]) =>
       '<div class="pub-stat"><b>' + v + '</b><span>' + l + '</span></div>'
     ).join('');
+
+    const achWrap = document.getElementById('pubAchWrap');
+    const achGrid = document.getElementById('pubAchGrid');
+    let ids = [];
+    try {
+      ids = Array.isArray(p.achievements)
+        ? p.achievements
+        : (typeof p.achievements === 'string' ? JSON.parse(p.achievements) : []);
+    } catch (e) { ids = []; }
+    const defs = window.RZAchievements
+      ? ids.map(id => RZAchievements.byId(id)).filter(Boolean) : [];
+    if (achWrap && achGrid) {
+      achWrap.hidden = !defs.length;
+      achGrid.innerHTML = defs.map(a => {
+        const icon = a.img
+          ? '<img src="../' + esc(a.img) + '" alt="">'
+          : '<span class="emoji">' + esc(a.icon || '🏅') + '</span>';
+        return '<span class="pub-ach">' + icon + esc(a.name) + '</span>';
+      }).join('');
+    }
     pubModal.hidden = false;
   }
 
@@ -287,7 +344,7 @@
     });
   }
 
-  fetch(base + '/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,updated_at' +
+  fetch(base + '/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
         '&visible=eq.true&order=elo.desc&limit=100', {
     headers: { apikey: key }
   }).then(async r => {

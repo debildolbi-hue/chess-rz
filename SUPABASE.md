@@ -20,6 +20,7 @@ create table if not exists public.profiles (
   bio text not null default '',
   country text not null default '',
   opening text not null default '',
+  achievements jsonb not null default '[]'::jsonb,
   elo int not null default 1200,
   wins int not null default 0,
   losses int not null default 0,
@@ -35,6 +36,8 @@ alter table public.profiles
   add column if not exists bio text not null default '',
   add column if not exists country text not null default '',
   add column if not exists opening text not null default '';
+alter table public.profiles
+  add column if not exists achievements jsonb not null default '[]'::jsonb;
 
 alter table public.profiles enable row level security;
 
@@ -61,8 +64,10 @@ create policy "profiles_update_own"
 - В профиле аккаунта включается «Показывать в глобальном рейтинге».
 - Клиент анонимно входит в Supabase; сессия хранится внутри зашифрованной
   статистики локального аккаунта.
-- Публикуются имя, аватар, Elo, W/L/D, число игр, а также био, страна и
+- Публикуются имя, аватар, Elo, W/L/D, число игр, а также био, страна,
   любимый дебют — если игрок их заполнил и не скрыл в настройках профиля.
+- Открытые достижения публикуются как массив id в `achievements` и видны
+  в публичной карточке игрока.
 - Opt-out обновляет `visible = false`; строка остаётся у владельца, но
   пропадает из `/leaderboard`.
 - Пароль, история партий и закрытая статистика в Supabase не передаются.

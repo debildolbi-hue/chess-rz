@@ -98,6 +98,8 @@
             losses: s.losses || 0,
             draws: s.draws || 0,
             games: s.games || 0,
+            achievements: window.RZAchievements
+                ? RZAchievements.ids(s) : [],
             visible: true,
             updated_at: new Date().toISOString()
         };
@@ -155,7 +157,7 @@
 
     async function fetchLeaderboard() {
         if (!enabled) throw new Error('Supabase не настроен');
-        return api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,updated_at' +
+        return api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
             '&visible=eq.true&order=elo.desc&limit=100',
             { headers: { apikey: key } });
     }
