@@ -235,9 +235,21 @@ body.on-home .home {
   filter: blur(16px);
 }
 
+.home-field {
+  position: absolute;
+  left: 50%;
+  top: 340px;
+  width: min(370px, 100%);
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 20px 26px rgba(0, 0, 0, .45));
+}
+
 .pawn-wrap {
   position: relative;
-  width: min(100%, 300px);
+  z-index: 1;
+  width: min(100%, 250px);
   display: flex;
   justify-content: center;
 }
@@ -252,6 +264,42 @@ body.on-home .home {
 @keyframes pawnFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-9px); }
+}
+
+/* Золотые искры при приземлении пешки */
+.pawn-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.pawn-sparks i {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  width: 1em;
+  height: 1em;
+  margin: -.5em 0 0 -.5em;
+  color: #e8c578;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1;
+  text-align: center;
+  opacity: 0;
+  text-shadow:
+    0 0 10px rgba(232, 197, 120, .55),
+    0 0 22px rgba(232, 197, 120, .28);
+  animation: pawnSpark var(--d, 1s) var(--delay, 0s) ease-out forwards;
+}
+.pawn-sparks i::before { content: "✦"; }
+@keyframes pawnSpark {
+  0% { opacity: 0; transform: translate(0, 0) scale(.3) rotate(0deg); }
+  10% { opacity: 1; }
+  55% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, -50px)) scale(.55) rotate(150deg);
+  }
 }
 
 /* Падение и приземление пешки при входе в меню.

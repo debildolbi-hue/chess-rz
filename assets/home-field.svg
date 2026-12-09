@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 170" fill="none" role="img" aria-label="Золотое поле">
+  <defs>
+    <linearGradient id="boardFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2113"/>
+      <stop offset=".55" stop-color="#1d1710"/>
+      <stop offset="1" stop-color="#100c08"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b98d45" stop-opacity=".2"/>
+      <stop offset=".2" stop-color="#f2d08a" stop-opacity=".95"/>
+      <stop offset=".8" stop-color="#f2d08a" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#b98d45" stop-opacity=".2"/>
+    </linearGradient>
+    <radialGradient id="boardGlow" cx="50%" cy="55%" r="55%">
+      <stop offset="0" stop-color="#ffcf6b" stop-opacity=".3"/>
+      <stop offset=".55" stop-color="#ffb347" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe1a0" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="boardBlur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="lineGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.2"/>
+    </filter>
+  </defs>
+
+  <!-- тёплое свечение под доской -->
+  <ellipse cx="190" cy="100" rx="188" ry="78" fill="url(#boardGlow)" filter="url(#boardBlur)"/>
+
+  <!-- основа доски -->
+  <polygon points="40,26 340,26 380,150 0,150"
+           fill="url(#boardFill)"/>
+  <polygon points="40,26 340,26 380,150 0,150"
+           fill="url(#centerGlow)"/>
+
+  <!-- клетки -->
+<g>
+  <polygon points="40,26 77.5,26 70,57 30,57" fill="#211b10" opacity=".9"/>
+  <polygon points="77.5,26 115,26 110,57 70,57" fill="#2e2516" opacity=".9"/>
+  <polygon points="115,26 152.5,26 150,57 110,57" fill="#211b10" opacity=".9"/>
+  <polygon points="152.5,26 190,26 190,57 150,57" fill="#2e2516" opacity=".9"/>
+  <polygon points="190,26 227.5,26 230,57 190,57" fill="#211b10" opacity=".9"/>
+  <polygon points="227.5,26 265,26 270,57 230,57" fill="#2e2516" opacity=".9"/>
+  <polygon points="265,26 302.5,26 310,57 270,57" fill="#211b10" opacity=".9"/>
+  <polygon points="302.5,26 340,26 350,57 310,57" fill="#2e2516" opacity=".9"/>
+  <polygon points="30,57 70,57 62.5,88 20,88" fill="#2e2516" opacity=".9"/>
+  <polygon points="70,57 110,57 105,88 62.5,88" fill="#211b10" opacity=".9"/>
+  <polygon points="110,57 150,57 147.5,88 105,88" fill="#2e2516" opacity=".9"/>
+  <polygon points="150,57 190,57 190,88 147.5,88" fill="#211b10" opacity=".9"/>
+  <polygon points="190,57 230,57 232.5,88 190,88" fill="#2e2516" opacity=".9"/>
+  <polygon points="230,57 270,57 275,88 232.5,88" fill="#211b10" opacity=".9"/>
+  <polygon points="270,57 310,57 317.5,88 275,88" fill="#2e2516" opacity=".9"/>
+  <polygon points="310,57 350,57 360,88 317.5,88" fill="#211b10" opacity=".9"/>
+  <polygon points="20,88 62.5,88 55,119 10,119" fill="#211b10" opacity=".9"/>
+  <polygon points="62.5,88 105,88 100,119 55,119" fill="#2e2516" opacity=".9"/>
+  <polygon points="105,88 147.5,88 145,119 100,119" fill="#211b10" opacity=".9"/>
+  <polygon points="147.5,88 190,88 190,119 145,119" fill="#2e2516" opacity=".9"/>
+  <polygon points="190,88 232.5,88 235,119 190,119" fill="#211b10" opacity=".9"/>
+  <polygon points="232.5,88 275,88 280,119 235,119" fill="#2e2516" opacity=".9"/>
+  <polygon points="275,88 317.5,88 325,119 280,119" fill="#211b10" opacity=".9"/>
+  <polygon points="317.5,88 360,88 370,119 325,119" fill="#2e2516" opacity=".9"/>
+  <polygon points="10,119 55,119 47.5,150 0,150" fill="#2e2516" opacity=".9"/>
+  <polygon points="55,119 100,119 95,150 47.5,150" fill="#211b10" opacity=".9"/>
+  <polygon points="100,119 145,119 142.5,150 95,150" fill="#2e2516" opacity=".9"/>
+  <polygon points="145,119 190,119 190,150 142.5,150" fill="#211b10" opacity=".9"/>
+  <polygon points="190,119 235,119 237.5,150 190,150" fill="#2e2516" opacity=".9"/>
+  <polygon points="235,119 280,119 285,150 237.5,150" fill="#211b10" opacity=".9"/>
+  <polygon points="280,119 325,119 332.5,150 285,150" fill="#2e2516" opacity=".9"/>
+  <polygon points="325,119 370,119 380,150 332.5,150" fill="#211b10" opacity=".9"/>
+</g>
+
+  <!-- золотая сетка -->
+  <g stroke="#d9b25a" stroke-width="1.15" opacity=".8" stroke-linecap="round">
+  <line x1="40" y1="26" x2="340" y2="26"/>
+  <line x1="30" y1="57" x2="350" y2="57"/>
+  <line x1="20" y1="88" x2="360" y2="88"/>
+  <line x1="10" y1="119" x2="370" y2="119"/>
+  <line x1="0" y1="150" x2="380" y2="150"/>
+  <line x1="40" y1="26" x2="0" y2="150"/>
+  <line x1="77.5" y1="26" x2="47.5" y2="150"/>
+  <line x1="115" y1="26" x2="95" y2="150"/>
+  <line x1="152.5" y1="26" x2="142.5" y2="150"/>
+  <line x1="190" y1="26" x2="190" y2="150"/>
+  <line x1="227.5" y1="26" x2="237.5" y2="150"/>
+  <line x1="265" y1="26" x2="285" y2="150"/>
+  <line x1="302.5" y1="26" x2="332.5" y2="150"/>
+  <line x1="340" y1="26" x2="380" y2="150"/>
+  </g>
+  <g stroke="#ffd27a" stroke-width="2.4" opacity=".55" filter="url(#lineGlow)" stroke-linecap="round">
+  <line x1="40" y1="26" x2="340" y2="26"/>
+  <line x1="30" y1="57" x2="350" y2="57"/>
+  <line x1="20" y1="88" x2="360" y2="88"/>
+  <line x1="10" y1="119" x2="370" y2="119"/>
+  <line x1="0" y1="150" x2="380" y2="150"/>
+  <line x1="40" y1="26" x2="0" y2="150"/>
+  <line x1="77.5" y1="26" x2="47.5" y2="150"/>
+  <line x1="115" y1="26" x2="95" y2="150"/>
+  <line x1="152.5" y1="26" x2="142.5" y2="150"/>
+  <line x1="190" y1="26" x2="190" y2="150"/>
+  <line x1="227.5" y1="26" x2="237.5" y2="150"/>
+  <line x1="265" y1="26" x2="285" y2="150"/>
+  <line x1="302.5" y1="26" x2="332.5" y2="150"/>
+  <line x1="340" y1="26" x2="380" y2="150"/>
+  </g>
+
+  <!-- золотой борт -->
+  <polygon points="40,26 340,26 380,150 0,150"
+           fill="none" stroke="url(#rim)" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>

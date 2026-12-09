@@ -1530,6 +1530,31 @@
         renderMaterial();
     }
 
+    function spawnPawnSparks() {
+        const box = $('#pawnSparks');
+        if (!box) return;
+        const art = $('#homeArt');
+        if (!art || getComputedStyle(art).display === 'none') return;
+        if (window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        box.innerHTML = '';
+        const n = 8 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < n; i++) {
+            const s = document.createElement('i');
+            const ang = (-155 + Math.random() * 130) * Math.PI / 180;
+            const dist = 60 + Math.random() * 80;
+            s.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+            s.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+            s.style.setProperty('--d', (0.85 + Math.random() * 0.3).toFixed(2) + 's');
+            s.style.setProperty('--delay', (Math.random() * 0.06).toFixed(2) + 's');
+            s.style.fontSize = (10 + Math.random() * 8).toFixed(1) + 'px';
+            s.textContent = Math.random() < 0.5 ? '✦' : '✧';
+            box.appendChild(s);
+        }
+        clearTimeout(spawnPawnSparks._t);
+        spawnPawnSparks._t = setTimeout(() => { box.innerHTML = ''; }, 1200);
+    }
+
     function showHome() {
         if (S.online) leaveNet(true);
         S.home = true;
@@ -1558,6 +1583,8 @@
         }
         clearTimeout(showHome._sound);
         showHome._sound = setTimeout(() => SND.play('menu'), 460);
+        clearTimeout(showHome._sparks);
+        showHome._sparks = setTimeout(spawnPawnSparks, 640);
     }
 
     // Фото в правом нижнем углу убрано.
