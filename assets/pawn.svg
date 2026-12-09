@@ -1,29 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" fill="none" role="img" aria-label="Неоновая пешка">
-  <!-- только белый контур, без заливки -->
-  <g stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
-    <!-- основание -->
-    <path d="M38 258 C38 245 202 245 202 258 L202 276 C202 290 38 290 38 276 Z"/>
-    <ellipse cx="120" cy="258" rx="82" ry="13"/>
-    <path d="M38 276 C38 290 202 290 202 276"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" fill="none" role="img" aria-label="Белая пешка">
+  <defs>
+    <linearGradient id="pawnBody" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9a9a9c"/>
+      <stop offset="0.16" stop-color="#e9e6de"/>
+      <stop offset="0.34" stop-color="#ffffff"/>
+      <stop offset="0.58" stop-color="#f6f2e8"/>
+      <stop offset="0.8" stop-color="#cbc8c0"/>
+      <stop offset="1" stop-color="#f4dfae"/>
+    </linearGradient>
+    <radialGradient id="pawnHead" cx="34%" cy="27%" r="78%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.42" stop-color="#f7f3ea"/>
+      <stop offset="0.76" stop-color="#dcd8d0"/>
+      <stop offset="1" stop-color="#b8b2a7"/>
+    </radialGradient>
+    <linearGradient id="baseBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8f5ed"/>
+      <stop offset="0.45" stop-color="#dedad0"/>
+      <stop offset="1" stop-color="#a6a198"/>
+    </linearGradient>
+    <linearGradient id="baseTop" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="0.55" stop-color="#f2ede1"/>
+      <stop offset="1" stop-color="#d9c396"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c8"/>
+      <stop offset="0.5" stop-color="#f0c96d"/>
+      <stop offset="1" stop-color="#c9963f"/>
+    </linearGradient>
+    <radialGradient id="baseGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffcf6b" stop-opacity=".5"/>
+      <stop offset="0.55" stop-color="#ffb347" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="softShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
 
-    <!-- тело -->
-    <path d="M79 190 C89 218 97 240 95 254 C94 262 90 268 84 272 L156 272
-             C150 268 146 262 145 254 C143 240 151 218 161 190 Z"/>
+  <!-- тёплое сияние у основания -->
+  <ellipse cx="120" cy="288" rx="118" ry="62" fill="url(#baseGlow)" filter="url(#softGlow)"/>
 
-    <!-- воротник -->
-    <ellipse cx="120" cy="191" rx="47" ry="12"/>
-    <ellipse cx="120" cy="188" rx="44" ry="9"/>
+  <!-- контактная тень -->
+  <ellipse cx="120" cy="312" rx="66" ry="10" fill="#000000" opacity=".32" filter="url(#softShadow)"/>
 
-    <!-- шея -->
-    <path d="M103 158 C99 169 97 177 96 185 L144 185 C143 177 141 169 137 158 Z"/>
+  <!-- основание -->
+  <path d="M40 282 C40 271 200 271 200 282 L200 303 C200 317 40 317 40 303 Z"
+        fill="url(#baseBody)"/>
+  <ellipse cx="120" cy="282" rx="80" ry="17" fill="url(#baseTop)"/>
+  <path d="M40 282 C40 294 200 294 200 282" stroke="#ffffff" stroke-opacity=".35"
+        stroke-width="1.5"/>
+  <ellipse cx="120" cy="282" rx="80" ry="17" fill="none"
+           stroke="url(#gold)" stroke-width="1.4" opacity=".55"/>
+  <path d="M44 300 C60 308 180 308 196 300" stroke="#7e7a72" stroke-opacity=".35"
+        stroke-width="1.6" stroke-linecap="round"/>
 
-    <!-- голова -->
-    <circle cx="120" cy="126" r="41"/>
-  </g>
+  <!-- стебель -->
+  <path d="M82 282 C78 268 94 246 100 228 C106 210 105 196 104 184
+           L136 184 C135 196 134 210 140 228 C146 246 162 268 158 282 Z"
+        fill="url(#pawnBody)"/>
+  <path d="M91 277 C88 263 101 244 106 226 C110 210 109 198 108 187"
+        stroke="#ffffff" stroke-opacity=".5" stroke-width="4.5"
+        stroke-linecap="round"/>
+  <path d="M150 277 C153 263 143 245 138 227 C134 211 135 199 136 188"
+        stroke="url(#gold)" stroke-opacity=".55" stroke-width="2.4"
+        stroke-linecap="round"/>
 
-  <!-- искры -->
-  <path d="M57 112 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 z" fill="#ffffff" opacity=".9"/>
-  <path d="M187 92 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" fill="#ffffff" opacity=".8"/>
-  <path d="M178 168 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" fill="#ffffff" opacity=".65"/>
-  <path d="M62 196 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2 z" fill="#ffffff" opacity=".55"/>
+  <!-- воротник -->
+  <ellipse cx="120" cy="183" rx="47" ry="13" fill="url(#pawnBody)"/>
+  <ellipse cx="120" cy="179" rx="42" ry="9.5" fill="url(#pawnHead)"/>
+  <ellipse cx="120" cy="183" rx="47" ry="13" fill="none"
+           stroke="url(#gold)" stroke-width="1.3" opacity=".5"/>
+  <path d="M80 178 C88 172 152 172 160 178" stroke="#ffffff" stroke-opacity=".45"
+        stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- шея -->
+  <path d="M103 172 C100 162 99 154 100 145 L140 145 C141 154 140 162 137 172 Z"
+        fill="url(#pawnBody)"/>
+  <path d="M106 170 C104 160 103 152 104 147" stroke="#ffffff" stroke-opacity=".4"
+        stroke-width="3" stroke-linecap="round"/>
+
+  <!-- голова -->
+  <ellipse cx="120" cy="111" rx="42" ry="44" fill="url(#pawnHead)"/>
+  <path d="M81 121 C88 146 152 146 159 121 C152 143 88 143 81 121 Z"
+        fill="#4b4740" opacity=".12"/>
+  <ellipse cx="101" cy="92" rx="14" ry="8.5" fill="#ffffff" opacity=".62"
+           transform="rotate(-27 101 92)"/>
+  <ellipse cx="96" cy="88" rx="5" ry="3" fill="#ffffff" opacity=".9"
+           transform="rotate(-27 96 88)"/>
+  <path d="M82 100 A42 44 0 0 1 120 67" stroke="url(#gold)" stroke-opacity=".7"
+        stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M156 98 A42 44 0 0 1 147 139" stroke="#ffe1a0" stroke-opacity=".4"
+        stroke-width="2" stroke-linecap="round"/>
+
+  <!-- тонкие золотые блики на основании -->
+  <path d="M46 285 C60 292 180 292 194 285" stroke="url(#gold)" stroke-opacity=".45"
+        stroke-width="1.6" stroke-linecap="round"/>
 </svg>
