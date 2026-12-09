@@ -322,6 +322,7 @@
         reviewSummary: null,
         reviewToken: 0,
         reviewData: null,
+        silentReviewTimer: null,
         drag: null,
         dragSuppressUntil: 0,
         evalWhiteCp: 0,
@@ -1459,6 +1460,8 @@
         S.reviewSummary = null;
         S.reviewToken = (S.reviewToken || 0) + 1;
         S.reviewData = null;
+        clearTimeout(S.silentReviewTimer);
+        S.silentReviewTimer = null;
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
         S.accountRecorded = false;
@@ -1767,6 +1770,7 @@
         updateButtons();
         render();
         recordAccountGame(result);
+        scheduleSilentReview();
     }
 
     // --------------------------------------------------------
@@ -2412,6 +2416,27 @@
         data.openingEval = data.evals[openPly] || 0;
         data.openingEvalLabel = data.evals.length > 20
             ? 'Оценка после дебюта' : 'Оценка в конце партии';
+        reportPlayerBlunders(data);
+    }
+
+    // Считаем «грубые ошибки» игрока в разобранной партии и сохраняем
+    // максимум для достижения «Гроссмейстер зевков».
+    function reportPlayerBlunders(data) {
+        if (!window.RZAccount || !RZAccount.current || !RZAccount.current()) return;
+        const color = isNetGame() ? S.onlineColor : S.humanColor;
+        if (color !== E.WHITE && color !== E.BLACK) return;
+        let n = 0;
+        for (let i = 0; i < data.grades.length; ++i) {
+            const pos = data.positions[i];
+            if (!pos || pos.side !== color) continue;
+            if (data.grades[i] === E.G_BLUNDER) n++;
+        }
+        if (n <= 0) return;
+        RZAccount.recordBlunders(n).then(res => {
+            if (!res || !res.changed) return;
+            refreshAccountUI();
+            if (n >= 10) setNotice('Достижение: Гроссмейстер зевков', 4500);
+        }).catch(() => { /* не критично */ });
     }
 
     function phaseAccuracy(data, phase, side) {
@@ -2858,10 +2883,26 @@
         if (txt) txt.textContent = label || ('Анализ ' + done + '/' + total);
     }
 
-    async function runReview() {
+    function scheduleSilentReview() {
+        clearTimeout(S.silentReviewTimer);
+        S.silentReviewTimer = null;
+        if (!S.over || !S.san.length) return;
+        if (S.reviewData && (S.reviewData.loading || S.reviewData.ready)) return;
+        S.silentReviewTimer = setTimeout(() => {
+            S.silentReviewTimer = null;
+            if (!S.over || !S.san.length) return;
+            const screen = $('#reviewScreen');
+            if (screen && !screen.hidden) return;
+            if (S.reviewData && (S.reviewData.loading || S.reviewData.ready)) return;
+            runReview({ silent: true });
+        }, 1600);
+    }
+
+    async function runReview(opts) {
+        const silent = !!(opts && opts.silent);
         if (!S.over || !S.san.length) return;
         if (S.reviewData && S.reviewData.loading) {
-            showReviewScreen();
+            if (!silent) showReviewScreen();
             return;
         }
         const token = (S.reviewToken || 0) + 1;
@@ -2901,8 +2942,10 @@
         S.reviewEvals = data.evals;
         S.reviewBest = data.best;
 
-        showReviewScreen();
-        buildReviewBoard();
+        if (!silent) {
+            showReviewScreen();
+            buildReviewBoard();
+        }
         reviewProgress(0, positions.length, 'Подготовка анализа…');
         updateButtons();
 
@@ -2946,7 +2989,7 @@
             data.evals[i] = cp * (p.side === E.WHITE ? 1 : -1);
             data.best[i] = best;
             reviewProgress(i + 1, n);
-            if (i === 0 || i === n - 1 || i % 3 === 0) drawReviewGraph();
+            if (!silent && (i === 0 || i === n - 1 || i % 3 === 0)) drawReviewGraph();
             if (i % 2 === 0)
                 await new Promise(r => setTimeout(r, 0));
         }
@@ -2962,10 +3005,14 @@
         const prog = $('#rsProgress');
         if (prog) prog.hidden = true;
         data.ply = S.game.moves.length;
-        renderReviewReport();
+        const screen = $('#reviewScreen');
+        const shown = !!(screen && !screen.hidden);
+        if (shown) renderReviewReport();
         updateButtons();
-        setNotice('Отчёт готов: точность ' + data.accuracy[E.WHITE] + '% / ' +
-            data.accuracy[E.BLACK] + '%.', 4500);
+        if (shown) {
+            setNotice('Отчёт готов: точность ' + data.accuracy[E.WHITE] + '% / ' +
+                data.accuracy[E.BLACK] + '%.', 4500);
+        }
     }
 
     function openReview() {
@@ -3425,6 +3472,7 @@
         updateButtons();
         render();
         recordAccountGame(result);
+        scheduleSilentReview();
     }
 
     function leaveNet(notify) {

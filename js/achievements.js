@@ -84,6 +84,11 @@
             }
         },
         {
+            id: 'blunders10', icon: '🙈', name: 'Гроссмейстер зевков',
+            desc: '10 зевков в одной партии',
+            test: s => (Number(s.blunderGame) || 0) >= 10
+        },
+        {
             id: 'legend_fischer', img: LEGEND_IMAGES.fischer,
             name: LEGEND_NAMES.fischer,
             desc: 'Победа без подсказок и отмен',

@@ -226,6 +226,7 @@
             showCountry: true,
             showOpening: true,
             publicProfile: false,
+            blunderGame: 0,
             sbSession: null,
             history: []
         };
@@ -237,6 +238,8 @@
         if (typeof stats.name !== 'string' || !stats.name)
             stats.name = fallbackName || '';
         if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
+        if (typeof stats.blunderGame !== 'number' || !isFinite(stats.blunderGame))
+            stats.blunderGame = 0;
         if (!('sbSession' in stats)) stats.sbSession = null;
         if (typeof stats.bio !== 'string') stats.bio = '';
         if (typeof stats.country !== 'string') stats.country = '';
@@ -439,6 +442,17 @@
         return current();
     }
 
+    // Максимум «грубых ошибок» за одну партию (для достижения).
+    async function recordBlunders(count) {
+        if (!session) return { changed: false, best: 0 };
+        const n = Math.max(0, Math.min(500, Math.round(Number(count) || 0)));
+        const prev = Number(session.stats.blunderGame) || 0;
+        if (n <= prev) return { changed: false, best: prev };
+        session.stats.blunderGame = n;
+        await persistStats();
+        return { changed: true, best: n };
+    }
+
     function accuracyOf(stats) {
         if (!stats.accuracyN) return null;
         return Math.round(stats.accuracySum / stats.accuracyN);
@@ -577,6 +591,7 @@
         getSupabaseSession,
         setSupabaseSession,
         setPublicProfile,
+        recordBlunders,
         deleteAccount,
         accuracyOf,
         clearLocalAccountData
