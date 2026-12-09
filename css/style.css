@@ -1731,6 +1731,9 @@ textarea.field { line-height: 1.45; resize: vertical; }
   width: min(520px, 100%);
   max-height: min(88vh, 800px);
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background: var(--panel);
   border-radius: 18px;
   border: 1px solid var(--card-border);
@@ -1739,6 +1742,8 @@ textarea.field { line-height: 1.45; resize: vertical; }
   transform: translateY(8px) scale(.985);
   transition: transform .18s cubic-bezier(.2, .8, .3, 1);
 }
+.modal-card::-webkit-scrollbar { width: 0; height: 0; display: none; }
+body.modal-open { overflow: hidden; }
 .modal.open .modal-card { transform: none; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .modal-head h2 { margin: 0; font-size: 21px; }

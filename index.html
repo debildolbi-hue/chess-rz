@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.17">
+<link rel="stylesheet" href="css/style.css?v=1.1.18">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -137,6 +137,20 @@
       <span class="news-line" id="newsLine"></span>
     </button>
 
+    <div class="seg" id="seg" hidden>
+      <div class="seg-pill" id="segPill"></div>
+      <button data-mode="ai">С компьютером</button>
+      <button data-mode="legends" class="legends-btn">LEGENDS</button>
+      <button data-mode="net">Сеть</button>
+    </div>
+
+    <div class="grow"></div>
+
+    <button class="primary-btn" id="btnNew" hidden>
+      <svg class="ic"><use href="#i-refresh"></use></svg>
+      <span id="newLabel">Новая партия</span>
+    </button>
+
     <button class="ghost-btn search-btn" id="btnPlayerSearch" type="button"
             title="Поиск игроков" aria-label="Поиск игроков">
       <svg class="ic"><use href="#i-search"></use></svg>
@@ -153,20 +167,6 @@
       <div class="player-search-status" id="playerSearchStatus"></div>
       <div class="player-search-list" id="playerSearchList"></div>
     </div>
-
-    <div class="seg" id="seg" hidden>
-      <div class="seg-pill" id="segPill"></div>
-      <button data-mode="ai">С компьютером</button>
-      <button data-mode="legends" class="legends-btn">LEGENDS</button>
-      <button data-mode="net">Сеть</button>
-    </div>
-
-    <div class="grow"></div>
-
-    <button class="primary-btn" id="btnNew" hidden>
-      <svg class="ic"><use href="#i-refresh"></use></svg>
-      <span id="newLabel">Новая партия</span>
-    </button>
 
   </header>
 
@@ -941,19 +941,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.17"></script>
-<script src="js/config.js?v=1.1.17"></script>
-<script src="js/engine.js?v=1.1.17"></script>
-<script src="js/sound.js?v=1.1.17"></script>
-<script src="js/net.js?v=1.1.17"></script>
-<script src="js/sf.js?v=1.1.17"></script>
-<script src="js/achievements.js?v=1.1.17"></script>
-<script src="js/account.js?v=1.1.17"></script>
-<script src="js/supabase.js?v=1.1.17"></script>
-<script src="js/presence.js?v=1.1.17"></script>
-<script src="js/ui.js?v=1.1.17"></script>
-<script src="js/news.js?v=1.1.17"></script>
-<script src="js/native.js?v=1.1.17"></script>
+<script src="js/vendor/supabase.js?v=1.1.18"></script>
+<script src="js/config.js?v=1.1.18"></script>
+<script src="js/engine.js?v=1.1.18"></script>
+<script src="js/sound.js?v=1.1.18"></script>
+<script src="js/net.js?v=1.1.18"></script>
+<script src="js/sf.js?v=1.1.18"></script>
+<script src="js/achievements.js?v=1.1.18"></script>
+<script src="js/account.js?v=1.1.18"></script>
+<script src="js/supabase.js?v=1.1.18"></script>
+<script src="js/presence.js?v=1.1.18"></script>
+<script src="js/ui.js?v=1.1.18"></script>
+<script src="js/news.js?v=1.1.18"></script>
+<script src="js/native.js?v=1.1.18"></script>
 </body>
 </html>
 

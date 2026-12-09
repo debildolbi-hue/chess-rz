@@ -3856,6 +3856,25 @@
         setTimeout(() => { el.hidden = true; }, 180);
     }
 
+    // Пока открыто любое окно, страница под ним не прокручивается.
+    function syncModalScrollLock() {
+        let open = false;
+        $$('.modal').forEach(m => {
+            if (!m.hidden) open = true;
+        });
+        document.body.classList.toggle('modal-open', open);
+    }
+
+    function setupModalScrollLock() {
+        const modals = $$('.modal');
+        if (!modals.length || typeof MutationObserver === 'undefined') return;
+        const mo = new MutationObserver(syncModalScrollLock);
+        modals.forEach(m => {
+            mo.observe(m, { attributes: true, attributeFilter: ['hidden', 'class'] });
+        });
+        syncModalScrollLock();
+    }
+
     function presenceStatus() {
         if (S.home) return 'idle';
         if (S.online && S.netState === NET.WAITING) return 'waiting';
@@ -3977,6 +3996,13 @@
         renderPlayerSearch(term);
     }
 
+    function presenceText(p) {
+        if (!p || !p.online) return 'Offline';
+        if (p.status === 'waiting') return 'In lobby';
+        if (p.status === 'playing') return 'In game';
+        return 'Online';
+    }
+
     function renderPlayerSearch(term) {
         const list = $('#playerSearchList');
         if (!list) return;
@@ -3992,15 +4018,11 @@
             const letter = (p.name || '?').trim().charAt(0).toUpperCase();
             const dot = p.online
                 ? (p.status === 'idle' ? 'on' : 'busy') : '';
-            const state = p.online
-                ? (p.status === 'idle' ? 'онлайн'
-                    : p.status === 'waiting' ? 'в лобби' : 'в игре')
-                : 'офлайн';
+            const state = presenceText(p);
             const wld = (p.wins || 0) + '/' + (p.losses || 0) + '/' + (p.draws || 0);
             const meta = [state, wld, p.country].filter(Boolean).join(' · ');
             const canInvite = p.online && p.status === 'idle' && p.peerId;
-            const inviteText = canInvite ? 'Вызвать'
-                : (p.online ? 'Занят' : 'Офлайн');
+            const inviteText = canInvite ? 'Вызвать' : state;
             return '<div class="ps-row" data-ps-idx="' + i + '" role="button" tabindex="0">' +
                 '<span class="ps-ava">' +
                 (av ? '<img src="' + escapeHtml(av) + '" alt="">' : escapeHtml(letter)) +
@@ -4050,10 +4072,7 @@
             : escapeHtml(letter);
         $('#playerName').textContent = p.name || '';
         const games = Number(p.games) || 0;
-        const onlineText = p.online
-            ? (p.status === 'idle' ? 'онлайн'
-                : p.status === 'waiting' ? 'в лобби' : 'в игре')
-            : 'офлайн';
+        const onlineText = presenceText(p);
         $('#playerSub').textContent = [
             p.country || '',
             games + ' ' + accountPlural(games, 'партия', 'партии', 'партий'),
@@ -4105,9 +4124,9 @@
         if (btn) {
             btn.disabled = !canInvite;
             btn.textContent = isSelf ? 'Это вы'
-                : !p.online ? 'Не в сети'
+                : !p.online ? 'Offline'
                     : p.status === 'idle' ? 'Вызвать на партию'
-                        : 'Сейчас в игре';
+                        : presenceText(p);
         }
     }
 
@@ -4184,6 +4203,7 @@
     function bind() {
         $('#btnHome').addEventListener('click', showHome);
         bindMobile();
+        setupModalScrollLock();
         $('#home').addEventListener('click', ev => {
             if (ev.target.closest('#homeIntro')) {
                 playCutscene('fischer', null);
