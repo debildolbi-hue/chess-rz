@@ -162,6 +162,25 @@
             { headers: { apikey: key } });
     }
 
+    async function searchPlayers(q, limit) {
+        const term = String(q || '').replace(/[%*]/g, '').trim();
+        if (!term) return [];
+        const pattern = '*' + term + '*';
+        return api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
+            '&visible=eq.true&name=ilike.' + encodeURIComponent(pattern) +
+            '&order=elo.desc&limit=' + Math.max(1, Math.min(50, limit || 20)),
+            { headers: { apikey: key } });
+    }
+
+    async function fetchPlayer(name) {
+        const n = String(name || '').trim();
+        if (!n) return null;
+        const rows = await api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
+            '&visible=eq.true&name=eq.' + encodeURIComponent(n) + '&limit=1',
+            { headers: { apikey: key } });
+        return rows && rows.length ? rows[0] : null;
+    }
+
     async function syncIfPublic() {
         if (!enabled) return false;
         const account = RZAccount.current();
@@ -180,6 +199,8 @@
         publishProfile,
         unpublishProfile,
         fetchLeaderboard,
+        searchPlayers,
+        fetchPlayer,
         syncIfPublic
     };
 })();

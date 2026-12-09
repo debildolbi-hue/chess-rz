@@ -1231,6 +1231,7 @@
         renderLegendSay();
         renderMaterial();
         if (S.reviewData && S.reviewData.ready) drawReviewGraph();
+        if (window.RZPresence) RZPresence.setStatus(presenceStatus());
     }
 
     function renderToggles() {
@@ -3176,6 +3177,7 @@
         $('#btnJoin').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
         $('#roomInput').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
         $('#lobbyHelp').hidden = S.netState === NET.WAITING;
+        if (window.RZPresence) RZPresence.setStatus(presenceStatus());
     }
 
     function netConnect() {
@@ -3230,7 +3232,7 @@
         return String(S.timeMinutes) + '|' + accountName() + '|' + accountAvatar();
     }
 
-    function createGame() {
+    function createGame(inviteTarget) {
         S.online = true;
         S.opponentName = '';
         S.opponentAvatar = '';
@@ -3254,6 +3256,10 @@
                 S.netLastRecv = performance.now();
                 showLobbyRoom();
                 startNetTimer();
+                if (inviteTarget && inviteTarget.peerId && window.RZPresence) {
+                    RZPresence.invite(inviteTarget.peerId, S.room,
+                        accountName() || 'Гость');
+                }
             });
         }, (err) => {
             S.netState = NET.ERROR;
@@ -3262,11 +3268,11 @@
         });
     }
 
-    function joinGame() {
+    function joinGame(joinCode) {
         S.online = true;
         S.opponentName = '';
-        const code = ($('#roomInput').value || '').trim().toLowerCase()
-            .replace(/[^a-z0-9]/g, '');
+        const code = String(joinCode || ($('#roomInput').value || ''))
+            .trim().toLowerCase().replace(/[^a-z0-9]/g, '');
         if (code.length !== 8) {
             setNetStatus('Введите 8-символьный код комнаты', true);
             return;
@@ -3830,6 +3836,349 @@
     }
 
     // --------------------------------------------------------
+    //  Поиск игроков и вызовы
+    // --------------------------------------------------------
+    let playerSearchOpen = false;
+    let playerSearchTimer = null;
+    let playerSearchToken = 0;
+    let playerSearchResults = [];
+    let playerProfile = null;
+    let pendingInvite = null;
+
+    function openModalEl(el) {
+        if (!el) return;
+        el.hidden = false;
+        requestAnimationFrame(() => el.classList.add('open'));
+    }
+    function closeModalEl(el) {
+        if (!el) return;
+        el.classList.remove('open');
+        setTimeout(() => { el.hidden = true; }, 180);
+    }
+
+    function presenceStatus() {
+        if (S.home) return 'idle';
+        if (S.online && S.netState === NET.WAITING) return 'waiting';
+        if (S.onlineGame) return 'playing';
+        if (S.mode === MODE.AI && S.aiSetup) return 'idle';
+        if (isLegends() && !S.legendsGame) return 'idle';
+        if (S.mode === MODE.NET && !S.onlineGame) return 'idle';
+        return 'playing';
+    }
+
+    function closePlayerSearch() {
+        const panel = $('#playerSearch');
+        if (panel) panel.hidden = true;
+        playerSearchOpen = false;
+    }
+
+    function togglePlayerSearch() {
+        const panel = $('#playerSearch');
+        if (!panel) return;
+        if (!panel.hidden) { closePlayerSearch(); return; }
+        panel.hidden = false;
+        playerSearchOpen = true;
+        const input = $('#playerSearchInput');
+        if (input) {
+            input.value = '';
+            setTimeout(() => input.focus(), 30);
+        }
+        const status = $('#playerSearchStatus');
+        if (status) status.textContent = 'Онлайн-игроки';
+        runPlayerSearch('');
+    }
+
+    function schedulePlayerSearch() {
+        clearTimeout(playerSearchTimer);
+        playerSearchTimer = setTimeout(() => {
+            const input = $('#playerSearchInput');
+            runPlayerSearch(input ? input.value : '');
+        }, 240);
+    }
+
+    async function runPlayerSearch(query) {
+        const term = String(query || '').trim();
+        const token = ++playerSearchToken;
+        const statusEl = $('#playerSearchStatus');
+        const list = $('#playerSearchList');
+        if (!list) return;
+
+        const online = window.RZPresence ? RZPresence.list() : [];
+        let profiles = [];
+        let failed = false;
+
+        if (term.length >= 2 && window.RZSupabase && RZSupabase.enabled) {
+            if (statusEl) statusEl.textContent = 'Поиск…';
+            try {
+                profiles = await RZSupabase.searchPlayers(term, 20) || [];
+            } catch (e) {
+                failed = true;
+                profiles = [];
+            }
+        }
+        if (token !== playerSearchToken) return;
+
+        const map = new Map();
+        const add = (p, extra) => {
+            const key = String(p && p.name || '').toLowerCase();
+            if (!key) return;
+            if (!map.has(key)) {
+                map.set(key, Object.assign({
+                    name: p.name,
+                    avatar: p.avatar || '',
+                    elo: Number(p.elo) || 1200,
+                    wins: Number(p.wins) || 0,
+                    losses: Number(p.losses) || 0,
+                    draws: Number(p.draws) || 0,
+                    games: Number(p.games) || 0,
+                    bio: p.bio || '',
+                    country: p.country || '',
+                    opening: p.opening || '',
+                    achievements: p.achievements || [],
+                    online: false,
+                    status: '',
+                    peerId: ''
+                }, extra || {}));
+            } else {
+                Object.assign(map.get(key), extra || {});
+            }
+        };
+
+        for (const p of profiles) add(p, { online: false });
+        for (const o of online) {
+            const name = String(o.name || '');
+            if (term && !name.toLowerCase().includes(term.toLowerCase())) continue;
+            add(o, {
+                avatar: o.avatar || '',
+                elo: Number(o.elo) || 1200,
+                wins: Number(o.wins) || 0,
+                losses: Number(o.losses) || 0,
+                draws: Number(o.draws) || 0,
+                games: Number(o.games) || 0,
+                online: true,
+                status: o.status || 'idle',
+                peerId: o.peerId || ''
+            });
+        }
+
+        const results = [...map.values()].sort((a, b) => {
+            if (a.online !== b.online) return a.online ? -1 : 1;
+            return (Number(b.elo) || 0) - (Number(a.elo) || 0);
+        }).slice(0, 30);
+
+        playerSearchResults = results;
+        if (statusEl) {
+            statusEl.textContent = failed
+                ? 'Не удалось загрузить поиск'
+                : results.length
+                    ? (term ? 'Найдено: ' + results.length : 'Онлайн: ' + results.length)
+                    : (term ? 'Никого не найдено' : 'Сейчас никого нет онлайн');
+        }
+        renderPlayerSearch(term);
+    }
+
+    function renderPlayerSearch(term) {
+        const list = $('#playerSearchList');
+        if (!list) return;
+        if (!playerSearchResults.length) {
+            list.innerHTML = '<div class="ps-empty">' +
+                (term ? 'Попробуйте другое имя'
+                    : 'Здесь появятся игроки с публичным профилем') +
+                '</div>';
+            return;
+        }
+        list.innerHTML = playerSearchResults.map((p, i) => {
+            const av = safeAvatar(p.avatar);
+            const letter = (p.name || '?').trim().charAt(0).toUpperCase();
+            const dot = p.online
+                ? (p.status === 'idle' ? 'on' : 'busy') : '';
+            const state = p.online
+                ? (p.status === 'idle' ? 'онлайн'
+                    : p.status === 'waiting' ? 'в лобби' : 'в игре')
+                : 'офлайн';
+            const wld = (p.wins || 0) + '/' + (p.losses || 0) + '/' + (p.draws || 0);
+            const meta = [state, wld, p.country].filter(Boolean).join(' · ');
+            const canInvite = p.online && p.status === 'idle' && p.peerId;
+            const inviteText = canInvite ? 'Вызвать'
+                : (p.online ? 'Занят' : 'Офлайн');
+            return '<div class="ps-row" data-ps-idx="' + i + '" role="button" tabindex="0">' +
+                '<span class="ps-ava">' +
+                (av ? '<img src="' + escapeHtml(av) + '" alt="">' : escapeHtml(letter)) +
+                '<i class="ps-dot ' + dot + '"></i></span>' +
+                '<span class="ps-main"><span class="ps-name">' + escapeHtml(p.name) + '</span>' +
+                '<span class="ps-meta">' + escapeHtml(meta) + '</span></span>' +
+                '<span class="ps-elo">' + (Number(p.elo) || 0) + '</span>' +
+                '<button class="ps-invite" data-ps-invite="' + i + '" type="button" ' +
+                (canInvite ? '' : 'disabled') + '>' + inviteText + '</button>' +
+                '</div>';
+        }).join('');
+    }
+
+    function openPlayerProfile(result) {
+        if (!result) return;
+        closePlayerSearch();
+        const name = result.name;
+        playerProfile = Object.assign({}, result);
+        renderPlayerProfile(playerProfile);
+        openModalEl($('#playerModal'));
+
+        if (window.RZSupabase && RZSupabase.enabled) {
+            RZSupabase.fetchPlayer(name).then(p => {
+                if (!p || !playerProfile || playerProfile.name !== name) return;
+                const online = {
+                    online: playerProfile.online,
+                    status: playerProfile.status,
+                    peerId: playerProfile.peerId
+                };
+                playerProfile = Object.assign({}, playerProfile, p, online);
+                renderPlayerProfile(playerProfile);
+            }).catch(() => { /* оставляем данные из поиска */ });
+        }
+    }
+
+    function closePlayerProfile() {
+        closeModalEl($('#playerModal'));
+        playerProfile = null;
+    }
+
+    function renderPlayerProfile(p) {
+        if (!p) return;
+        const av = safeAvatar(p.avatar);
+        const letter = (p.name || '?').trim().charAt(0).toUpperCase();
+        $('#playerAva').innerHTML = av
+            ? '<img src="' + escapeHtml(av) + '" alt="">'
+            : escapeHtml(letter);
+        $('#playerName').textContent = p.name || '';
+        const games = Number(p.games) || 0;
+        const onlineText = p.online
+            ? (p.status === 'idle' ? 'онлайн'
+                : p.status === 'waiting' ? 'в лобби' : 'в игре')
+            : 'офлайн';
+        $('#playerSub').textContent = [
+            p.country || '',
+            games + ' ' + accountPlural(games, 'партия', 'партии', 'партий'),
+            onlineText
+        ].filter(Boolean).join(' · ');
+
+        const bio = String(p.bio || '').trim();
+        const bioEl = $('#playerBio');
+        bioEl.textContent = bio || 'Игрок пока не заполнил био.';
+        bioEl.classList.toggle('empty', !bio);
+        const op = String(p.opening || '').trim();
+        const opEl = $('#playerOpening');
+        opEl.textContent = op ? '♟ ' + op : '';
+        opEl.hidden = !op;
+
+        $('#playerStats').innerHTML = [
+            [Number(p.elo) || 0, 'Elo'],
+            [Number(p.wins) || 0, 'Победы'],
+            [Number(p.losses) || 0, 'Поражения'],
+            [Number(p.draws) || 0, 'Ничьи']
+        ].map(([v, l]) =>
+            '<div class="player-stat"><b>' + v + '</b><span>' + l + '</span></div>'
+        ).join('');
+
+        let ids = [];
+        try {
+            ids = Array.isArray(p.achievements) ? p.achievements
+                : (typeof p.achievements === 'string' ? JSON.parse(p.achievements) : []);
+        } catch (e) { ids = []; }
+        const defs = window.RZAchievements
+            ? ids.map(id => RZAchievements.byId(id)).filter(Boolean) : [];
+        const achWrap = $('#playerAchWrap');
+        const achGrid = $('#playerAchGrid');
+        if (achWrap && achGrid) {
+            achWrap.hidden = !defs.length;
+            achGrid.innerHTML = defs.map(a => {
+                const icon = a.img
+                    ? '<img src="' + escapeHtml(a.img) + '" alt="">'
+                    : '<span>' + escapeHtml(a.icon || '🏅') + '</span>';
+                return '<span class="player-ach">' + icon + escapeHtml(a.name) + '</span>';
+            }).join('');
+        }
+
+        const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+        const isSelf = !!(me && me.name && p.name &&
+            me.name.toLowerCase() === p.name.toLowerCase());
+        const canInvite = !isSelf && p.online && p.status === 'idle' && p.peerId;
+        const btn = $('#playerInvite');
+        if (btn) {
+            btn.disabled = !canInvite;
+            btn.textContent = isSelf ? 'Это вы'
+                : !p.online ? 'Не в сети'
+                    : p.status === 'idle' ? 'Вызвать на партию'
+                        : 'Сейчас в игре';
+        }
+    }
+
+    function challengePlayer(result) {
+        if (!result) return;
+        if (!result.online || !result.peerId) {
+            setNotice('Игрок не в сети', 2500);
+            return;
+        }
+        const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+        if (me && result.name &&
+            me.name.toLowerCase() === result.name.toLowerCase()) {
+            setNotice('Это ваш профиль', 2500);
+            return;
+        }
+        if (result.status !== 'idle') {
+            setNotice('Игрок сейчас занят', 2500);
+            return;
+        }
+        if (!S.home &&
+            !confirm('Начать новую сетевую партию с ' + result.name +
+                '? Текущая игра будет прервана.')) return;
+        closePlayerSearch();
+        closePlayerProfile();
+        openMode('net');
+        createGame(result);
+        setNotice('Вызов отправлен: ' + result.name, 3000);
+    }
+
+    function formatRoomCode(room) {
+        const s = String(room || '');
+        return s.length === 8 ? s.slice(0, 4) + '-' + s.slice(4) : s;
+    }
+
+    function showInvite(payload) {
+        if (!payload || !payload.room) return;
+        pendingInvite = payload;
+        $('#inviteTitle').textContent = (payload.from || 'Игрок') +
+            ' вызывает вас на партию';
+        $('#inviteText').textContent = 'Комната ' +
+            formatRoomCode(payload.room) + '. Принять вызов?';
+        openModalEl($('#inviteModal'));
+    }
+
+    function closeInviteModal() {
+        closeModalEl($('#inviteModal'));
+    }
+
+    function declineInvite() {
+        if (pendingInvite && window.RZPresence)
+            RZPresence.decline(pendingInvite.fromPeer, pendingInvite.room);
+        pendingInvite = null;
+        closeInviteModal();
+        setNotice('Вызов отклонён', 2500);
+    }
+
+    function acceptInvite() {
+        if (!pendingInvite) return;
+        const inv = pendingInvite;
+        if (!S.home &&
+            !confirm('Принять вызов? Текущая партия будет прервана.')) return;
+        pendingInvite = null;
+        closeInviteModal();
+        openMode('net');
+        const input = $('#roomInput');
+        if (input) input.value = inv.room;
+        joinGame(inv.room);
+        setNotice('Подключение к комнате ' + formatRoomCode(inv.room), 2500);
+    }
+
+    // --------------------------------------------------------
     //  События
     // --------------------------------------------------------
     function bind() {
@@ -3958,6 +4307,45 @@
             setAccountTab('login');
             refreshAccountUI();
             setNotice('Вы вышли из аккаунта', 2500);
+        });
+        $('#btnPlayerSearch').addEventListener('click', togglePlayerSearch);
+        $('#playerSearchClose').addEventListener('click', closePlayerSearch);
+        $('#playerSearchInput').addEventListener('input', schedulePlayerSearch);
+        $('#playerSearchList').addEventListener('click', ev => {
+            const inv = ev.target.closest('[data-ps-invite]');
+            if (inv) {
+                ev.stopPropagation();
+                challengePlayer(playerSearchResults[Number(inv.dataset.psInvite)]);
+                return;
+            }
+            const row = ev.target.closest('[data-ps-idx]');
+            if (row) openPlayerProfile(playerSearchResults[Number(row.dataset.psIdx)]);
+        });
+        $('#playerSearchList').addEventListener('keydown', ev => {
+            if (ev.key !== 'Enter' && ev.key !== ' ') return;
+            const row = ev.target.closest('[data-ps-idx]');
+            if (!row || ev.target.closest('[data-ps-invite]')) return;
+            ev.preventDefault();
+            openPlayerProfile(playerSearchResults[Number(row.dataset.psIdx)]);
+        });
+        document.addEventListener('click', ev => {
+            if (!playerSearchOpen) return;
+            if (ev.target.closest('#playerSearch') ||
+                ev.target.closest('#btnPlayerSearch')) return;
+            closePlayerSearch();
+        });
+        $('#playerClose').addEventListener('click', closePlayerProfile);
+        $('#playerClose2').addEventListener('click', closePlayerProfile);
+        $('#playerModal').addEventListener('click', ev => {
+            if (ev.target === $('#playerModal')) closePlayerProfile();
+        });
+        $('#playerInvite').addEventListener('click', () => {
+            if (playerProfile) challengePlayer(playerProfile);
+        });
+        $('#inviteAccept').addEventListener('click', acceptInvite);
+        $('#inviteDecline').addEventListener('click', declineInvite);
+        $('#inviteModal').addEventListener('click', ev => {
+            if (ev.target === $('#inviteModal')) declineInvite();
         });
         $('#loginForm').addEventListener('submit', async ev => {
             ev.preventDefault();
@@ -4135,6 +4523,23 @@
 
         // Клавиатура
         document.addEventListener('keydown', ev => {
+            if (ev.key === 'Escape') {
+                if (!$('#inviteModal').hidden) {
+                    ev.preventDefault();
+                    declineInvite();
+                    return;
+                }
+                if (!$('#playerModal').hidden) {
+                    ev.preventDefault();
+                    closePlayerProfile();
+                    return;
+                }
+                if (playerSearchOpen) {
+                    ev.preventDefault();
+                    closePlayerSearch();
+                    return;
+                }
+            }
             if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA') return;
             if (ev.key === 'Escape' && !$('#cutscene').hidden) {
                 ev.preventDefault();
@@ -4265,6 +4670,7 @@
         if (card) card.classList.toggle('wide', !!cur);
         if (cur) renderAccountProfile(cur);
         else showAccountView();
+        if (window.RZPresence) RZPresence.syncAccount();
     }
 
     function accountPlural(n, one, few, many) {
@@ -4727,6 +5133,20 @@
         applySettings();
         renderChat();
         initHomePhoto();
+        if (window.RZPresence) {
+            RZPresence.init();
+            RZPresence.onSync = () => {
+                if (playerSearchOpen) {
+                    const input = $('#playerSearchInput');
+                    runPlayerSearch(input ? input.value : '');
+                }
+            };
+            RZPresence.onInvite = showInvite;
+            RZPresence.onDecline = p => {
+                if (S.room && p.room === S.room)
+                    setNotice('Соперник отклонил вызов', 3000);
+            };
+        }
         refreshAccountUI();
         if (window.RZAccount) {
             RZAccount.restoreSession().then(() => {

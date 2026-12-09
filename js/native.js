@@ -24,6 +24,9 @@
 
     function handleBack() {
         if (visible('#cutscene')) { click('#cutsceneSkip'); return; }
+        if (visible('#inviteModal')) { click('#inviteDecline'); return; }
+        if (visible('#playerModal')) { click('#playerClose'); return; }
+        if (visible('#playerSearch')) { click('#playerSearchClose'); return; }
         if (visible('#reviewScreen')) { click('#rsClose'); return; }
         if (visible('#newsModal')) { click('#newsClose'); return; }
         if (visible('#mobileMore')) { click('#mobileMoreClose'); return; }

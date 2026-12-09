@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.16">
+<link rel="stylesheet" href="css/style.css?v=1.1.17">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -89,6 +89,11 @@
     <circle cx="4" cy="12" r="1.4" fill="currentColor"/>
     <circle cx="4" cy="18" r="1.4" fill="currentColor"/>
   </symbol>
+  <symbol id="i-search" viewBox="0 0 24 24">
+    <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M15.5 15.5L21 21" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round"/>
+  </symbol>
 </svg>
 
 <div class="app" id="app">
@@ -131,6 +136,23 @@
       <span class="news-kicker">Новости</span>
       <span class="news-line" id="newsLine"></span>
     </button>
+
+    <button class="ghost-btn search-btn" id="btnPlayerSearch" type="button"
+            title="Поиск игроков" aria-label="Поиск игроков">
+      <svg class="ic"><use href="#i-search"></use></svg>
+    </button>
+
+    <div class="player-search" id="playerSearch" hidden>
+      <div class="player-search-head">
+        <svg class="ic"><use href="#i-search"></use></svg>
+        <input id="playerSearchInput" type="search" autocomplete="off"
+               spellcheck="false" placeholder="Имя игрока…" aria-label="Имя игрока">
+        <button class="icon-btn small" id="playerSearchClose" type="button"
+                title="Закрыть">×</button>
+      </div>
+      <div class="player-search-status" id="playerSearchStatus"></div>
+      <div class="player-search-list" id="playerSearchList"></div>
+    </div>
 
     <div class="seg" id="seg" hidden>
       <div class="seg-pill" id="segPill"></div>
@@ -882,18 +904,56 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.16"></script>
-<script src="js/config.js?v=1.1.16"></script>
-<script src="js/engine.js?v=1.1.16"></script>
-<script src="js/sound.js?v=1.1.16"></script>
-<script src="js/net.js?v=1.1.16"></script>
-<script src="js/sf.js?v=1.1.16"></script>
-<script src="js/achievements.js?v=1.1.16"></script>
-<script src="js/account.js?v=1.1.16"></script>
-<script src="js/supabase.js?v=1.1.16"></script>
-<script src="js/ui.js?v=1.1.16"></script>
-<script src="js/news.js?v=1.1.16"></script>
-<script src="js/native.js?v=1.1.16"></script>
+<div class="modal" id="playerModal" hidden>
+  <div class="modal-card player-card">
+    <button class="icon-btn player-close" id="playerClose" type="button" title="Закрыть">
+      <svg class="ic"><use href="#i-close"></use></svg></button>
+    <div class="player-head">
+      <span class="player-ava" id="playerAva"></span>
+      <div>
+        <h2 id="playerName"></h2>
+        <div class="player-sub" id="playerSub"></div>
+      </div>
+    </div>
+    <p class="player-bio" id="playerBio"></p>
+    <div class="player-opening" id="playerOpening" hidden></div>
+    <div class="player-stats" id="playerStats"></div>
+    <div class="player-ach-wrap" id="playerAchWrap" hidden>
+      <div class="player-ach-title">Достижения</div>
+      <div class="player-ach-grid" id="playerAchGrid"></div>
+    </div>
+    <div class="player-actions">
+      <button class="primary-btn" id="playerInvite" type="button">Вызвать на партию</button>
+      <button class="ghost-btn" id="playerClose2" type="button">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="inviteModal" hidden>
+  <div class="modal-card invite-card">
+    <div class="invite-kicker">Вызов на партию</div>
+    <h2 id="inviteTitle">Вас вызывают</h2>
+    <p class="invite-text" id="inviteText"></p>
+    <div class="invite-actions">
+      <button class="primary-btn" id="inviteAccept" type="button">Принять</button>
+      <button class="ghost-btn" id="inviteDecline" type="button">Отклонить</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/vendor/supabase.js?v=1.1.17"></script>
+<script src="js/config.js?v=1.1.17"></script>
+<script src="js/engine.js?v=1.1.17"></script>
+<script src="js/sound.js?v=1.1.17"></script>
+<script src="js/net.js?v=1.1.17"></script>
+<script src="js/sf.js?v=1.1.17"></script>
+<script src="js/achievements.js?v=1.1.17"></script>
+<script src="js/account.js?v=1.1.17"></script>
+<script src="js/supabase.js?v=1.1.17"></script>
+<script src="js/presence.js?v=1.1.17"></script>
+<script src="js/ui.js?v=1.1.17"></script>
+<script src="js/news.js?v=1.1.17"></script>
+<script src="js/native.js?v=1.1.17"></script>
 </body>
 </html>
 
