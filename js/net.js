@@ -236,6 +236,148 @@
         }
     }
 
+    // --- Supabase Realtime ---------------------------------
+    // Публичные broadcast-каналы: комната = тема игры.
+    class Realtime {
+        constructor(url, key) {
+            this.url = url;
+            this.key = key;
+            this.client = null;
+            this.channel = null;
+            this.connected = false;
+            this.onMessage = null;
+            this.onClose = null;
+            this.lastClose = null;
+            this._subCb = null;
+            this._subTimer = null;
+            this._closedByUser = false;
+        }
+
+        connect() {
+            return new Promise((resolve, reject) => {
+                if (!this.url || !this.key) {
+                    reject(new Error('Supabase не настроен'));
+                    return;
+                }
+                const lib = window.supabase;
+                if (!lib || typeof lib.createClient !== 'function') {
+                    reject(new Error('Supabase Realtime недоступен'));
+                    return;
+                }
+                try {
+                    this.client = lib.createClient(this.url, this.key, {
+                        auth: {
+                            persistSession: false,
+                            autoRefreshToken: false
+                        }
+                    });
+                } catch (e) {
+                    reject(e);
+                    return;
+                }
+                resolve();
+            });
+        }
+
+        subscribe(topic, cb) {
+            if (!this.client) return false;
+            this._closedByUser = false;
+            const channelName = String(topic || 'room')
+                .replace(/[^a-zA-Z0-9_-]/g, '-');
+            if (this.channel) {
+                try { this.client.removeChannel(this.channel); } catch (e) { /* ignore */ }
+                this.channel = null;
+            }
+            const channel = this.client.channel(channelName, {
+                config: { broadcast: { self: false } }
+            });
+            this.channel = channel;
+
+            channel.on('broadcast', { event: 'rz' }, msg => {
+                const payload = msg && msg.payload;
+                const text = payload && payload.text;
+                if (typeof text === 'string' && this.onMessage)
+                    this.onMessage(topic, text);
+            });
+
+            let settled = false;
+            const fail = reason => {
+                if (settled) return;
+                settled = true;
+                this.connected = false;
+                this.lastClose = { reason: String(reason || 'Realtime error') };
+                if (this._subTimer) {
+                    clearTimeout(this._subTimer);
+                    this._subTimer = null;
+                }
+                if (this.onClose && !this._closedByUser) this.onClose();
+            };
+
+            if (this._subTimer) clearTimeout(this._subTimer);
+            this._subTimer = setTimeout(
+                () => fail('Realtime не ответил'), 15000);
+
+            try {
+                channel.subscribe(status => {
+                    if (status === 'SUBSCRIBED') {
+                        if (settled) return;
+                        settled = true;
+                        this.connected = true;
+                        if (this._subTimer) {
+                            clearTimeout(this._subTimer);
+                            this._subTimer = null;
+                        }
+                        if (cb) cb();
+                    } else if (status === 'CHANNEL_ERROR' ||
+                               status === 'TIMED_OUT') {
+                        fail(status);
+                    } else if (status === 'CLOSED') {
+                        if (this.connected && !this._closedByUser) {
+                            this.connected = false;
+                            this.lastClose = { reason: 'CLOSED' };
+                            if (this.onClose) this.onClose();
+                        }
+                    }
+                });
+            } catch (e) {
+                fail(e.message);
+            }
+            return true;
+        }
+
+        publish(topic, text) {
+            if (!this.channel || !this.connected) return false;
+            try {
+                this.channel.send({
+                    type: 'broadcast',
+                    event: 'rz',
+                    payload: { text: String(text || '') }
+                });
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        close() {
+            this._closedByUser = true;
+            this.connected = false;
+            if (this._subTimer) {
+                clearTimeout(this._subTimer);
+                this._subTimer = null;
+            }
+            if (this.channel && this.client) {
+                try { this.client.removeChannel(this.channel); } catch (e) { /* ignore */ }
+            }
+            this.channel = null;
+            if (this.client) {
+                try { this.client.removeAllChannels(); } catch (e) { /* ignore */ }
+                try { this.client.realtime.disconnect(); } catch (e) { /* ignore */ }
+            }
+            this.client = null;
+        }
+    }
+
     // --- Протокол игры -------------------------------------
     const proto = {
         encode(session, type, sender, payload) {
@@ -270,5 +412,5 @@
         return s;
     }
 
-    window.RZNet = { MqttWS, proto, randomId };
+    window.RZNet = { MqttWS, Realtime, proto, randomId };
 })();

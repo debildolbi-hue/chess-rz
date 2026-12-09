@@ -3173,7 +3173,7 @@
     function netConnect() {
         return new Promise((resolve, reject) => {
             if (S.mqtt && S.mqtt.connected) { resolve(); return; }
-            const mqtt = new RZNET.MqttWS(CFG.brokerUrl);
+            const mqtt = new RZNET.Realtime(CFG.supabaseUrl, CFG.supabaseKey);
             S.mqtt = mqtt;
             mqtt.onMessage = (topic, text) => {
                 const msg = RZNET.proto.decode(text);
@@ -3185,7 +3185,7 @@
                     if (S.onlineGame && !S.over)
                         endOnlineGame(0, 'Соединение потеряно');
                     S.netState = NET.ERROR;
-                    setNetStatus('Соединение с брокером потеряно', true);
+                    setNetStatus('Соединение с сервером потеряно', true);
                     showLobbyRoom();
                 }
             };
@@ -3232,7 +3232,7 @@
         S.host = true;
         S.onlineColor = E.WHITE;
         S.netState = NET.CONNECTING;
-        setNetStatus('Подключение к брокеру…');
+        setNetStatus('Подключение к серверу…');
         showLobbyRoom();
 
         netConnect().then(() => {

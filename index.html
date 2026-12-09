@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.7">
+<link rel="stylesheet" href="css/style.css?v=1.1.8">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -483,7 +483,7 @@
       <!-- Лобби сетевой игры -->
       <div class="panel lobby" id="lobbyPanel" hidden>
         <h2>Игра по сети</h2>
-        <div class="lobby-sub">Брокер: broker.hivemq.com</div>
+        <div class="lobby-sub">Соединение: Supabase Realtime</div>
         <label class="field-label" for="roomInput">Код комнаты</label>
         <input class="field" id="roomInput" placeholder="например, k7m2-p9qx" maxlength="12"
                autocomplete="off" spellcheck="false">
@@ -510,7 +510,7 @@
         <div class="lobby-help" id="lobbyHelp">
           Создайте комнату и передайте другу ссылку или код. Код можно вставлять
           с дефисом — он уберётся сам. Интернет нужен только для связи через
-          брокер, порты открывать не нужно.
+          сервер, порты открывать не нужно.
         </div>
       </div>
 
@@ -800,16 +800,17 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.7"></script>
-<script src="js/engine.js?v=1.1.7"></script>
-<script src="js/sound.js?v=1.1.7"></script>
-<script src="js/net.js?v=1.1.7"></script>
-<script src="js/sf.js?v=1.1.7"></script>
-<script src="js/account.js?v=1.1.7"></script>
-<script src="js/supabase.js?v=1.1.7"></script>
-<script src="js/ui.js?v=1.1.7"></script>
-<script src="js/news.js?v=1.1.7"></script>
-<script src="js/native.js?v=1.1.7"></script>
+<script src="js/vendor/supabase.js?v=1.1.8"></script>
+<script src="js/config.js?v=1.1.8"></script>
+<script src="js/engine.js?v=1.1.8"></script>
+<script src="js/sound.js?v=1.1.8"></script>
+<script src="js/net.js?v=1.1.8"></script>
+<script src="js/sf.js?v=1.1.8"></script>
+<script src="js/account.js?v=1.1.8"></script>
+<script src="js/supabase.js?v=1.1.8"></script>
+<script src="js/ui.js?v=1.1.8"></script>
+<script src="js/news.js?v=1.1.8"></script>
+<script src="js/native.js?v=1.1.8"></script>
 </body>
 </html>
 

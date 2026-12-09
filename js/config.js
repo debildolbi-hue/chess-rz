@@ -19,8 +19,8 @@
     };
 
     const config = {
-        // Сетевой брокер: WebSocket + TLS. Тот же брокер, что и в Windows-версии,
-        // но там TCP 1883, здесь WSS 8884 — топики общие.
+        // MQTT остаётся только для Windows-версии. Веб и Android играют
+        // через Supabase Realtime (см. RZNet.Realtime в net.js).
         brokerUrl: 'wss://broker.hivemq.com:8884/mqtt',
         topicPrefix: 'chessrz/rz-',
         // Глобальный рейтинг (публичный publishable key, безопасен для браузера)
