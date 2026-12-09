@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.26">
+<link rel="stylesheet" href="css/style.css?v=1.1.27">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -858,6 +858,32 @@
           по оценкам Stockfish. В публичный профиль попадают имя, аватар,
           Elo и W/L/D, достижения, а также био, страна и дебют — если включены.
         </p>
+
+        <div class="account-panel account-danger">
+          <div class="account-panel-head">
+            <h4>Удаление аккаунта</h4>
+          </div>
+          <p class="account-danger-text">
+            Профиль, статистика и публичная карточка в рейтинге удалятся
+            без возможности восстановления.
+          </p>
+          <button class="ghost-btn danger-btn" id="accountDeleteBtn" type="button">
+            Удалить аккаунт
+          </button>
+          <div class="account-delete-form" id="accountDeleteForm" hidden>
+            <label class="account-field">Пароль для подтверждения
+              <input class="field" id="accountDeletePass" type="password"
+                     maxlength="128" autocomplete="current-password"
+                     placeholder="••••••••">
+            </label>
+            <div class="account-error" id="accountDeleteError"></div>
+            <div class="account-edit-actions">
+              <button class="ghost-btn" id="accountDeleteCancel" type="button">Отмена</button>
+              <button class="primary-btn danger-btn" id="accountDeleteConfirm"
+                      type="button">Удалить навсегда</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div id="accountEdit" hidden>
@@ -945,19 +971,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.26"></script>
-<script src="js/config.js?v=1.1.26"></script>
-<script src="js/engine.js?v=1.1.26"></script>
-<script src="js/sound.js?v=1.1.26"></script>
-<script src="js/net.js?v=1.1.26"></script>
-<script src="js/sf.js?v=1.1.26"></script>
-<script src="js/achievements.js?v=1.1.26"></script>
-<script src="js/account.js?v=1.1.26"></script>
-<script src="js/supabase.js?v=1.1.26"></script>
-<script src="js/presence.js?v=1.1.26"></script>
-<script src="js/ui.js?v=1.1.26"></script>
-<script src="js/news.js?v=1.1.26"></script>
-<script src="js/native.js?v=1.1.26"></script>
+<script src="js/vendor/supabase.js?v=1.1.27"></script>
+<script src="js/config.js?v=1.1.27"></script>
+<script src="js/engine.js?v=1.1.27"></script>
+<script src="js/sound.js?v=1.1.27"></script>
+<script src="js/net.js?v=1.1.27"></script>
+<script src="js/sf.js?v=1.1.27"></script>
+<script src="js/achievements.js?v=1.1.27"></script>
+<script src="js/account.js?v=1.1.27"></script>
+<script src="js/supabase.js?v=1.1.27"></script>
+<script src="js/presence.js?v=1.1.27"></script>
+<script src="js/ui.js?v=1.1.27"></script>
+<script src="js/news.js?v=1.1.27"></script>
+<script src="js/native.js?v=1.1.27"></script>
 </body>
 </html>
 

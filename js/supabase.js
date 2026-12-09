@@ -181,6 +181,36 @@
         return rows && rows.length ? rows[0] : null;
     }
 
+    async function deleteProfile() {
+        if (!enabled) return true;
+        const session = RZAccount.getSupabaseSession();
+        if (!session || !session.access_token) return true;
+        const headers = { Authorization: 'Bearer ' + session.access_token };
+        const query = '/rest/v1/profiles?user_id=eq.' +
+            encodeURIComponent(session.user_id);
+        // Сначала убираем личные данные и скрываем строку из рейтинга.
+        try {
+            await api(query, {
+                method: 'PATCH',
+                headers,
+                body: {
+                    visible: false,
+                    avatar: '',
+                    bio: '',
+                    country: '',
+                    opening: '',
+                    achievements: [],
+                    updated_at: new Date().toISOString()
+                }
+            });
+        } catch (e) { /* RLS мог не разрешить — не критично */ }
+        // Если политика позволяет, удаляем строку полностью.
+        try {
+            await api(query, { method: 'DELETE', headers });
+        } catch (e) { /* без политики delete остаётся скрытая строка */ }
+        return true;
+    }
+
     async function syncIfPublic() {
         if (!enabled) return false;
         const account = RZAccount.current();
@@ -201,6 +231,7 @@
         fetchLeaderboard,
         searchPlayers,
         fetchPlayer,
+        deleteProfile,
         syncIfPublic
     };
 })();

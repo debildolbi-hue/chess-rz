@@ -521,6 +521,29 @@
         return { entry, stats: stripInternal(stats), accuracy: accuracyOf(stats) };
     }
 
+    async function deleteAccount(password) {
+        if (!session) throw new Error('Вход не выполнен');
+        if (!password) throw new Error('Введите пароль');
+        const id = session.id;
+        const store = loadStore();
+        const record = store[id];
+        if (!record) throw new Error('Аккаунт не найден');
+        const salt = b64ToBytes(record.salt);
+        const iter = Math.min(1000000, Math.max(10000,
+            Number(record.iter) || ITERATIONS));
+        const key = await deriveKey(password, salt, iter);
+        try {
+            await decryptStats(record, key, id);
+        } catch (e) {
+            throw new Error('Неверный пароль');
+        }
+        delete store[id];
+        saveStore(store);
+        await clearRemembered();
+        session = null;
+        return true;
+    }
+
     function clearLocalAccountData() {
         session = null;
         clearRemembered();
@@ -553,6 +576,7 @@
         getSupabaseSession,
         setSupabaseSession,
         setPublicProfile,
+        deleteAccount,
         accuracyOf,
         clearLocalAccountData
     };

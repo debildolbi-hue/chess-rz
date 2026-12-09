@@ -4327,6 +4327,55 @@
             refreshAccountUI();
             setNotice('Вы вышли из аккаунта', 2500);
         });
+        $('#accountDeleteBtn').addEventListener('click', () => {
+            const form = $('#accountDeleteForm');
+            const btn = $('#accountDeleteBtn');
+            const pass = $('#accountDeletePass');
+            $('#accountDeleteError').textContent = '';
+            form.hidden = false;
+            btn.hidden = true;
+            if (pass) {
+                pass.value = '';
+                setTimeout(() => {
+                    try { pass.focus({ preventScroll: true }); }
+                    catch (e) { pass.focus(); }
+                    const card = form.closest('.modal-card');
+                    if (card) card.scrollTop = card.scrollHeight;
+                }, 40);
+            }
+        });
+        $('#accountDeleteCancel').addEventListener('click', resetDeleteAccountForm);
+        $('#accountDeleteConfirm').addEventListener('click', async () => {
+            const cur = RZAccount.current && RZAccount.current();
+            if (!cur) return;
+            const name = cur.loginName || cur.name || '';
+            const pass = $('#accountDeletePass');
+            const err = $('#accountDeleteError');
+            const ok = $('#accountDeleteConfirm');
+            const password = pass ? pass.value : '';
+            if (!password) {
+                err.textContent = 'Введите пароль';
+                if (pass) pass.focus();
+                return;
+            }
+            ok.disabled = true;
+            err.textContent = '';
+            try {
+                if (window.RZSupabase && RZSupabase.deleteProfile) {
+                    try { await RZSupabase.deleteProfile(); }
+                    catch (e) { /* локальный аккаунт всё равно удаляем */ }
+                }
+                await RZAccount.deleteAccount(password);
+                resetDeleteAccountForm();
+                closeAccount();
+                setAccountTab('login');
+                refreshAccountUI();
+                setNotice('Аккаунт ' + name + ' удалён', 3500);
+            } catch (e) {
+                err.textContent = e.message || 'Не удалось удалить аккаунт';
+                ok.disabled = false;
+            }
+        });
         $('#btnPlayerSearch').addEventListener('click', togglePlayerSearch);
         $('#playerSearchClose').addEventListener('click', closePlayerSearch);
         $('#playerSearchInput').addEventListener('input', schedulePlayerSearch);
@@ -5100,8 +5149,22 @@
     }
 
 
+    function resetDeleteAccountForm() {
+        const form = $('#accountDeleteForm');
+        if (form) form.hidden = true;
+        const btn = $('#accountDeleteBtn');
+        if (btn) { btn.hidden = false; btn.disabled = false; }
+        const pass = $('#accountDeletePass');
+        if (pass) pass.value = '';
+        const err = $('#accountDeleteError');
+        if (err) err.textContent = '';
+        const ok = $('#accountDeleteConfirm');
+        if (ok) ok.disabled = false;
+    }
+
     function openAccount() {
         refreshAccountUI();
+        resetDeleteAccountForm();
         if (RZAccount.current()) showAccountView();
         else setAccountTab('login');
         const m = $('#accountModal');

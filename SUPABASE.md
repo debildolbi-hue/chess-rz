@@ -44,6 +44,7 @@ alter table public.profiles enable row level security;
 drop policy if exists "profiles_read" on public.profiles;
 drop policy if exists "profiles_insert_own" on public.profiles;
 drop policy if exists "profiles_update_own" on public.profiles;
+drop policy if exists "profiles_delete_own" on public.profiles;
 
 create policy "profiles_read"
   on public.profiles for select
@@ -57,6 +58,10 @@ create policy "profiles_update_own"
   on public.profiles for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+create policy "profiles_delete_own"
+  on public.profiles for delete
+  using (auth.uid() = user_id);
 ```
 
 ## 3. Как работает
@@ -73,6 +78,9 @@ create policy "profiles_update_own"
   или скрытый профиль в поиске онлайн не появляется.
 - Opt-out обновляет `visible = false`; строка остаётся у владельца, но
   пропадает из `/leaderboard`.
+- Удаление аккаунта убирает строку профиля (политика `profiles_delete_own`).
+  Если политика ещё не применена, клиент скрывает строку и очищает
+  публичные поля — карточка исчезает из рейтинга и поиска.
 - Пароль, история партий и закрытая статистика в Supabase не передаются.
 
 ## Ограничения
