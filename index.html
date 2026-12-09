@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.3">
+<link rel="stylesheet" href="css/style.css?v=1.1.4">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -101,6 +101,12 @@
       <svg class="ic"><use href="#i-chart"></use></svg>
       <span>Рейтинг</span>
     </a>
+
+    <button class="news-summary" id="newsSummary" type="button" hidden
+            aria-haspopup="dialog" aria-controls="newsModal" title="Новости Chess r/z">
+      <span class="news-kicker">Новости</span>
+      <span class="news-line" id="newsLine"></span>
+    </button>
 
     <div class="seg" id="seg" hidden>
       <div class="seg-pill" id="segPill"></div>
@@ -693,15 +699,28 @@
   </div>
 </div>
 
-<script src="js/config.js?v=1.1.3"></script>
-<script src="js/engine.js?v=1.1.3"></script>
-<script src="js/sound.js?v=1.1.3"></script>
-<script src="js/net.js?v=1.1.3"></script>
-<script src="js/sf.js?v=1.1.3"></script>
-<script src="js/account.js?v=1.1.3"></script>
-<script src="js/supabase.js?v=1.1.3"></script>
-<script src="js/ui.js?v=1.1.3"></script>
-<script src="js/native.js?v=1.1.3"></script>
+<div class="modal" id="newsModal" hidden>
+  <div class="modal-card news-card">
+    <div class="modal-head">
+      <h2>Новости Chess r/z</h2>
+      <button class="icon-btn" id="newsClose" title="Закрыть">
+        <svg class="ic"><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="news-list" id="newsList"></div>
+    <div class="news-updated" id="newsUpdated"></div>
+  </div>
+</div>
+
+<script src="js/config.js?v=1.1.4"></script>
+<script src="js/engine.js?v=1.1.4"></script>
+<script src="js/sound.js?v=1.1.4"></script>
+<script src="js/net.js?v=1.1.4"></script>
+<script src="js/sf.js?v=1.1.4"></script>
+<script src="js/account.js?v=1.1.4"></script>
+<script src="js/supabase.js?v=1.1.4"></script>
+<script src="js/ui.js?v=1.1.4"></script>
+<script src="js/news.js?v=1.1.4"></script>
+<script src="js/native.js?v=1.1.4"></script>
 </body>
 </html>
 

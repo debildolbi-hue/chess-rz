@@ -25,6 +25,7 @@
     function handleBack() {
         if (visible('#cutscene')) { click('#cutsceneSkip'); return; }
         if (visible('#reviewScreen')) { click('#rsClose'); return; }
+        if (visible('#newsModal')) { click('#newsClose'); return; }
         if (visible('#settingsModal')) { click('#btnSettingsClose'); return; }
         if (visible('#accountModal')) { click('#accountClose'); return; }
         if (visible('#promo')) {
