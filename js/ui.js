@@ -4044,7 +4044,8 @@
             return '<div class="ps-row" data-ps-idx="' + i + '" role="button" tabindex="0">' +
                 '<span class="ps-ava">' +
                 (av ? '<img src="' + escapeHtml(av) + '" alt="">' : escapeHtml(letter)) +
-                '<i class="ps-dot ' + dot + '"></i></span>' +
+                '</span>' +
+                '<i class="ps-dot ' + dot + '" aria-hidden="true"></i>' +
                 '<span class="ps-main"><span class="ps-name">' + escapeHtml(p.name) + '</span>' +
                 '<span class="ps-meta">' + escapeHtml(meta) + '</span></span>' +
                 '<span class="ps-elo">' + (Number(p.elo) || 0) + '</span>' +
@@ -4088,6 +4089,11 @@
         $('#playerAva').innerHTML = av
             ? '<img src="' + escapeHtml(av) + '" alt="">'
             : escapeHtml(letter);
+        const pDot = $('#playerDot');
+        if (pDot) {
+            pDot.className = 'ps-dot player-dot ' +
+                (p.online ? (p.status === 'idle' ? 'on' : 'busy') : '');
+        }
         $('#playerName').textContent = p.name || '';
         const games = Number(p.games) || 0;
         const onlineText = presenceText(p);
@@ -4922,6 +4928,23 @@
         }
     }
 
+    function updateAccountDot() {
+        const dot = $('#accountDot');
+        if (!dot) return;
+        const cur = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+        const selfP = window.RZPresence && RZPresence.self ? RZPresence.self() : null;
+        let cls = '';
+        if (cur && cur.stats && cur.stats.publicProfile && selfP) {
+            cls = selfP.status === 'idle' ? 'on' : 'busy';
+        }
+        dot.className = 'ps-dot account-dot ' + cls;
+        dot.title = !cur || !cur.stats || !cur.stats.publicProfile
+            ? 'Публичный профиль выключен'
+            : selfP
+                ? (selfP.status === 'idle' ? 'Online' : 'In game')
+                : 'Offline';
+    }
+
     function renderAccountProfile(cur) {
         const s = cur.stats;
         const acc = window.RZAccount ? RZAccount.accuracyOf(s) : null;
@@ -4975,6 +4998,8 @@
             avatarLetter.textContent =
                 (cur.name || '?').trim().charAt(0).toUpperCase();
         }
+
+        updateAccountDot();
 
         const stats = [
             [s.games || 0, 'Партии'],
@@ -5178,6 +5203,7 @@
                     const input = $('#playerSearchInput');
                     runPlayerSearch(input ? input.value : '');
                 }
+                updateAccountDot();
             };
             RZPresence.onInvite = showInvite;
             RZPresence.onDecline = p => {
