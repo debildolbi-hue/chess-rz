@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.22">
+<link rel="stylesheet" href="css/style.css?v=1.1.23">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -284,6 +284,12 @@
               <div class="banner-score" id="bannerScore">1–0</div>
             </div>
             <div class="banner-text" id="bannerText"></div>
+            <div class="banner-actions" id="bannerActions" hidden>
+              <button class="primary-btn" id="bannerReport" type="button">
+                <svg class="ic"><use href="#i-chart"></use></svg>
+                <span id="bannerReportLabel">Отчёт о партии</span>
+              </button>
+            </div>
             <div class="banner-hint" id="bannerHint"></div>
           </div>
         </div>
@@ -305,8 +311,8 @@
         <div class="status"><span class="status-dot" id="statusDot"></span>
           <span id="statusText">Ход белых</span></div>
         <div class="grow"></div>
-        <button class="ghost-btn" id="btnReview" hidden title="Разбор партии">
-          <svg class="ic"><use href="#i-chart"></use></svg><span>Разбор партии</span>
+        <button class="ghost-btn" id="btnReview" hidden title="Отчёт о партии">
+          <svg class="ic"><use href="#i-chart"></use></svg><span>Отчёт о партии</span>
         </button>
         <button class="ghost-btn" id="btnPgn">
           <svg class="ic"><use href="#i-copy"></use></svg><span>Копировать PGN</span>
@@ -589,7 +595,7 @@
       <button type="button" data-more-act="pgn">
         <svg class="ic"><use href="#i-copy"></use></svg><span>PGN</span></button>
       <button type="button" data-more-act="review" id="mobileMoreReview">
-        <svg class="ic"><use href="#i-chart"></use></svg><span>Разбор партии</span></button>
+        <svg class="ic"><use href="#i-chart"></use></svg><span>Отчёт</span></button>
     </div>
     <div class="mobile-more-panel" id="mobileMorePanel" hidden>
       <div id="mobileMoreSlot"></div>
@@ -657,7 +663,7 @@
   <div class="rs-inner">
     <header class="rs-head">
       <div>
-        <h2>Разбор партии</h2>
+        <h2>Отчёт о партии</h2>
         <div class="rs-sub" id="rsSub"></div>
       </div>
       <button class="ghost-btn small" id="rsClose">← К партии</button>
@@ -939,19 +945,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.22"></script>
-<script src="js/config.js?v=1.1.22"></script>
-<script src="js/engine.js?v=1.1.22"></script>
-<script src="js/sound.js?v=1.1.22"></script>
-<script src="js/net.js?v=1.1.22"></script>
-<script src="js/sf.js?v=1.1.22"></script>
-<script src="js/achievements.js?v=1.1.22"></script>
-<script src="js/account.js?v=1.1.22"></script>
-<script src="js/supabase.js?v=1.1.22"></script>
-<script src="js/presence.js?v=1.1.22"></script>
-<script src="js/ui.js?v=1.1.22"></script>
-<script src="js/news.js?v=1.1.22"></script>
-<script src="js/native.js?v=1.1.22"></script>
+<script src="js/vendor/supabase.js?v=1.1.23"></script>
+<script src="js/config.js?v=1.1.23"></script>
+<script src="js/engine.js?v=1.1.23"></script>
+<script src="js/sound.js?v=1.1.23"></script>
+<script src="js/net.js?v=1.1.23"></script>
+<script src="js/sf.js?v=1.1.23"></script>
+<script src="js/achievements.js?v=1.1.23"></script>
+<script src="js/account.js?v=1.1.23"></script>
+<script src="js/supabase.js?v=1.1.23"></script>
+<script src="js/presence.js?v=1.1.23"></script>
+<script src="js/ui.js?v=1.1.23"></script>
+<script src="js/news.js?v=1.1.23"></script>
+<script src="js/native.js?v=1.1.23"></script>
 </body>
 </html>
 

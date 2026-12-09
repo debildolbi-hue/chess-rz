@@ -279,7 +279,6 @@
         reviewSummary: null,
         reviewToken: 0,
         reviewData: null,
-        reviewAutoTimer: null,
         drag: null,
         dragSuppressUntil: 0,
         evalWhiteCp: 0,
@@ -1133,7 +1132,12 @@
             reviewBtn.hidden = !S.over || !S.san.length;
             reviewBtn.disabled = S.reviewLoading;
             const label = reviewBtn.querySelector('span');
-            if (label) label.textContent = S.reviewLoading ? 'Анализ…' : 'Разбор партии';
+            if (label) label.textContent = S.reviewLoading ? 'Готовим отчёт…' : 'Отчёт о партии';
+        }
+        const bannerLbl = $('#bannerReportLabel');
+        if (bannerLbl) {
+            bannerLbl.textContent = S.reviewLoading
+                ? 'Готовим отчёт…' : 'Отчёт о партии';
         }
 
         const mResign = $('[data-mobile-act="resign"]');
@@ -1201,13 +1205,20 @@
             S.result === 1 ? '1–0' : S.result === -1 ? '0–1'
             : S.result === 2 ? '½–½' : '';
         $('#bannerText').textContent = S.overText || '';
+        const actions = $('#bannerActions');
+        if (actions) actions.hidden = !S.san.length;
+        const repLabel = $('#bannerReportLabel');
+        if (repLabel) {
+            repLabel.textContent = S.reviewLoading
+                ? 'Готовим отчёт…' : 'Отчёт о партии';
+        }
         let hint = '';
         if (S.mode === MODE.NET) {
             if (S.rematchIn) hint = 'Соперник предлагает реванш';
             else if (S.rematchOut) hint = 'Ждём ответа соперника на реванш…';
-            else hint = '«Реванш» — справа сверху, «Разбор партии» — внизу';
+            else hint = '«Реванш» — справа сверху';
         } else {
-            hint = '«Новая партия» — справа сверху, «Разбор партии» — внизу';
+            hint = '«Новая партия» — справа сверху';
         }
         $('#bannerHint').textContent = hint;
         b.hidden = false;
@@ -1392,8 +1403,6 @@
         S.reviewSummary = null;
         S.reviewToken = (S.reviewToken || 0) + 1;
         S.reviewData = null;
-        clearTimeout(S.reviewAutoTimer);
-        S.reviewAutoTimer = null;
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
         S.accountRecorded = false;
@@ -1702,7 +1711,6 @@
         updateButtons();
         render();
         recordAccountGame(result);
-        scheduleAutoReview();
     }
 
     // --------------------------------------------------------
@@ -2024,6 +2032,11 @@
         renderStatus();
         updateButtons();
         const expectFen = E.toFEN(S.game.pos);
+        // Компьютер «думает» по-человечески: пауза растёт с уровнем,
+        // но остаётся в разумных пределах.
+        const rating = Number(S.rating) || 1200;
+        const base = isLegends() ? 950 : 600 + Math.min(650, rating / 5);
+        const thinkMs = Math.round(base + Math.random() * 500);
         setTimeout(() => {
             // Позиция могла измениться (новая партия, отмена, сеть)
             if (S.over || !vsComputer() || E.toFEN(S.game.pos) !== expectFen) {
@@ -2044,7 +2057,7 @@
             S.thinking = false;
             if (m) applyMove(m);
             else renderStatus();
-        }, 60);
+        }, thinkMs);
     }
 
     // --------------------------------------------------------
@@ -2555,7 +2568,7 @@
         if (bestEl) {
             if (ply >= S.game.moves.length) {
                 bestEl.innerHTML = '<span class="rs-best-title">Партия завершена</span>' +
-                    (S.overText || 'Разбор закончен. Перейдите к любому ходу.');
+                    (S.overText || 'Отчёт готов. Перейдите к любому ходу.');
             } else {
                 const bestSan = d.bestSan[ply];
                 const played = S.san[ply];
@@ -2581,7 +2594,7 @@
         if (comment) {
             if (ply === 0) {
                 comment.innerHTML = '<div class="rs-comment-head"><span class="rs-comment-move">Начальная позиция</span></div>' +
-                    '<div class="rs-comment-text">Разбор показывает оценку каждого хода и подсказывает, где можно было сыграть точнее. Нажимайте на ходы или график, чтобы перейти к нужному моменту.</div>';
+                    '<div class="rs-comment-text">Отчёт показывает оценку каждого хода и подсказывает, где можно было сыграть точнее. Нажимайте на ходы или график, чтобы перейти к нужному моменту.</div>';
             } else if (ply <= S.game.moves.length) {
                 const idx = ply - 1;
                 const c = d.comments[idx];
@@ -2793,24 +2806,6 @@
         if (txt) txt.textContent = label || ('Анализ ' + done + '/' + total);
     }
 
-    function scheduleAutoReview() {
-        clearTimeout(S.reviewAutoTimer);
-        S.reviewAutoTimer = null;
-        if (isNetGame()) return;
-        if (!S.over || !S.san.length) return;
-        S.reviewAutoTimer = setTimeout(() => {
-            S.reviewAutoTimer = null;
-            if (!S.over || !S.san.length) return;
-            const screen = $('#reviewScreen');
-            if (screen && !screen.hidden) return;
-            const settings = $('#settingsModal');
-            if (settings && !settings.hidden) return;
-            const account = $('#accountModal');
-            if (account && !account.hidden) return;
-            openReview();
-        }, 1400);
-    }
-
     async function runReview() {
         if (!S.over || !S.san.length) return;
         if (S.reviewData && S.reviewData.loading) {
@@ -2917,13 +2912,13 @@
         data.ply = S.game.moves.length;
         renderReviewReport();
         updateButtons();
-        setNotice('Разбор готов: точность ' + data.accuracy[E.WHITE] + '% / ' +
+        setNotice('Отчёт готов: точность ' + data.accuracy[E.WHITE] + '% / ' +
             data.accuracy[E.BLACK] + '%.', 4500);
     }
 
     function openReview() {
         if (!S.over) {
-            setNotice('Разбор доступен после окончания партии', 3000);
+            setNotice('Отчёт доступен после окончания партии', 3000);
             return;
         }
         if (!S.san.length) return;
@@ -4483,6 +4478,8 @@
         $('#btnPgn').addEventListener('click', () => copyText(buildPgn()));
         $('#btnAnalyze').addEventListener('click', analyze);
         $('#btnReview').addEventListener('click', openReview);
+        const bannerReport = $('#bannerReport');
+        if (bannerReport) bannerReport.addEventListener('click', openReview);
         $('#rsClose').addEventListener('click', closeReview);
         $('#rsProgressHide').addEventListener('click', closeReview);
         $('#rsGraph').addEventListener('click', onReviewGraphClick);

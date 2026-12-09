@@ -761,6 +761,12 @@ body.center-board .sidebar {
 .banner-title.lose { color: var(--red); }
 .banner-score { font-size: 26px; font-weight: 700; letter-spacing: .5px; }
 .banner-text { color: var(--muted); margin-top: 4px; }
+.banner-actions {
+  display: flex;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+.banner-actions .primary-btn { padding: 8px 14px; font-size: 13.5px; }
 .banner-hint { color: var(--dim); font-size: 12.5px; margin-top: 10px; }
 
 /* ---------------- Нижняя панель доски ---------------- */
