@@ -1725,15 +1725,13 @@
         updateSeg();
         renderMaterial();
 
-        // Пешка падает и приземляется; удар совпадает с пиком menu.mp3
+        // Пешка падает и приземляется.
         const art = $('#homeArt');
         if (art) {
             art.classList.remove('drop');
             void art.offsetWidth;
             art.classList.add('drop');
         }
-        clearTimeout(showHome._sound);
-        showHome._sound = setTimeout(() => SND.play('menu'), 460);
         clearTimeout(showHome._sparks);
         showHome._sparks = setTimeout(spawnPawnSparks, 640);
     }

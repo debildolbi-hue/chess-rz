@@ -826,20 +826,42 @@ html.design-v2 .eval-bar { width: 24px; }
 /* Clean main menu layout (overrides the two-column hero above) */
 html.design-v2 .home {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 920px;
-  min-height: calc(100vh - 150px);
-  padding: 72px 24px 0;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  min-height: calc(100vh - 120px);
+  padding: 56px 48px 170px;
   gap: 0;
+  justify-items: start;
 }
 
 html.design-v2 .home-body {
   grid-row: auto;
   width: 100%;
   max-width: 760px;
-  margin: 0 auto;
+  margin: 0;
   padding-top: 0;
+  position: static;
+}
+
+html.design-v2 .home-beta {
+  position: absolute;
+  left: 48px;
+  bottom: 44px;
+  z-index: 2;
+  margin: 0;
+  max-width: 560px;
+}
+
+html.design-v2 .home-foot {
+  display: none !important;
 }
 
 @media (max-width: 560px) {
-  html.design-v2 .home { padding: 28px 8px 54px; }
+  html.design-v2 .home { padding: 28px 18px 150px; }
+  html.design-v2 .home-beta {
+    left: 18px;
+    bottom: 28px;
+    max-width: calc(100% - 36px);
+  }
 }
