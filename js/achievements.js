@@ -4,10 +4,9 @@
 (function () {
     'use strict';
 
-    const LEGEND_IDS = ['romzzzeus', 'mellstroy', 'levi-mittens',
+    const LEGEND_IDS = ['mellstroy', 'levi-mittens',
         'jeffrey', 'ringo', 'sunflower'];
     const LEGEND_NAMES = {
-        romzzzeus: 'romzzzeus',
         mellstroy: 'MELLSTROY',
         'levi-mittens': 'Levi и Mittens',
         jeffrey: 'JEFFREY EPSTEIN',
@@ -15,7 +14,6 @@
         sunflower: 'Sunflower'
     };
     const LEGEND_IMAGES = {
-        romzzzeus: 'assets/legends/romzzzeus.png',
         mellstroy: 'assets/legends/mellstroy.png',
         'levi-mittens': 'assets/legends/levi-mittens.png',
         jeffrey: 'assets/legends/epstein.png',
@@ -92,12 +90,6 @@
             test: s => (Number(s.blunderGame) || 0) >= 10
         },
         {
-            id: 'legend_romzzzeus', img: LEGEND_IMAGES.romzzzeus,
-            name: LEGEND_NAMES.romzzzeus,
-            desc: 'Победа без подсказок и отмен',
-            test: s => (Number(legendWins(s).romzzzeus) || 0) >= 1
-        },
-        {
             id: 'legend_mellstroy', img: LEGEND_IMAGES.mellstroy,
             name: LEGEND_NAMES.mellstroy,
             desc: 'Победа без подсказок и отмен',
@@ -129,7 +121,7 @@
         },
         {
             id: 'legend_all', icon: '🏆', name: 'Все особые гости',
-            desc: 'Победите всех шестерых без подсказок и отмен',
+            desc: 'Победите всех пятерых без подсказок и отмен',
             test: (s) => {
                 const w = legendWins(s);
                 return LEGEND_IDS.every(id => (Number(w[id]) || 0) >= 1);

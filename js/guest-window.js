@@ -6,7 +6,6 @@
     'use strict';
 
     const ABILITY = {
-        romzzzeus: 'Ловушки и нестандартные ходы',
         mellstroy: 'Колесо фортуны меняет партию',
         'levi-mittens': 'Лазер за грубую ошибку',
         jeffrey: 'Забирает пешку каждые 3 хода',

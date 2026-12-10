@@ -25,41 +25,6 @@
     //  Особые гости: характер, сила и реплики
     // --------------------------------------------------------
     const LEGENDS = {
-        romzzzeus: {
-            id: 'romzzzeus',
-            name: 'romzzzeus',
-            short: 'romzzzeus',
-            meta: 'VOV4IK · 1500 Elo',
-            rating: 1500,
-            depth: 3,
-            spread: 90,
-            style: 'trap',
-            avatar: 'assets/legends/romzzzeus.png',
-            introQuotes: [
-                { text: 'хотите посмотреть что этот долбаеб за час написал?', source: 'VOV4IK' }
-            ],
-            introSays: [
-                'хотите посмотреть что этот долбаеб за час написал?'
-            ],
-            quotes: {
-                start: [
-                    'я то отсосу быстро и сплюну, а вы еще долго не отмоете свой член от моих слюней',
-                    'го выебываться'
-                ],
-                move: [
-                    'прокни',
-                    'я видел такое у Хикару'
-                ],
-                check: ['шах'],
-                mistake: [
-                    'долбаеб',
-                    'ларп'
-                ],
-                win: ['GG'],
-                lose: ['как я и говорил'],
-                draw: ['GG WP']
-            }
-        },
         mellstroy: {
             id: 'mellstroy',
             name: 'MELLSTROY',
