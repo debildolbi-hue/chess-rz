@@ -974,6 +974,10 @@
         const pre = S.premove;
         if (!pre) return;
         if (S.over || S.animating || S.reviewPly >= 0) return;
+        if (S.wheelOpen || S.mandomOpen || S.netSunBuy) {
+            setTimeout(tryExecutePremove, 250);
+            return;
+        }
         if (S.game.pos.side !== myColor()) return;
         S.premove = null;
         const moves = E.legalMoves(S.game.pos).filter(m =>
@@ -1942,10 +1946,10 @@
             let moveGrade = grade;
             try {
                 if (moveGrade < 0)
-                    moveGrade = E.gradeMove(before, m, 2, ply).grade;
+                    moveGrade = E.gradeMove(before, m, 3, ply).grade;
             } catch (e) { /* ignore */ }
             if (CFG.settings.grades && moveGrade >= 0) grade = moveGrade;
-            const blunder = moveGrade === E.G_BLUNDER ? 1 : 0;
+            const blunder = moveGrade >= E.G_MISS ? 1 : 0;
             opts.blunder = !!blunder;
             const sun = S.pendingSun;
             const sunPart = sun
@@ -5305,6 +5309,8 @@
         setNotice(owner === S.onlineColor
             ? 'Jeffrey забрал пешку соперника'
             : 'Jeffrey соперника забрал вашу пешку', 2800);
+        jeffStealSound();
+        SND.playFor('laugh', 2500);
         animateJeffSteal(from, to, victim * E.PAWN, owner * E.PAWN);
     }
 
@@ -5433,7 +5439,10 @@
             S.netAbilityMe === 'sunflower' && !S.over &&
             S.game.pos.side === S.onlineColor;
         panel.hidden = !show;
-        if (!show) return;
+        if (!show) {
+            S.netSunBuy = 0;
+            return;
+        }
         const bank = netSunBank(S.onlineColor);
         const count = $('#netSunCount');
         if (count) count.textContent = bank;
