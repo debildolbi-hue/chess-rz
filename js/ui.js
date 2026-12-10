@@ -6347,6 +6347,7 @@
     let friendsCache = [];
     let friendsView = [];
     let friendsToken = 0;
+    let friendsTableMissing = false;
     let playerFriendBusy = false;
     let pendingInvite = null;
 
@@ -6726,7 +6727,15 @@
         if (!window.RZSupabase || !RZSupabase.enabled)
             throw new Error('Supabase не настроен');
         const token = ++friendsToken;
-        const list = await RZSupabase.fetchFriends();
+        let list;
+        try {
+            list = await RZSupabase.fetchFriends();
+        } catch (e) {
+            if (/Could not find the table|does not exist|schema cache/i
+                .test(String(e && e.message || ''))) friendsTableMissing = true;
+            throw e;
+        }
+        friendsTableMissing = false;
         if (token !== friendsToken) return friendsCache;
         friendsCache = (list || []).slice();
         return friendsCache;
@@ -6734,8 +6743,9 @@
 
     async function refreshFriendsBadge() {
         const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
-        if (!me || !window.RZSupabase || !RZSupabase.enabled) {
-            friendsCache = [];
+        if (!me || !window.RZSupabase || !RZSupabase.enabled ||
+            friendsTableMissing) {
+            if (!me) friendsCache = [];
             syncFriendsBadge();
             return;
         }
@@ -6756,6 +6766,7 @@
         const modal = $('#friendsModal');
         if (!modal) return;
         friendsOpen = true;
+        friendsTableMissing = false;
         closePlayerSearch();
         const sub = $('#friendsSub');
         const empty = $('#friendsEmpty');
