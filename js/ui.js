@@ -435,9 +435,13 @@
         rps: null,
         netAbilityMe: '',
         netAbilityOpp: '',
+        netBanMe: '',
+        netBanOpp: '',
         netPregamePending: null,
         netLastPregame: 0,
         netLastRps: 0,
+        netLastBan: 0,
+        netLastPick: 0,
         netLastColor: 0,
         colorScheduled: null,
         pendingSun: null,
@@ -4762,9 +4766,13 @@
         };
         S.netAbilityMe = '';
         S.netAbilityOpp = '';
+        S.netBanMe = '';
+        S.netBanOpp = '';
         S.netPregamePending = null;
         S.netLastPregame = performance.now();
         S.netLastRps = 0;
+        S.netLastBan = 0;
+        S.netLastPick = 0;
         S.netLastColor = 0;
         S.colorScheduled = null;
         S.pendingSun = null;
@@ -4803,8 +4811,10 @@
         if (!title || !sub || !score || !rps || !reveal ||
             !abilities || !colors || !wait) return;
 
+        const bothBanned = !!(S.netBanMe && S.netBanOpp);
         const bothPicked = !!(S.netAbilityMe && S.netAbilityOpp);
         const phase = !r.winner ? 'rps'
+            : !bothBanned ? 'ban'
             : !bothPicked ? 'ability' : 'color';
 
         score.textContent = 'Вы ' + r.my + ' : ' + r.opp +
@@ -4842,6 +4852,35 @@
             return;
         }
 
+        if (phase === 'ban') {
+            title.textContent = 'Бан героев';
+            sub.textContent = 'Победитель RPS банит первым, затем соперник. Забаненный герой недоступен обоим.';
+            abilities.hidden = false;
+            const banTurn = !S.netBanMe && (
+                r.winner === 'me' || !!S.netBanOpp);
+            abilities.innerHTML = NET_ABILITIES.map(a => {
+                const mine = a.id === S.netBanMe;
+                const theirs = a.id === S.netBanOpp;
+                const banned = mine || theirs;
+                const can = banTurn && !banned;
+                const note = banned
+                    ? (mine ? ' · ваш бан' : ' · бан соперника')
+                    : '';
+                return '<button class="pg-ability' +
+                    (banned ? ' is-banned' : '') + '" type="button"' +
+                    ' data-ban="' + a.id + '"' +
+                    (can ? '' : ' disabled') + '>' +
+                    '<img src="' + a.avatar + '" alt="">' +
+                    '<span><span class="pga-name">' + a.name + note +
+                    '</span>' +
+                    '<span class="pga-desc">' + a.desc + '</span></span></button>';
+            }).join('');
+            wait.textContent = banTurn ? 'Забаньте одного героя'
+                : (S.netBanMe ? 'Соперник выбирает бан…'
+                    : 'Соперник банит первым…');
+            return;
+        }
+
         if (phase === 'ability') {
             title.textContent = 'Выбор способности';
             sub.textContent = 'Победитель RPS выбирает первым, затем проигравший из оставшихся.';
@@ -4849,15 +4888,20 @@
             const myTurn = !S.netAbilityMe && (
                 r.winner === 'me' || !!S.netAbilityOpp);
             abilities.innerHTML = NET_ABILITIES.map(a => {
-                const taken = a.id === S.netAbilityMe ||
+                const banned = a.id === S.netBanMe ||
+                    a.id === S.netBanOpp;
+                const taken = banned || a.id === S.netAbilityMe ||
                     a.id === S.netAbilityOpp;
                 const can = myTurn && !taken;
-                return '<button class="pg-ability" type="button"' +
+                const note = banned ? ' · забанен'
+                    : taken ? ' · выбрано' : '';
+                return '<button class="pg-ability' +
+                    (banned ? ' is-banned' : '') + '" type="button"' +
                     ' data-ability="' + a.id + '"' +
                     (can ? '' : ' disabled') + '>' +
                     '<img src="' + a.avatar + '" alt="">' +
-                    '<span><span class="pga-name">' + a.name +
-                    (taken ? ' · выбрано' : '') + '</span>' +
+                    '<span><span class="pga-name">' + a.name + note +
+                    '</span>' +
                     '<span class="pga-desc">' + a.desc + '</span></span></button>';
             }).join('');
             wait.textContent = myTurn
@@ -4919,10 +4963,25 @@
         }, 1400);
     }
 
+    function banNetHero(id) {
+        if (!S.netPregame || !S.rps || S.rps.winner == null) return;
+        if (!netAbilityById(id)) return;
+        if (S.netBanMe) return;
+        if (id === S.netBanMe || id === S.netBanOpp) return;
+        const myTurn = S.rps.winner === 'me' || !!S.netBanOpp;
+        if (!myTurn) return;
+        S.netBanMe = id;
+        netSendBurst('BAN',
+            (S.rps.winner === 'me' ? 'winner' : 'loser') + '|' + id, 5);
+        renderNetPregame();
+    }
+
     function pickNetAbility(id) {
         if (!S.netPregame || !S.rps || S.rps.winner == null) return;
+        if (!S.netBanMe || !S.netBanOpp) return;
         if (S.netAbilityMe || S.netAbilityOpp === id ||
             S.netAbilityMe === id || !netAbilityById(id)) return;
+        if (id === S.netBanMe || id === S.netBanOpp) return;
         const myTurn = !S.netAbilityMe && (
             S.rps.winner === 'me' || !!S.netAbilityOpp);
         if (!myTurn) return;
@@ -5175,6 +5234,18 @@
                 netSend('RPS', S.rps.round + '|' + S.rps.myChoice);
                 S.netLastRps = now;
             }
+            const role = S.rps.winner === 'me' ? 'winner' : 'loser';
+            if (S.rps.winner && S.netBanMe && !S.netBanOpp &&
+                now - S.netLastBan > 900) {
+                netSend('BAN', role + '|' + S.netBanMe);
+                S.netLastBan = now;
+            }
+            if (S.rps.winner && S.netBanMe && S.netBanOpp &&
+                S.netAbilityMe && !S.netAbilityOpp &&
+                now - S.netLastPick > 900) {
+                netSend('PICK', role + '|' + S.netAbilityMe);
+                S.netLastPick = now;
+            }
         }
         if (S.colorScheduled && Date.now() < S.colorScheduled.until &&
             now - S.netLastColor > 900) {
@@ -5209,6 +5280,8 @@
         if (S.netMode !== 'abilities') {
             S.netAbilityMe = '';
             S.netAbilityOpp = '';
+            S.netBanMe = '';
+            S.netBanOpp = '';
         }
         S.colorScheduled = null;
         showNetPregame(false);
@@ -5762,7 +5835,11 @@
         S.rps = null;
         S.netAbilityMe = '';
         S.netAbilityOpp = '';
+        S.netBanMe = '';
+        S.netBanOpp = '';
         S.colorScheduled = null;
+        S.netLastBan = 0;
+        S.netLastPick = 0;
         S.pendingSun = null;
         S.netSunBuy = 0;
         if (S.netPassTimer) {
@@ -5880,11 +5957,28 @@
             return;
         }
 
-        if (type === 'PICK') {
+        if (type === 'BAN') {
             if (!S.netPregame || !S.rps || !S.rps.winner) return;
             const p = String(msg.payload || '').split('|');
             const role = p[0], id = p[1];
             if (!netAbilityById(id)) return;
+            const banner = role === 'winner' ? S.rps.winner
+                : (S.rps.winner === 'me' ? 'opp' : 'me');
+            if (banner !== 'opp' || S.netBanOpp) return;
+            // Победитель RPS банит первым.
+            if (S.rps.winner === 'me' && !S.netBanMe) return;
+            S.netBanOpp = id;
+            renderNetPregame();
+            return;
+        }
+
+        if (type === 'PICK') {
+            if (!S.netPregame || !S.rps || !S.rps.winner) return;
+            if (!S.netBanMe || !S.netBanOpp) return;
+            const p = String(msg.payload || '').split('|');
+            const role = p[0], id = p[1];
+            if (!netAbilityById(id)) return;
+            if (id === S.netBanMe || id === S.netBanOpp) return;
             if (id === S.netAbilityMe || id === S.netAbilityOpp) return;
             const picker = role === 'winner' ? S.rps.winner
                 : (S.rps.winner === 'me' ? 'opp' : 'me');
@@ -6968,6 +7062,8 @@
             if (b) rpsChoice(b.dataset.rps);
         });
         $('#pgAbilities').addEventListener('click', ev => {
+            const ban = ev.target.closest('[data-ban]');
+            if (ban) { banNetHero(ban.dataset.ban); return; }
             const b = ev.target.closest('[data-ability]');
             if (b) pickNetAbility(b.dataset.ability);
         });

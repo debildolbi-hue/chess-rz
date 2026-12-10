@@ -2398,6 +2398,15 @@ body.intro-open { overflow: hidden; }
   background: linear-gradient(160deg, #2c3340, #1a1f28);
 }
 .pg-ability:disabled { opacity: .38; cursor: default; }
+.pg-ability.is-banned {
+  border-color: rgba(198, 94, 94, .45);
+  background: linear-gradient(160deg, #2a1d20, #171216);
+}
+.pg-ability.is-banned img {
+  filter: grayscale(1) brightness(.75);
+  border-color: rgba(198, 94, 94, .55);
+}
+.pg-ability.is-banned .pga-name { color: #e0a0a0; }
 .pg-ability img {
   width: 44px;
   height: 44px;
