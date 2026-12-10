@@ -4,12 +4,9 @@
 (function () {
     'use strict';
 
-    const LEGEND_IDS = ['fischer', 'carlsen', 'nakamura', 'romzzzeus',
-        'mellstroy', 'levi-mittens', 'jeffrey', 'ringo'];
+    const LEGEND_IDS = ['romzzzeus', 'mellstroy', 'levi-mittens',
+        'jeffrey', 'ringo'];
     const LEGEND_NAMES = {
-        fischer: 'Фишер',
-        carlsen: 'Карлсен',
-        nakamura: 'Накамура',
         romzzzeus: 'romzzzeus',
         mellstroy: 'MELLSTROY',
         'levi-mittens': 'Levi и Mittens',
@@ -17,9 +14,6 @@
         ringo: 'Ringo Roadagain'
     };
     const LEGEND_IMAGES = {
-        fischer: 'assets/legends/fischer.png',
-        carlsen: 'assets/legends/carlsen.png',
-        nakamura: 'assets/legends/nakamura.png',
         romzzzeus: 'assets/legends/romzzzeus.png',
         mellstroy: 'assets/legends/mellstroy.png',
         'levi-mittens': 'assets/legends/levi-mittens.png',
@@ -83,7 +77,7 @@
         },
         {
             id: 'allmodes', icon: '🌍', name: 'Все режимы',
-            desc: 'AI, LEGENDS и сеть',
+            desc: 'AI, особые гости и сеть',
             test: (s) => {
                 const hist = Array.isArray(s.history) ? s.history : [];
                 const modes = new Set(hist.map(e => e.mode).filter(Boolean));
@@ -94,24 +88,6 @@
             id: 'blunders10', icon: '🙈', name: 'Гроссмейстер зевков',
             desc: '10 зевков в одной партии',
             test: s => (Number(s.blunderGame) || 0) >= 10
-        },
-        {
-            id: 'legend_fischer', img: LEGEND_IMAGES.fischer,
-            name: LEGEND_NAMES.fischer,
-            desc: 'Победа без подсказок и отмен',
-            test: s => (Number(legendWins(s).fischer) || 0) >= 1
-        },
-        {
-            id: 'legend_carlsen', img: LEGEND_IMAGES.carlsen,
-            name: LEGEND_NAMES.carlsen,
-            desc: 'Победа без подсказок и отмен',
-            test: s => (Number(legendWins(s).carlsen) || 0) >= 1
-        },
-        {
-            id: 'legend_nakamura', img: LEGEND_IMAGES.nakamura,
-            name: LEGEND_NAMES.nakamura,
-            desc: 'Победа без подсказок и отмен',
-            test: s => (Number(legendWins(s).nakamura) || 0) >= 1
         },
         {
             id: 'legend_romzzzeus', img: LEGEND_IMAGES.romzzzeus,
@@ -144,8 +120,8 @@
             test: s => (Number(legendWins(s).ringo) || 0) >= 1
         },
         {
-            id: 'legend_all', icon: '🏆', name: 'Все легенды',
-            desc: 'Победите всех восьми без подсказок и отмен',
+            id: 'legend_all', icon: '🏆', name: 'Все особые гости',
+            desc: 'Победите всех пятерых без подсказок и отмен',
             test: (s) => {
                 const w = legendWins(s);
                 return LEGEND_IDS.every(id => (Number(w[id]) || 0) >= 1);

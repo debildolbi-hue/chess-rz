@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.50">
+<link rel="stylesheet" href="css/style.css?v=1.1.51">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -140,7 +140,7 @@
     <div class="seg" id="seg" hidden>
       <div class="seg-pill" id="segPill"></div>
       <button data-mode="ai">С компьютером</button>
-      <button data-mode="legends" class="legends-btn">LEGENDS</button>
+      <button data-mode="legends" class="legends-btn">SPECIAL GUEST'S</button>
       <button data-mode="net">Сеть</button>
     </div>
 
@@ -174,9 +174,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.50" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.51" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.50" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.51" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -192,7 +192,7 @@
             <i>✧</i><i>✦</i>
           </span>
         </div>
-        <p class="home-tagline">Легенды, компьютер и друзья — за одной доской</p>
+        <p class="home-tagline">Особые гости, компьютер и друзья — за одной доской</p>
       </header>
 
       <div class="home-beta">
@@ -203,18 +203,18 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/ringo.png?v=1.1.50" alt="Ringo Roadagain"
+          <img src="assets/legends/ringo.png?v=1.1.51" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/epstein.png?v=1.1.50" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/epstein.png?v=1.1.51" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.1.50" alt="MELLSTROY"
+          <img src="assets/legends/mellstroy.png?v=1.1.51" alt="MELLSTROY"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.50" alt="chopped Levi и Mittens"
+          <img src="assets/legends/levi-mittens.png?v=1.1.51" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
-          <span class="hf-phrase">Встречайте новых легенд: Ringo Roadagain, JEFFREY EPSTEIN, MELLSTROY и chopped Levi и Mittens!</span>
-          <span class="hf-phrase-sub">Дуэлянт со сломанным временем, тёмная лошадка, стример и человек с котом — четыре новых характера за доской.</span>
+          <span class="hf-phrase">Встречайте новых особых гостей: Ringo Roadagain, JEFFREY EPSTEIN, MELLSTROY и chopped Levi и Mittens!</span>
+          <span class="hf-phrase-sub">Дуэлянт со сломанным временем, тёмная лошадка, стример и человек с котом — четыре новых особых гостя за доской.</span>
         </span>
         <span class="hf-actions">
           <button class="hf-play" id="homeLegendsPlay">Играть
@@ -416,7 +416,7 @@
         <div class="diff-scale"><span>100</span><span>3000</span></div>
       </div>
 
-      <!-- Реплика легенды -->
+      <!-- Реплика особого гостя -->
       <div class="legend-say" id="legendSay" hidden>
         <img class="legend-say-avatar" id="legendSayAvatar" alt="">
         <div class="legend-say-text" id="legendSayText"></div>
@@ -457,58 +457,10 @@
 
       <div class="footer-note" id="notice"></div>
 
-      <!-- Лобби LEGENDS -->
+      <!-- Лобби SPECIAL GUEST'S -->
       <div class="panel legends" id="legendsPanel" hidden>
-        <h2>LEGENDS</h2>
-        <div class="legends-sub">Сыграйте с легендой шахмат</div>
-
-        <div class="legend-card" data-legend="fischer">
-          <div class="legend-media">
-            <img class="legend-portrait" src="assets/legends/fischer.png" alt="Бобби Фишер">
-            <span class="legend-glow"></span>
-          </div>
-          <div class="legend-info">
-            <div class="legend-name">Бобби Фишер</div>
-            <div class="legend-meta">11-й чемпион мира · 1972–1975</div>
-            <div class="legend-quote">«Я не верю в психологию. Я верю в хорошие ходы.»</div>
-            <div class="legend-actions">
-              <button class="primary-btn legend-play" data-play="fischer">Играть</button>
-              <button class="ghost-btn small" data-intro="fischer">▶ Вступление</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="legend-card" data-legend="nakamura">
-          <div class="legend-media">
-            <img class="legend-portrait" src="assets/legends/nakamura.png" alt="Хикару Накамура">
-            <span class="legend-glow"></span>
-          </div>
-          <div class="legend-info">
-            <div class="legend-name">Хикару Накамура</div>
-            <div class="legend-meta">5-кратный чемпион США · блиц</div>
-            <div class="legend-quote">«Слишком медленно. Давай быстрее.»</div>
-            <div class="legend-actions">
-              <button class="primary-btn legend-play" data-play="nakamura">Играть</button>
-              <button class="ghost-btn small" data-intro="nakamura">▶ Вступление</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="legend-card" data-legend="carlsen">
-          <div class="legend-media">
-            <img class="legend-portrait" src="assets/legends/carlsen.png" alt="Магнус Карлсен">
-            <span class="legend-glow"></span>
-          </div>
-          <div class="legend-info">
-            <div class="legend-name">Магнус Карлсен</div>
-            <div class="legend-meta">16-й чемпион мира · рейтинг 2882</div>
-            <div class="legend-quote">«Я не играю идеально. Я играю лучше соперника.»</div>
-            <div class="legend-actions">
-              <button class="primary-btn legend-play" data-play="carlsen">Играть</button>
-              <button class="ghost-btn small" data-intro="carlsen">▶ Вступление</button>
-            </div>
-          </div>
-        </div>
+        <h2>SPECIAL GUEST'S</h2>
+        <div class="legends-sub">Сыграйте с особыми гостями</div>
 
         <div class="legend-card" data-legend="romzzzeus">
           <div class="legend-media">
@@ -595,7 +547,7 @@
         </div>
 
         <div class="legends-help">
-          У каждой легенды свой стиль и сила игры. Часы — 10 минут.<br>
+          У каждого особого гостя свой стиль и сила игры. Часы — 10 минут.<br>
           JEFFREY EPSTEIN забирает одну вашу пешку после каждых трёх ходов и ставит её на третий ряд у своих фигур.<br>
           RINGO ROADAGAIN дважды за партию отматывает время на 25 ходов, спасаясь от мата.
         </div>
@@ -719,7 +671,7 @@
   </div>
 </div>
 
-<!-- Вступление легенды -->
+<!-- Вступление особого гостя -->
 <div class="cutscene" id="cutscene" hidden>
   <div class="cs-stage" id="csStage">
     <div class="cs-beam"></div>
@@ -1087,19 +1039,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.50"></script>
-<script src="js/config.js?v=1.1.50"></script>
-<script src="js/engine.js?v=1.1.50"></script>
-<script src="js/sound.js?v=1.1.50"></script>
-<script src="js/net.js?v=1.1.50"></script>
-<script src="js/sf.js?v=1.1.50"></script>
-<script src="js/achievements.js?v=1.1.50"></script>
-<script src="js/account.js?v=1.1.50"></script>
-<script src="js/supabase.js?v=1.1.50"></script>
-<script src="js/presence.js?v=1.1.50"></script>
-<script src="js/ui.js?v=1.1.50"></script>
-<script src="js/news.js?v=1.1.50"></script>
-<script src="js/native.js?v=1.1.50"></script>
+<script src="js/vendor/supabase.js?v=1.1.51"></script>
+<script src="js/config.js?v=1.1.51"></script>
+<script src="js/engine.js?v=1.1.51"></script>
+<script src="js/sound.js?v=1.1.51"></script>
+<script src="js/net.js?v=1.1.51"></script>
+<script src="js/sf.js?v=1.1.51"></script>
+<script src="js/achievements.js?v=1.1.51"></script>
+<script src="js/account.js?v=1.1.51"></script>
+<script src="js/supabase.js?v=1.1.51"></script>
+<script src="js/presence.js?v=1.1.51"></script>
+<script src="js/ui.js?v=1.1.51"></script>
+<script src="js/news.js?v=1.1.51"></script>
+<script src="js/native.js?v=1.1.51"></script>
 </body>
 </html>
 

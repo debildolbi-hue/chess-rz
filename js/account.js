@@ -212,9 +212,6 @@
             accuracySum: 0,
             accuracyN: 0,
             legendWins: {
-                fischer: 0,
-                carlsen: 0,
-                nakamura: 0,
                 romzzzeus: 0,
                 mellstroy: 0,
                 'levi-mittens': 0,
@@ -256,8 +253,8 @@
         if (typeof stats.bestStreak !== 'number') stats.bestStreak = 0;
         if (!stats.legendWins || typeof stats.legendWins !== 'object')
             stats.legendWins = {};
-        for (const id of ['fischer', 'carlsen', 'nakamura', 'romzzzeus',
-            'mellstroy', 'levi-mittens', 'jeffrey', 'ringo']) {
+        for (const id of ['romzzzeus', 'mellstroy', 'levi-mittens',
+            'jeffrey', 'ringo']) {
             if (typeof stats.legendWins[id] !== 'number')
                 stats.legendWins[id] = 0;
         }
@@ -504,8 +501,7 @@
         const cleanLegendWin = info.mode === 'legends' &&
             result === 'win' &&
             !info.hintUsed && !info.undoUsed &&
-            ['fischer', 'carlsen', 'nakamura', 'romzzzeus', 'mellstroy',
-                'levi-mittens', 'jeffrey', 'ringo']
+            ['romzzzeus', 'mellstroy', 'levi-mittens', 'jeffrey', 'ringo']
                 .includes(info.legend);
         if (cleanLegendWin) {
             const id = info.legend;
