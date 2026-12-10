@@ -62,15 +62,18 @@
         } catch (e) { /* ignore */ }
     }
 
-    function tone(c, freq, duration, gain, type) {
+    function tone(c, freq, endFreq, duration, gain, type) {
         try {
             const t = c.currentTime;
             const osc = c.createOscillator();
             const g = c.createGain();
             osc.type = type || 'sine';
             osc.frequency.setValueAtTime(freq, t);
+            if (endFreq && endFreq !== freq) {
+                osc.frequency.exponentialRampToValueAtTime(endFreq, t + duration);
+            }
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(gain, t + 0.005);
+            g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
             g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
             osc.connect(g);
             g.connect(c.destination);
@@ -79,7 +82,7 @@
         } catch (e) { /* ignore */ }
     }
 
-    function noise(c, duration, gain, freq) {
+    function noise(c, duration, gain, freq, type) {
         try {
             const t = c.currentTime;
             const length = Math.max(1, Math.floor(c.sampleRate * duration));
@@ -89,9 +92,9 @@
             const src = c.createBufferSource();
             src.buffer = buffer;
             const filter = c.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.value = freq || 1800;
-            filter.Q.value = 1.2;
+            filter.type = type || 'lowpass';
+            filter.frequency.value = freq || 700;
+            filter.Q.value = 0.7;
             const g = c.createGain();
             g.gain.setValueAtTime(0.0001, t);
             g.gain.exponentialRampToValueAtTime(gain, t + 0.004);
@@ -104,18 +107,22 @@
         } catch (e) { /* ignore */ }
     }
 
+    // Тёплый низкий «тик» вместо высокого щелчка.
     function hoverSound() {
         withCtx(function (c) {
-            tone(c, 1900, 0.035, 0.016, 'triangle');
-            noise(c, 0.018, 0.006, 2600);
+            tone(c, 250, 185, 0.055, 0.02, 'sine');
+            tone(c, 125, 100, 0.075, 0.012, 'triangle');
+            noise(c, 0.024, 0.0035, 520, 'lowpass');
         });
     }
 
+    // Мягкий «тук» с бархатной атакой.
     function clickSound() {
         withCtx(function (c) {
-            tone(c, 420, 0.07, 0.035, 'sine');
-            tone(c, 210, 0.09, 0.018, 'triangle');
-            noise(c, 0.03, 0.011, 900);
+            tone(c, 330, 150, 0.1, 0.05, 'sine');
+            tone(c, 165, 92, 0.13, 0.028, 'sine');
+            tone(c, 82, 70, 0.16, 0.016, 'triangle');
+            noise(c, 0.045, 0.009, 620, 'lowpass');
         });
     }
 
