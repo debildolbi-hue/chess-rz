@@ -25,7 +25,6 @@
 
     let ctx = null;
     let lastHover = null;
-    let lastHoverAt = 0;
     let lastClickAt = 0;
 
     function enabled() {
@@ -153,9 +152,6 @@
         }
         if (el === lastHover) return;
         lastHover = el;
-        const now = performance.now();
-        if (now - lastHoverAt < 120) return;
-        lastHoverAt = now;
         hoverSound();
     }, { passive: true, capture: true });
 
