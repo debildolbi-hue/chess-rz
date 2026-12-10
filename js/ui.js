@@ -3285,42 +3285,6 @@
         }
     }
 
-    function mandomSound() {
-        if (!CFG.settings.sound) return;
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        try {
-            if (!wheelAudio.ctx) wheelAudio.ctx = new AC();
-            const ctx = wheelAudio.ctx;
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-            const out = ctx.createGain();
-            out.gain.value = .55;
-            out.connect(ctx.destination);
-            const t0 = ctx.currentTime + .02;
-
-            const osc = ctx.createOscillator();
-            const g = ctx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(760, t0);
-            osc.frequency.exponentialRampToValueAtTime(55, t0 + 1.85);
-            g.gain.setValueAtTime(.0001, t0);
-            g.gain.exponentialRampToValueAtTime(.07, t0 + .06);
-            g.gain.exponentialRampToValueAtTime(.0001, t0 + 1.95);
-            osc.connect(g);
-            g.connect(out);
-            osc.start(t0);
-            osc.stop(t0 + 2);
-
-            for (let i = 0; i < 12; ++i) {
-                wheelTone(ctx, out, 1350 - i * 55, t0 + i * .14,
-                    .045, 'square', .025);
-            }
-            setTimeout(() => {
-                try { out.disconnect(); } catch (e) { /* ignore */ }
-            }, 2400);
-        } catch (e) { /* звук не критичен */ }
-    }
-
     function moveWord(n) {
         const a = n % 10, b = n % 100;
         if (a === 1 && b !== 11) return 'ход';
@@ -3349,7 +3313,7 @@
         overlay.hidden = false;
         result.innerHTML = 'Время назад…';
         requestAnimationFrame(() => overlay.classList.add('open'));
-        mandomSound();
+        SND.play('mandom');
 
         await new Promise(r => setTimeout(r, 2100));
         if (S.mandomToken !== token || S.game !== gameRef) return;
