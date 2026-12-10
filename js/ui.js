@@ -8195,6 +8195,32 @@
         newGame
     };
 
+    window.RZLegendSelect = {
+        list() {
+            return Object.values(LEGENDS).map(L => ({
+                id: L.id,
+                name: L.name,
+                short: L.short || L.name,
+                meta: L.meta || '',
+                rating: Number(L.rating) || 0,
+                avatar: L.avatar || ''
+            }));
+        },
+        start(id) {
+            if (!LEGENDS[id]) return;
+            enterGameArea();
+            setMode(MODE.LEGENDS);
+            startLegends(id, false);
+        },
+        intro(id) {
+            if (id === 'ringo' && window.RZRingoIntro) {
+                window.RZRingoIntro.play();
+                return true;
+            }
+            return false;
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', init);
 })();
     

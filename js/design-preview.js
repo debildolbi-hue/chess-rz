@@ -74,11 +74,16 @@
                 const mode = btn.dataset.mode;
                 if (mode === 'net') return;
                 btn.addEventListener('click', () => {
-                    const selector = mode === 'ai' ? '[data-home="ai"]'
-                        : mode === 'legends' ? '#homeLegends'
-                            : mode === 'net-classic' ? '[data-home="net"]'
-                                : '[data-home="net-abilities"]';
                     closeModeMenu();
+                    if (mode === 'legends') {
+                        setTimeout(() => {
+                            if (window.RZGuestWindow) RZGuestWindow.open();
+                        }, 220);
+                        return;
+                    }
+                    const selector = mode === 'ai' ? '[data-home="ai"]'
+                        : mode === 'net-classic' ? '[data-home="net"]'
+                            : '[data-home="net-abilities"]';
                     setTimeout(() => {
                         const target = document.querySelector(selector);
                         if (target) target.click();
