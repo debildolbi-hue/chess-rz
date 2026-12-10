@@ -255,6 +255,52 @@
                 lose: ['Миттенс делает вид, что мы не знакомы.'],
                 draw: ['Ничья. Кот требует добавки.']
             }
+        },
+        jeffrey: {
+            id: 'jeffrey',
+            name: 'JEFFREY EPSTEIN',
+            short: 'JEFFREY',
+            meta: '1900 Elo · тёмная лошадка',
+            rating: 1900,
+            depth: 4,
+            spread: 90,
+            monogram: 'JE',
+            avatar: 'assets/legends/epstein.png',
+            introQuotes: [
+                { text: 'Я не играю в шахматы. Я играю в людей.', source: 'реплика' },
+                { text: 'У меня есть остров, самолёт и план на партию. Остров вам не понадобится.', source: 'реплика' },
+                { text: 'Все спрашивают, где я был. Лучше спросите, где ваш ферзь.', source: 'реплика' }
+            ],
+            introSays: [
+                'Садитесь. Я уже всё посчитал.',
+                'Пешки иногда меняют хозяина. Как и всё остальное.',
+                'Тише. Не привлекайте внимания.'
+            ],
+            quotes: {
+                start: [
+                    'Начнём. Только без лишних вопросов.',
+                    'У меня всё схвачено. Даже ваши пешки.',
+                    'Каждые три ваших хода я забираю одну пешку. Просто к сведению.'
+                ],
+                move: [
+                    'Этот ход я планировал заранее.',
+                    'Вы даже не заметили, как я забрал пешку.',
+                    'Позиция — как мой остров: всё под контролем.',
+                    'Спокойно. Я не тороплюсь.'
+                ],
+                check: [
+                    'Шах. Не делайте резких движений.',
+                    'Шах. У вас есть время подумать. Немного.'
+                ],
+                mistake: [
+                    'Ошибка. Я это запомню.',
+                    'Вы только что отдали мне инициативу.',
+                    'Спасибо. Пешка мне пригодится.'
+                ],
+                win: ['Партия закрыта. Дальше без комментариев.'],
+                lose: ['Редкий случай. Наслаждайтесь.'],
+                draw: ['Ничья. Иногда лучше уйти вовремя.']
+            }
         }
     };
 
@@ -352,6 +398,7 @@
         silentReviewTimer: null,
         leviCheck: null,
         leviRemovals: [],
+        jeffSteals: [],
         premove: null,
         annotations: [],
         rDrag: null,
@@ -600,7 +647,11 @@
             if (!p) continue;
             if (sq === hideSq) continue;
             const d = viewDisplay(sq);
-            html += `<div class="piece${CFG.settings.anim ? '' : ' no-anim'}"` +
+            const prop = S.mode === MODE.LEGENDS && S.legend === 'jeffrey' &&
+                S.legendsGame && E.ptype(p) === E.PAWN &&
+                E.colorOf(p) === S.humanColor;
+            html += `<div class="piece${CFG.settings.anim ? '' : ' no-anim'}` +
+                    `${prop ? ' prop-pawn' : ''}"` +
                     ` style="--col:${d.col};--row:${d.row};` +
                     `background-image:url('${imgFor(p)}')" data-sq="${sq}"></div>`;
         }
@@ -1598,6 +1649,7 @@
         S.premove = null;
         S.annotations = [];
         S.rDrag = null;
+        S.jeffSteals = [];
         hideMellstroyWheel();
         closeCutscene();
         $('#homeGreeting').textContent = greetingText();
@@ -1704,6 +1756,7 @@
         S.silentReviewTimer = null;
         S.leviCheck = null;
         S.leviRemovals = [];
+        S.jeffSteals = [];
         S.premove = null;
         S.annotations = [];
         S.rDrag = null;
@@ -1946,6 +1999,8 @@
             S.leviCheck = leviBlunderCheck(before, m, ply);
         } else if (mellstroyBlunderCandidate(before, before.side, opts)) {
             S.leviCheck = mellstroyBlunderCheck(before, m, ply);
+        } else if (jeffreyStealCandidate(before, before.side, opts)) {
+            S.leviCheck = jeffreySteal(before, m, ply);
         }
         if (applyMellstroySkip()) {
             updateEvalBar();
@@ -2379,6 +2434,8 @@
             updateSeg();
             legendSay('start');
             renderLegendSay();
+            if (id === 'jeffrey')
+                setNotice('JEFFREY: каждые 3 ваших хода он забирает пешку и ставит её на 3-й ряд', 3800);
         };
         if (withIntro && L.introQuotes && L.introQuotes.length &&
             !S.seenIntro[id]) {
@@ -2942,6 +2999,185 @@
             ? 'MELLSTROY: ход пропущен, осталось ' + S.skipTurns
             : 'MELLSTROY: три хода пропущены', 2300);
         setTimeout(() => { if (!S.over) maybeAI(); }, 140);
+        return true;
+    }
+
+    // --------------------------------------------------------
+    //  JEFFREY: забирает пешку после каждых трёх ходов игрока
+    // --------------------------------------------------------
+    function humanMovesPlayed() {
+        const start = S.humanColor === E.WHITE ? 0 : 1;
+        const len = S.game.moves.length;
+        if (len <= start) return 0;
+        return Math.floor((len - start + 1) / 2);
+    }
+
+    function jeffreyStealCandidate(before, mover, opts) {
+        if (isNetGame() || (opts && opts.remote)) return false;
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'jeffrey' ||
+            !S.legendsGame || S.over) return false;
+        if (mover !== S.humanColor) return false;
+        const n = humanMovesPlayed();
+        if (n <= 0 || n % 3 !== 0) return false;
+        return !S.jeffSteals.some(r => r.ply === S.game.moves.length);
+    }
+
+    function jeffStealSound() {
+        if (!CFG.settings.sound) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+            if (!wheelAudio.ctx) wheelAudio.ctx = new AC();
+            const ctx = wheelAudio.ctx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const out = ctx.createGain();
+            out.gain.value = .55;
+            out.connect(ctx.destination);
+            const t0 = ctx.currentTime + .02;
+            wheelTone(ctx, out, 392, t0, .18, 'triangle', .08);
+            wheelTone(ctx, out, 311.13, t0 + .09, .2, 'triangle', .075);
+            wheelTone(ctx, out, 233.08, t0 + .18, .32, 'sine', .07);
+            setTimeout(() => {
+                try { out.disconnect(); } catch (e) { /* ignore */ }
+            }, 900);
+        } catch (e) { /* звук не критичен */ }
+    }
+
+    function jeffDistToPieces(pos, sq, opp) {
+        const f = E.fileOf(sq), r = E.rankOf(sq);
+        let best = 99;
+        for (let s = 0; s < 64; ++s) {
+            const p = pos.board[s];
+            if (!p || E.colorOf(p) !== opp) continue;
+            const d = Math.max(Math.abs(f - E.fileOf(s)),
+                Math.abs(r - E.rankOf(s)));
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
+    function animateJeffSteal(fromSq, toSq, piece, oppPiece) {
+        if (!CFG.settings.anim) return Promise.resolve();
+        const layer = $('#ghost');
+        if (!layer) return Promise.resolve();
+        const a = viewDisplay(fromSq);
+        const b = viewDisplay(toSq);
+        const ghost = document.createElement('div');
+        ghost.className = 'jeff-ghost';
+        ghost.style.left = (a.col * 12.5) + '%';
+        ghost.style.top = (a.row * 12.5) + '%';
+        ghost.style.backgroundImage = `url('${imgFor(piece)}')`;
+        const hand = document.createElement('div');
+        hand.className = 'jeff-hand';
+        hand.style.left = (a.col * 12.5) + '%';
+        hand.style.top = (a.row * 12.5) + '%';
+        const orig = document.querySelector(
+            `#pieces .piece[data-sq="${fromSq}"]`);
+        if (orig) orig.style.opacity = '0';
+        layer.appendChild(ghost);
+        layer.appendChild(hand);
+        void ghost.offsetWidth;
+        const left = (b.col * 12.5) + '%';
+        const top = (b.row * 12.5) + '%';
+        ghost.style.left = left;
+        ghost.style.top = top;
+        hand.style.left = left;
+        hand.style.top = top;
+        ghost.style.opacity = '0';
+        hand.style.opacity = '0';
+        setTimeout(() => {
+            ghost.style.backgroundImage = `url('${imgFor(oppPiece)}')`;
+        }, 1700);
+        return new Promise(resolve => {
+            setTimeout(() => {
+                ghost.remove();
+                hand.remove();
+                resolve();
+            }, 2650);
+        });
+    }
+
+    async function jeffreySteal(before, m, ply) {
+        const gameRef = S.game;
+        const plyNow = S.game.moves.length;
+        const my = S.humanColor;
+        const opp = -my;
+        const pos = S.game.pos;
+        const combos = [];
+        for (let fromSq = 0; fromSq < 64; ++fromSq) {
+            if (pos.board[fromSq] !== my * E.PAWN) continue;
+            for (let toSq = 0; toSq < 64; ++toSq) {
+                if (pos.board[toSq]) continue;
+                // Только третий ряд от стороны Jeffrey: у чёрных это
+                // 6-я горизонталь, у белых — 3-я.
+                if (E.rankOf(toSq) !== (opp === E.BLACK ? 5 : 2))
+                    continue;
+                pos.board[fromSq] = 0;
+                pos.board[toSq] = opp * E.PAWN;
+                const bad = E.inCheck(pos, my);
+                pos.board[toSq] = 0;
+                pos.board[fromSq] = my * E.PAWN;
+                if (bad) continue;
+                combos.push({
+                    from: fromSq,
+                    to: toSq,
+                    dist: jeffDistToPieces(pos, toSq, opp)
+                });
+            }
+        }
+        if (!combos.length) return false;
+
+        let minDist = 99;
+        for (const c of combos) if (c.dist < minDist) minDist = c.dist;
+        const near = combos.filter(c => c.dist <= minDist + 1);
+        const pick = near[Math.floor(Math.random() * near.length)];
+        const record = {
+            ply: plyNow,
+            from: pick.from,
+            to: pick.to,
+            piece: my * E.PAWN,
+            stolen: opp * E.PAWN
+        };
+        S.jeffSteals.push(record);
+        jeffStealSound();
+        await animateJeffSteal(pick.from, pick.to, record.piece, record.stolen);
+
+        // Партию могли отменить, начать заново или закончить.
+        if (S.game !== gameRef || S.game.moves.length !== plyNow || S.over) {
+            const i = S.jeffSteals.indexOf(record);
+            if (i >= 0) S.jeffSteals.splice(i, 1);
+            render();
+            return false;
+        }
+
+        pos.board[pick.from] = 0;
+        pos.board[pick.to] = opp * E.PAWN;
+        pos.ep = -1;
+        pos.halfmove = 0;
+        refreshLegal();
+        render();
+        renderMaterial();
+        renderStatus();
+        updateEvalBar();
+        S.legendSayText = 'Спасибо. Пешка мне пригодится.';
+        renderLegendSay();
+        setNotice('JEFFREY забрал вашу пешку', 2600);
+        setTimeout(() => SND.play('laugh'), 120);
+
+        const status = E.gameStatus(S.game);
+        if (status === E.Status.CHECKMATE) {
+            const winner = -S.game.pos.side;
+            endGame(winner, 'Мат! Победили ' +
+                (winner === E.WHITE ? 'белые' : 'чёрные'));
+        } else if (status === E.Status.STALEMATE) {
+            finishDraw('Пат — ничья');
+        } else if (status === E.Status.DRAW50) {
+            finishDraw('Ничья: правило 50 ходов');
+        } else if (status === E.Status.DRAW_MATERIAL) {
+            finishDraw('Ничья: недостаточно материала');
+        } else if (status === E.Status.DRAW_REPETITION) {
+            finishDraw('Ничья: повторение позиции');
+        }
         return true;
     }
 
@@ -3915,6 +4151,14 @@
         S.leviRemovals = (S.leviRemovals || []).filter(r => {
             if (r.ply < S.game.moves.length) return true;
             if (!S.game.pos.board[r.sq]) S.game.pos.board[r.sq] = r.piece || 0;
+            return false;
+        });
+        S.jeffSteals = (S.jeffSteals || []).filter(r => {
+            if (r.ply <= S.game.moves.length) return true;
+            if (S.game.pos.board[r.to] === r.stolen)
+                S.game.pos.board[r.to] = 0;
+            if (!S.game.pos.board[r.from])
+                S.game.pos.board[r.from] = r.piece;
             return false;
         });
         S.lastGrade = E.G_NONE;
@@ -5147,7 +5391,7 @@
         setupModalScrollLock();
         $('#home').addEventListener('click', ev => {
             if (ev.target.closest('#homeIntro')) {
-                playCutscene('mellstroy', null);
+                playCutscene('jeffrey', null);
                 return;
             }
             if (ev.target.closest('#homeLegends')) {

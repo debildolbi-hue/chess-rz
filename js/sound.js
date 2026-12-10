@@ -16,6 +16,7 @@
         'lose': 'sounds/lichess-defeat.mp3',
         'draw': 'sounds/game-draw.wav',
         'laser': 'sounds/laser.wav',
+        'laugh': 'sounds/evil-laugh.mp3',
         'menu': 'sounds/menu.mp3'
     };
 
@@ -28,7 +29,8 @@
         for (const name of Object.keys(FILES)) {
             const a = new Audio(window.RZConfig.path(FILES[name]));
             a.preload = 'auto';
-            a.volume = (name === 'menu') ? 0.65 : 0.85;
+            a.volume = (name === 'menu') ? 0.65
+                : (name === 'laugh') ? 0.32 : 0.85;
             players[name] = a;
         }
     }
