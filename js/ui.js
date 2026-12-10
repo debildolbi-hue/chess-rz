@@ -460,6 +460,7 @@
         room: '',
         netId: '',
         netState: NET.LOBBY,
+        netMode: 'classic',
         netStatus: '',
         netPregame: false,
         rps: null,
@@ -1767,6 +1768,7 @@
         $('#tabs').hidden = !isNetGame();
         $('#chatPanel').hidden = !S.chatTab;
         $('#moveList').hidden = S.chatTab;
+        if (S.mode === MODE.NET) renderNetModeBar();
         renderLegendSay();
     }
 
@@ -4773,8 +4775,12 @@
 
     function startNetPregame() {
         S.netPregame = true;
+        S.netMode = 'abilities';
         S.netState = NET.PREGAME;
         S.onlineGame = false;
+        const kicker = $('.pg-kicker');
+        if (kicker) kicker.textContent = 'ТЕСТОВЫЙ РЕЖИМ · ПОПРОБУЙТЕ';
+        renderNetModeBar();
         S.rps = {
             my: 0, opp: 0, round: 0,
             myChoice: null, oppChoice: null,
@@ -5010,6 +5016,7 @@
         $('#btnJoin').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
         $('#roomInput').disabled = S.netState !== NET.LOBBY && S.netState !== NET.ERROR;
         $('#lobbyHelp').hidden = S.netState === NET.WAITING;
+        renderNetModeBar();
         if (window.RZPresence) RZPresence.setStatus(presenceStatus());
     }
 
@@ -5062,7 +5069,23 @@
     }
 
     function netStartPayload() {
-        return String(S.timeMinutes) + '|' + accountName() + '|' + accountAvatar();
+        return S.netMode + '|' + String(S.timeMinutes) + '|' +
+            accountName() + '|' + accountAvatar();
+    }
+
+    function renderNetModeBar() {
+        const bar = $('#netModeBar');
+        if (!bar) return;
+        const abilities = S.netMode === 'abilities';
+        const title = $('#netModeTitle');
+        const badge = $('#netModeBadge');
+        const sub = $('#netModeSub');
+        if (title) title.textContent = abilities
+            ? 'Сеть со способностями' : 'Обычная партия';
+        if (badge) badge.hidden = !abilities;
+        if (sub) sub.textContent = abilities
+            ? 'RPS, выбор особого гостя и его способность. Возможны ошибки.'
+            : 'Без способностей. Хост играет белыми.';
     }
 
     function createGame(inviteTarget) {
@@ -5186,6 +5209,12 @@
             S.netLastColor = now;
         }
         if (S.onlineGame && S.netState === NET.PLAYING) {
+            if (S.host && S.netMode === 'classic' && !S.netGuestSeen &&
+                now - S.netStartAt < 12000 &&
+                now - S.netLastStart > 700) {
+                netSend('START', netStartPayload());
+                S.netLastStart = now;
+            }
             if (now - S.netLastPing > 3000) {
                 netSend('PING');
                 S.netLastPing = now;
@@ -5203,6 +5232,10 @@
         S.online = true;
         S.onlineGame = true;
         S.netPregame = false;
+        if (S.netMode !== 'abilities') {
+            S.netAbilityMe = '';
+            S.netAbilityOpp = '';
+        }
         S.colorScheduled = null;
         showNetPregame(false);
         S.onlineColor = color;
@@ -5235,6 +5268,7 @@
         S.clockStamp = performance.now();
         updateSeg();
         switchPanels();
+        renderNetModeBar();
         render();
         showLobbyRoom();
         setNotice('Партия началась', 2500);
@@ -5646,6 +5680,11 @@
         netMaybeAutoPass();
     }
 
+    function startNetRematch() {
+        if (S.netMode === 'abilities') startNetPregame();
+        else startOnlineGame(-S.onlineColor, S.timeMinutes);
+    }
+
     function endOnlineGame(result, text) {
         if (S.over) return;
         if (S.netPassTimer) {
@@ -5739,8 +5778,13 @@
                 if (parts.length > 1) S.opponentAvatar = safeAvatar(parts[1]);
                 if (S.netState === NET.WAITING && !S.onlineGame &&
                     !S.netPregame) {
-                    startNetPregame();
-                    netSendBurst('PREGAME', netStartPayload(), 3);
+                    if (S.netMode === 'abilities') {
+                        startNetPregame();
+                        netSendBurst('PREGAME', netStartPayload(), 3);
+                    } else {
+                        netSendBurst('START', netStartPayload(), 3);
+                        startOnlineGame(E.WHITE, S.timeMinutes);
+                    }
                 }
             }
             return;
@@ -5750,13 +5794,19 @@
             if (!S.host && S.netState === NET.WAITING && !S.onlineGame) {
                 if (msg.session) S.session = msg.session;
                 const parts = String(msg.payload || '').split('|');
-                const hostName = String(parts[1] || '').trim().slice(0, 24);
+                S.netMode = parts[0] === 'classic' ? 'classic' : 'abilities';
+                renderNetModeBar();
+                const hostName = String(parts[2] || '').trim().slice(0, 24);
                 if (hostName) S.opponentName = hostName;
-                if (parts.length > 2) S.opponentAvatar = safeAvatar(parts[2]);
-                let minutes = parseInt(parts[0], 10);
+                if (parts.length > 3) S.opponentAvatar = safeAvatar(parts[3]);
+                let minutes = parseInt(parts[1], 10);
                 if (!(minutes > 0 && minutes <= 180)) minutes = S.timeMinutes;
-                S.timeMinutes = minutes;
-                startNetPregame();
+                if (S.netMode === 'abilities') {
+                    S.timeMinutes = minutes;
+                    startNetPregame();
+                } else {
+                    startOnlineGame(E.BLACK, minutes);
+                }
             }
             return;
         }
@@ -5765,12 +5815,15 @@
             if (!S.host && S.netState === NET.WAITING && !S.onlineGame) {
                 if (msg.session) S.session = msg.session;
                 const parts = String(msg.payload || '').split('|');
-                const hostName = String(parts[1] || '').trim().slice(0, 24);
+                S.netMode = parts[0] === 'abilities' ? 'abilities' : 'classic';
+                renderNetModeBar();
+                const hostName = String(parts[2] || '').trim().slice(0, 24);
                 if (hostName) S.opponentName = hostName;
-                if (parts.length > 2) S.opponentAvatar = safeAvatar(parts[2]);
-                let minutes = parseInt(parts[0], 10);
+                if (parts.length > 3) S.opponentAvatar = safeAvatar(parts[3]);
+                let minutes = parseInt(parts[1], 10);
                 if (!(minutes > 0 && minutes <= 180)) minutes = S.timeMinutes;
-                startOnlineGame(E.BLACK, minutes);
+                if (S.netMode === 'abilities') startNetPregame();
+                else startOnlineGame(E.BLACK, minutes);
             }
             return;
         }
@@ -5978,7 +6031,7 @@
             setNotice('Соперник предлагает реванш');
             if (S.rematchOut) {
                 netSend('REMATCH_OK');
-                startNetPregame();
+                startNetRematch();
             } else {
                 updateButtons();
                 renderBanner();
@@ -5987,7 +6040,7 @@
         }
 
         if (type === 'REMATCH_OK' && S.onlineGame) {
-            startNetPregame();
+            startNetRematch();
             return;
         }
 
@@ -6017,7 +6070,7 @@
         if (!S.mqtt || !S.mqtt.connected) { leaveNet(false); switchPanels(); render(); return; }
         if (S.rematchIn) {
             netSend('REMATCH_OK');
-            startNetPregame();
+            startNetRematch();
             return;
         }
         if (!S.rematchOut) {
@@ -6628,7 +6681,16 @@
                 return;
             }
             const card = ev.target.closest('[data-home]');
-            if (card) openMode(card.dataset.home);
+            if (card) {
+                const target = card.dataset.home;
+                if (target === 'net' || target === 'net-abilities') {
+                    S.netMode = target === 'net-abilities'
+                        ? 'abilities' : 'classic';
+                    openMode(MODE.NET);
+                    return;
+                }
+                openMode(target);
+            }
         });
         $('#homeLegends').addEventListener('keydown', ev => {
             if (ev.target !== ev.currentTarget) return;
@@ -6693,6 +6755,7 @@
                 return;
             }
             if (mode === S.mode) return;
+            if (mode === MODE.NET) S.netMode = 'classic';
             setMode(mode);
         });
 

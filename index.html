@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.56">
+<link rel="stylesheet" href="css/style.css?v=1.1.57">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -174,9 +174,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.56" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.57" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.56" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.57" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -203,15 +203,15 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/sunflower.png?v=1.1.56" alt="Sunflower"
+          <img src="assets/legends/sunflower.png?v=1.1.57" alt="Sunflower"
                onerror="this.style.display='none'">
-          <img src="assets/legends/ringo.png?v=1.1.56" alt="Ringo Roadagain"
+          <img src="assets/legends/ringo.png?v=1.1.57" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/epstein.png?v=1.1.56" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/epstein.png?v=1.1.57" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.1.56" alt="MELLSTROY"
+          <img src="assets/legends/mellstroy.png?v=1.1.57" alt="MELLSTROY"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.56" alt="chopped Levi и Mittens"
+          <img src="assets/legends/levi-mittens.png?v=1.1.57" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
@@ -243,6 +243,18 @@
           </span>
         </button>
       </div>
+
+      <button class="home-net-abilities" data-home="net-abilities" type="button">
+        <span class="hna-icon">
+          <svg class="ic"><use href="#i-link"></use></svg>
+        </span>
+        <span class="hna-body">
+          <span class="hna-badge">ТЕСТОВЫЙ РЕЖИМ · ПОПРОБУЙТЕ</span>
+          <span class="hna-title">Сеть со способностями</span>
+          <span class="hna-sub">RPS, выбор особого гостя и его способность. Возможны ошибки.</span>
+        </span>
+        <svg class="ic hna-chev"><use href="#i-chev"></use></svg>
+      </button>
     </div>
 
     <footer class="home-foot">
@@ -620,6 +632,11 @@
       <div class="panel lobby" id="lobbyPanel" hidden>
         <h2>Игра по сети</h2>
         <div class="lobby-sub">Соединение: Supabase Realtime</div>
+        <div class="net-mode-bar" id="netModeBar">
+          <span class="nmb-title" id="netModeTitle">Обычная партия</span>
+          <span class="nmb-badge" id="netModeBadge" hidden>ТЕСТОВЫЙ РЕЖИМ · ПОПРОБУЙТЕ</span>
+          <span class="nmb-sub" id="netModeSub">Без способностей. Хост играет белыми.</span>
+        </div>
         <label class="field-label" for="roomInput">Код комнаты</label>
         <input class="field" id="roomInput" placeholder="например, k7m2-p9qx" maxlength="12"
                autocomplete="off" spellcheck="false">
@@ -1107,19 +1124,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.56"></script>
-<script src="js/config.js?v=1.1.56"></script>
-<script src="js/engine.js?v=1.1.56"></script>
-<script src="js/sound.js?v=1.1.56"></script>
-<script src="js/net.js?v=1.1.56"></script>
-<script src="js/sf.js?v=1.1.56"></script>
-<script src="js/achievements.js?v=1.1.56"></script>
-<script src="js/account.js?v=1.1.56"></script>
-<script src="js/supabase.js?v=1.1.56"></script>
-<script src="js/presence.js?v=1.1.56"></script>
-<script src="js/ui.js?v=1.1.56"></script>
-<script src="js/news.js?v=1.1.56"></script>
-<script src="js/native.js?v=1.1.56"></script>
+<script src="js/vendor/supabase.js?v=1.1.57"></script>
+<script src="js/config.js?v=1.1.57"></script>
+<script src="js/engine.js?v=1.1.57"></script>
+<script src="js/sound.js?v=1.1.57"></script>
+<script src="js/net.js?v=1.1.57"></script>
+<script src="js/sf.js?v=1.1.57"></script>
+<script src="js/achievements.js?v=1.1.57"></script>
+<script src="js/account.js?v=1.1.57"></script>
+<script src="js/supabase.js?v=1.1.57"></script>
+<script src="js/presence.js?v=1.1.57"></script>
+<script src="js/ui.js?v=1.1.57"></script>
+<script src="js/news.js?v=1.1.57"></script>
+<script src="js/native.js?v=1.1.57"></script>
 </body>
 </html>
 
