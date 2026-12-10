@@ -299,6 +299,32 @@
         return n;
     }
 
+    // Если имя не совпало (похожие буквы, другое написание), но пароль
+    // верный — находим сохранённый аккаунт перебором записей.
+    async function findRecordByPassword(store, password) {
+        const entries = Object.entries(store || {});
+        for (const [entryId, entry] of entries) {
+            if (!entry || typeof entry !== 'object') continue;
+            if (!entry.salt || !entry.iv || !entry.data) continue;
+            try {
+                const salt = b64ToBytes(entry.salt);
+                const iter = Math.min(1000000, Math.max(10000,
+                    Number(entry.iter) || ITERATIONS));
+                const entryKey = await deriveKey(password, salt, iter);
+                const entryStats = await decryptStats(entry, entryKey, entryId);
+                if (entryStats && typeof entryStats === 'object') {
+                    return {
+                        id: entryId,
+                        record: entry,
+                        key: entryKey,
+                        stats: entryStats
+                    };
+                }
+            } catch (e) { /* это не тот аккаунт */ }
+        }
+        return null;
+    }
+
     async function register(name, password, remember) {
         if (!available) throw new Error('Шифрование недоступно: нужен HTTPS');
         const display = validateCredentials(name, password);
@@ -313,6 +339,7 @@
         const now = Date.now();
         store[id] = {
             v: 1,
+            name: display,
             iter: ITERATIONS,
             salt: bytesToB64(salt),
             iv: box.iv,
@@ -341,32 +368,51 @@
         if (!password) throw new Error('Введите пароль');
         const id = await accountId(display);
         const store = loadStore();
-        const record = store[id];
-        if (!record) throw new Error('Аккаунт не найден');
-
-        const salt = b64ToBytes(record.salt);
-        const iter = Math.min(1000000, Math.max(10000,
-            Number(record.iter) || ITERATIONS));
-        const key = await deriveKey(password, salt, iter);
+        let record = store[id];
+        const byName = !!record;
+        let foundId = id;
+        let key;
         let stats;
-        try {
-            stats = await decryptStats(record, key, id);
-        } catch (e) {
-            throw new Error('Неверный пароль или данные повреждены');
+
+        if (record) {
+            const salt = b64ToBytes(record.salt);
+            const iter = Math.min(1000000, Math.max(10000,
+                Number(record.iter) || ITERATIONS));
+            key = await deriveKey(password, salt, iter);
+            try {
+                stats = await decryptStats(record, key, id);
+            } catch (e) {
+                throw new Error('Неверный пароль или данные повреждены');
+            }
+        } else {
+            // Имя могло не совпасть из-за похожих символов или другого
+            // написания. Пробуем найти сохранённый аккаунт по паролю.
+            const found = await findRecordByPassword(store, password);
+            if (!found) {
+                throw new Error('Аккаунт не найден в этом браузере. ' +
+                    'Проверь адрес сайта и браузер: localhost, github.io ' +
+                    'и APK хранят аккаунты отдельно.');
+            }
+            record = found.record;
+            foundId = found.id;
+            key = found.key;
+            stats = found.stats;
         }
         if (!stats || typeof stats !== 'object') {
             throw new Error('Не удалось прочитать статистику');
         }
         stats = normalizeStats(stats, record.name || display);
+        const loginName = record.name ||
+            (byName ? display : (stats.name || display));
         session = {
-            id,
-            name: stats.name || record.name || display,
-            loginName: record.name || display,
+            id: foundId,
+            name: stats.name || loginName,
+            loginName,
             created: record.created || 0,
             stats,
             key
         };
-        if (remember) await rememberKey(id, record.name || display, key);
+        if (remember) await rememberKey(foundId, loginName, key);
         else await clearRemembered();
         return current();
     }

@@ -7260,6 +7260,7 @@
             const btn = ev.currentTarget.querySelector('button[type="submit"]');
             err.textContent = '';
             btn.disabled = true;
+            btn.textContent = 'Проверяем…';
             try {
                 await RZAccount.login($('#loginName').value, $('#loginPass').value,
                     $('#loginRemember').checked);
@@ -7274,6 +7275,7 @@
                 $('#loginPass').value = '';
             } finally {
                 btn.disabled = false;
+                btn.textContent = 'Войти';
             }
         });        $('#registerForm').addEventListener('submit', async ev => {
             ev.preventDefault();
