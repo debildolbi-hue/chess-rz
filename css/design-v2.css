@@ -1,4 +1,4 @@
-@import url("fonts-v2.css");
+@import url("fonts-v2.css?v=3");
 
 /* ============================================================
    Chess r/z — Design v2 «Midnight Grandmaster»
@@ -32,8 +32,8 @@ html.design-v2 body {
   --overlay: rgba(5, 6, 8, .75);
   --radius: 16px;
   --radius-sm: 10px;
-  --font: "Manrope", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-  --font-display: "Playfair Display", "Palatino Linotype", Georgia, serif;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-display: "Prata", "Palatino Linotype", Georgia, serif;
   background:
     radial-gradient(1200px 700px at 50% -10%, rgba(214, 178, 104, .10), transparent 60%),
     radial-gradient(900px 600px at 100% 100%, rgba(90, 110, 150, .06), transparent 60%),
@@ -221,8 +221,8 @@ html.design-v2 .home-halo {
 }
 
 html.design-v2 .home-field {
-  top: 66%;
-  width: min(390px, 92%);
+  top: 72%;
+  width: min(370px, 90%);
   opacity: .5;
   filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .55));
 }
