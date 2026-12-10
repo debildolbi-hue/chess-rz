@@ -238,6 +238,15 @@ html.design-v2 .home-pawn {
     drop-shadow(0 28px 44px rgba(0, 0, 0, .6));
 }
 
+html.design-v2 .home-pawn.home-king {
+  width: auto;
+  height: min(64vh, 390px);
+  max-width: 74%;
+  object-fit: contain;
+  transform: translateY(-72px);
+  filter: drop-shadow(0 26px 40px rgba(0, 0, 0, .55));
+}
+
 html.design-v2 .home-body {
   padding-top: 28px;
 }

@@ -11,6 +11,17 @@
         const preview = params.get('preview') === '1';
         if (!on && !preview) return;
 
+        if (on) {
+            const pawn = document.querySelector('.home-pawn');
+            if (pawn) {
+                pawn.src = 'assets/design-v2/king-cut.png';
+                pawn.alt = '';
+                pawn.classList.add('home-king');
+                if (pawn.parentElement)
+                    pawn.parentElement.classList.add('has-king');
+            }
+        }
+
         const style = document.createElement('style');
         style.textContent = [
             '.design-toggle{position:fixed;left:12px;top:50%;right:auto;bottom:auto;',
