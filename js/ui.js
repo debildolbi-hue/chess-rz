@@ -3140,10 +3140,13 @@
         };
         S.jeffSteals.push(record);
         jeffStealSound();
+        const laughMs = CFG.settings.anim ? 2500 : 900;
+        const laughNode = SND.playFor('laugh', laughMs);
         await animateJeffSteal(pick.from, pick.to, record.piece, record.stolen);
 
         // Партию могли отменить, начать заново или закончить.
         if (S.game !== gameRef || S.game.moves.length !== plyNow || S.over) {
+            SND.stop(laughNode);
             const i = S.jeffSteals.indexOf(record);
             if (i >= 0) S.jeffSteals.splice(i, 1);
             render();
@@ -3162,7 +3165,6 @@
         S.legendSayText = 'Спасибо. Пешка мне пригодится.';
         renderLegendSay();
         setNotice('JEFFREY забрал вашу пешку', 2600);
-        setTimeout(() => SND.play('laugh'), 120);
 
         const status = E.gameStatus(S.game);
         if (status === E.Status.CHECKMATE) {

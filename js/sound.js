@@ -55,17 +55,40 @@
     }
 
     function play(name) {
-        if (!enabled) return;
+        if (!enabled) return null;
         const src = players[name];
-        if (!src) return;
+        if (!src) return null;
         try {
             // Клон позволяет накладывать звуки друг на друга
             const node = src.cloneNode(true);
             node.volume = src.volume;
             const p = node.play();
             if (p && p.catch) p.catch(function () { });
+            return node;
         } catch (e) { /* звук не критичен */ }
+        return null;
     }
 
-    window.RZSound = { init, setEnabled, play, unlock };
+    // Играет звук и обрывает его через ms миллисекунд.
+    function playFor(name, ms) {
+        const node = play(name);
+        if (!node) return null;
+        setTimeout(function () {
+            try {
+                node.pause();
+                node.currentTime = 0;
+            } catch (e) { /* ignore */ }
+        }, Math.max(0, ms || 0));
+        return node;
+    }
+
+    function stop(node) {
+        if (!node) return;
+        try {
+            node.pause();
+            node.currentTime = 0;
+        } catch (e) { /* ignore */ }
+    }
+
+    window.RZSound = { init, setEnabled, play, playFor, stop, unlock };
 })();
