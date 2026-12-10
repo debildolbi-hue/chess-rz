@@ -140,10 +140,16 @@
     const BY_ID = {};
     for (const a of LIST) BY_ID[a.id] = a;
 
+    function grantedOf(stats) {
+        const g = stats && stats.grantedAchievements;
+        return Array.isArray(g) ? g : [];
+    }
+
     function forStats(stats) {
         stats = stats || {};
+        const granted = grantedOf(stats);
         return LIST.map(a => Object.assign({}, a, {
-            ok: !!a.test(stats)
+            ok: granted.includes(a.id) || !!a.test(stats)
         }));
     }
 
@@ -160,6 +166,7 @@
         forStats,
         ids,
         byId,
+        grantedOf,
         accuracyOf,
         LEGEND_IDS,
         LEGEND_NAMES,

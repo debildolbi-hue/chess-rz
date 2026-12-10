@@ -7082,6 +7082,21 @@
         $('#accountClose').addEventListener('click', closeAccount);
         $('#accountAvatarBtn').addEventListener('click', () => $('#avatarInput').click());
         $('#accountAvatarPick').addEventListener('click', () => $('#avatarInput').click());
+        $('#accountGrantAll').addEventListener('click', async () => {
+            const btn = $('#accountGrantAll');
+            btn.disabled = true;
+            try {
+                await RZAccount.grantAllAchievements();
+                const cur = RZAccount.current();
+                if (cur) renderAccountProfile(cur);
+                if (window.RZSupabase) RZSupabase.syncIfPublic();
+                setNotice('Все достижения выданы', 2500);
+            } catch (e) {
+                setNotice(e.message || 'Не удалось выдать достижения', 3000);
+            } finally {
+                btn.disabled = false;
+            }
+        });
         $('#accountEditBtn').addEventListener('click', showAccountEdit);
         $('#accountEditCancel').addEventListener('click', showAccountView);
         $('#accountEditSave').addEventListener('click', saveAccountProfile);
@@ -7835,6 +7850,11 @@
         const ach = window.RZAchievements
             ? RZAchievements.forStats(s) : [];
         const unlocked = ach.filter(a => a.ok).length;
+        const grantBtn = $('#accountGrantAll');
+        if (grantBtn) {
+            const login = String(cur.loginName || cur.name || '').toLowerCase();
+            grantBtn.hidden = login !== 'romzzzeus';
+        }
 
         $('#accountName').textContent = cur.name;
         $('#accountLogin').textContent = 'Логин: ' +

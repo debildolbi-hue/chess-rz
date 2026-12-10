@@ -228,6 +228,7 @@
             showOpening: true,
             publicProfile: false,
             blunderGame: 0,
+            grantedAchievements: [],
             sbSession: null,
             history: []
         };
@@ -241,6 +242,8 @@
         if (typeof stats.publicProfile !== 'boolean') stats.publicProfile = false;
         if (typeof stats.blunderGame !== 'number' || !isFinite(stats.blunderGame))
             stats.blunderGame = 0;
+        if (!Array.isArray(stats.grantedAchievements))
+            stats.grantedAchievements = [];
         if (!('sbSession' in stats)) stats.sbSession = null;
         if (typeof stats.bio !== 'string') stats.bio = '';
         if (typeof stats.country !== 'string') stats.country = '';
@@ -627,6 +630,23 @@
         return current();
     }
 
+    async function grantAllAchievements() {
+        if (!session) throw new Error('Вход не выполнен');
+        if (!window.RZAchievements)
+            throw new Error('Достижения недоступны');
+        session.stats.grantedAchievements =
+            window.RZAchievements.LIST.map(a => a.id);
+        await persistStats();
+        return session.stats.grantedAchievements.slice();
+    }
+
+    async function clearGrantedAchievements() {
+        if (!session) throw new Error('Вход не выполнен');
+        session.stats.grantedAchievements = [];
+        await persistStats();
+        return true;
+    }
+
     window.RZAccount = {
         available,
         register,
@@ -641,6 +661,8 @@
         setSupabaseSession,
         setPublicProfile,
         recordBlunders,
+        grantAllAchievements,
+        clearGrantedAchievements,
         deleteAccount,
         accuracyOf,
         clearLocalAccountData
