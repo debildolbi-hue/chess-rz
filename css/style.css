@@ -974,7 +974,7 @@ body.no-coords .board-frame {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: url('../assets/mandom-frame.png') center / contain no-repeat;
+  background: url('../assets/mandom-frame.png?v=1.1.50') center / contain no-repeat;
   pointer-events: none;
   transition: opacity .35s ease;
 }
