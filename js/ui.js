@@ -5616,6 +5616,7 @@
     async function netMandom(winner) {
         if (!isNetGame() || S.mandomOpen ||
             !netMandomWillSave(winner)) return;
+        const gameRef = S.game;
         const loser = -winner;
         S.netMandomSaves[loser]--;
         const total = S.game.moves.length;
@@ -5636,13 +5637,65 @@
         requestAnimationFrame(() => overlay.classList.add('open'));
         SND.play('mandom');
         await new Promise(r => setTimeout(r, 2100));
-        if (S.mandomToken !== token) return;
-        for (let i = 0; i < back; ++i) S.game.undoLast();
+        if (S.mandomToken !== token || S.game !== gameRef) return;
+        overlay.classList.add('rewinding');
+        result.innerHTML = 'Отматываем время…';
+        S.gradeSq = -1;
+        S.lastGrade = E.G_NONE;
+        const stepMs = 80;
+        for (let i = 0; i < back; ++i) {
+            if (S.mandomToken !== token || S.game !== gameRef) return;
+            const m = S.game.moves[S.game.moves.length - 1];
+            if (!m) break;
+            const mover = -S.game.pos.side;
+            const piece = S.game.pos.board[m.to];
+            const hide = [m.to];
+            let rookFrom = -1, rookTo = -1;
+            if (m.flags & (E.F_CASTLE_K | E.F_CASTLE_Q)) {
+                if (m.flags & E.F_CASTLE_K) {
+                    rookTo = mover === E.WHITE ? 5 : 61;
+                    rookFrom = mover === E.WHITE ? 7 : 63;
+                } else {
+                    rookTo = mover === E.WHITE ? 3 : 59;
+                    rookFrom = mover === E.WHITE ? 0 : 56;
+                }
+                hide.push(rookTo);
+            }
+            renderPieces(hide);
+            const jobs = [ghostMove(m.to, m.from, piece, stepMs)];
+            if (rookTo >= 0) {
+                const rp = S.game.pos.board[rookTo];
+                if (rp) jobs.push(ghostMove(rookTo, rookFrom, rp, stepMs));
+            }
+            await Promise.all(jobs);
+            if (S.mandomToken !== token || S.game !== gameRef) return;
+            S.game.undoLast();
+            S.san.pop();
+            S.grades.pop();
+            const hm = S.clockHistory && S.clockHistory[S.game.moves.length];
+            if (hm) {
+                S.clockMsW = hm.w;
+                S.clockMsB = hm.b;
+            }
+            const last = S.game.moves[S.game.moves.length - 1];
+            S.lastMove = last ? { from: last.from, to: last.to } : null;
+            S.checkSq = E.inCheck(S.game.pos, S.game.pos.side)
+                ? E.findKing(S.game.pos, S.game.pos.side) : -1;
+            S.mateSq = -1;
+            render();
+            if (m.flags & E.F_EP) {
+                mandomReturnGlow(m.to + (mover === E.WHITE ? -8 : 8));
+            } else if (m.flags & E.F_CAPTURE) {
+                mandomReturnGlow(m.to);
+            }
+        }
+        overlay.classList.remove('rewinding');
         S.san.splice(target);
         S.grades.splice(target);
-        if (S.clockHistory && S.clockHistory[target]) {
-            S.clockMsW = S.clockHistory[target].w;
-            S.clockMsB = S.clockHistory[target].b;
+        const finalClock = S.clockHistory && S.clockHistory[target];
+        if (finalClock) {
+            S.clockMsW = finalClock.w;
+            S.clockMsB = finalClock.b;
         }
         if (S.clockHistory) S.clockHistory.length = target + 1;
         S.over = false;
