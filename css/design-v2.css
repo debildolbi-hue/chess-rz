@@ -830,7 +830,7 @@ html.design-v2 .home {
   width: 100%;
   margin: 0;
   min-height: calc(100vh - 120px);
-  padding: 44px 48px 170px;
+  padding: 60px 48px 170px;
   gap: 0;
   justify-items: start;
 }
@@ -873,7 +873,7 @@ html.design-v2 .home-foot {
 /* News moved into the main menu */
 html.design-v2 .home .news-summary {
   display: flex !important;
-  margin: 28px 0 0;
+  margin: 14px 0 0;
   max-width: 560px;
   width: fit-content;
   min-width: 300px;
@@ -913,8 +913,6 @@ html.design-v2 .home-promo-img {
   object-fit: cover;
   object-position: 50% 14%;
   display: block;
-  transform: translateX(-28px) scale(1.06);
-  transform-origin: 50% 14%;
 }
 
 html.design-v2 .home-promo-shade {
