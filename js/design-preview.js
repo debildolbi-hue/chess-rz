@@ -27,6 +27,20 @@
                     '<span class="home-promo-title">Ringo Roadagain</span>' +
                     '</div>';
                 home.appendChild(promo);
+
+                promo.tabIndex = 0;
+                promo.setAttribute('role', 'button');
+                promo.title = 'Смотреть вступление Ringo Roadagain';
+                const playIntro = () => {
+                    if (window.RZRingoIntro) RZRingoIntro.play();
+                };
+                promo.addEventListener('click', playIntro);
+                promo.addEventListener('keydown', ev => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        playIntro();
+                    }
+                });
             }
 
             if (home && !home.querySelector('.home-play-cta')) {

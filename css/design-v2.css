@@ -903,6 +903,16 @@ html.design-v2 .home-promo {
   background: #000;
   box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
   z-index: 2;
+  cursor: pointer;
+}
+
+html.design-v2 .home-promo:hover {
+  border-color: rgba(214, 178, 104, .65);
+}
+
+html.design-v2 .home-promo:focus-visible {
+  outline: 2px solid rgba(214, 178, 104, .65);
+  outline-offset: 3px;
 }
 
 html.design-v2 .home-promo-img {

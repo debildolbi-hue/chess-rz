@@ -2475,6 +2475,10 @@
     // Своя анимированная заставка: прожектор, портрет, имя, цитата,
     // реплика и фрагмент доски. Без видео — текст всегда чёткий.
     function playCutscene(legendId, after) {
+        if (legendId === 'ringo' && window.RZRingoIntro) {
+            window.RZRingoIntro.play(after);
+            return;
+        }
         const L = LEGENDS[legendId];
         if (!L || !L.introQuotes || !L.introQuotes.length) {
             if (after) after();
@@ -2559,8 +2563,8 @@
             if (id === 'sunflower')
                 setNotice('SUNFLOWER: каждые 15 секунд игры он получает солнце и покупает фигуры', 4200);
         };
-        if (withIntro && L.introQuotes && L.introQuotes.length &&
-            !S.seenIntro[id]) {
+        if (withIntro && id !== 'ringo' && L.introQuotes &&
+            L.introQuotes.length && !S.seenIntro[id]) {
             S.seenIntro[id] = true;
             playCutscene(id, begin);
         } else {
