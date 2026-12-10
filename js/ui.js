@@ -218,6 +218,52 @@
                 lose: ['Настоящий мужчина признаёт поражение. Но время ещё вернётся.'],
                 draw: ['Ничья. Дуэль без победителя.']
             }
+        },
+        sunflower: {
+            id: 'sunflower',
+            name: 'Sunflower',
+            short: 'Sunflower',
+            meta: '200 Elo · солнечный гость',
+            rating: 200,
+            depth: 1,
+            spread: 400,
+            monogram: 'S',
+            avatar: 'assets/legends/sunflower.png',
+            introQuotes: [
+                { text: 'Солнце — это жизнь. И валюта.', source: 'реплика' },
+                { text: 'Я расту, пока вы думаете.', source: 'реплика' },
+                { text: 'Каждые 15 секунд у меня появляется шанс.', source: 'реплика' }
+            ],
+            introSays: [
+                'Солнце уже всходит. Начинаем.',
+                'Не давайте мне копить солнце.',
+                'Тёплый приём? Посмотрим.'
+            ],
+            quotes: {
+                start: [
+                    'Солнце всходит. Партия начинается.',
+                    'Я буду расти. Медленно и неотвратимо.',
+                    'Солнце на моей стороне.'
+                ],
+                move: [
+                    'Ещё немного солнца.',
+                    'Тепло.',
+                    'Я коплю силы.',
+                    'Солнце не помешает.'
+                ],
+                check: [
+                    'Шах. Грейтесь.',
+                    'Шах! Солнце всё видит.'
+                ],
+                mistake: [
+                    'Ошибка. Но солнце всё равно взойдёт.',
+                    'Тень на вашей игре.',
+                    'Спасибо за солнце.'
+                ],
+                win: ['Урожай собран.'],
+                lose: ['Даже солнце заходит.'],
+                draw: ['Ничья. Солнце светит обоим.']
+            }
         }
     };
 
@@ -327,6 +373,10 @@
         mandomClockWasRun: false,
         mandomSaves: 2,
         clockHistory: [],
+        sunBank: 0,
+        sunSeen: 0,
+        sunStartTotal: 0,
+        sunPlacements: [],
         mellBoost: false,
         mellQuoteLock: 0,
         skipTurns: 0,
@@ -1059,6 +1109,7 @@
         if (S.clockMsW <= 0) { S.clockMsW = 0; onTimeout(E.BLACK); }
         else if (S.clockMsB <= 0) { S.clockMsB = 0; onTimeout(E.WHITE); }
         else updateClocks();
+        if (!S.over) updateSun();
     }
 
     function onTimeout(winner) {
@@ -1214,6 +1265,8 @@
         elo.hidden = true;
         sideChip.hidden = true;
         gm.hidden = true;
+        const sunCard = $('#sunCardChip');
+        if (sunCard) sunCard.hidden = true;
         const fill = (idx, side) => {
             const card = $('#card' + idx);
             const name = $('#name' + idx);
@@ -1269,6 +1322,14 @@
                         : (legend.rating >= 2000
                             ? 'GM ' + legend.rating : 'ELO ' + legend.rating);
                     gm.hidden = false;
+                    const sunChip = $('#sunCardChip');
+                    if (sunChip) {
+                        sunChip.hidden = true;
+                        if (legend.id === 'sunflower') {
+                            pright.appendChild(sunChip);
+                            sunChip.hidden = false;
+                        }
+                    }
                 } else {
                     pright.appendChild(elo);
                     elo.textContent = S.rating;
@@ -1472,6 +1533,7 @@
         renderPieces(hideSq);
         renderMarks();
         renderCards();
+        renderSunChip();
         renderDifficulty();
         renderMoves();
         updateClocks();
@@ -1719,6 +1781,10 @@
         viewCache = null;
         resetClocks(S.mode === MODE.NET ? S.timeMinutes : 10);
         S.clockHistory = [{ w: S.clockMsW, b: S.clockMsB }];
+        S.sunBank = 0;
+        S.sunSeen = 0;
+        S.sunStartTotal = S.clockMsW + S.clockMsB;
+        S.sunPlacements = [];
         refreshLegal();
 
         buildBoard();
@@ -2385,6 +2451,8 @@
                 setNotice('JEFFREY: каждые 3 ваших хода он забирает пешку и ставит её на 3-й ряд', 3800);
             if (id === 'ringo')
                 setNotice('RINGO: Mandom дважды спасёт его от мата, отматывая 25 ходов', 4200);
+            if (id === 'sunflower')
+                setNotice('SUNFLOWER: каждые 15 секунд игры он получает солнце и покупает фигуры', 4200);
         };
         if (withIntro && L.introQuotes && L.introQuotes.length &&
             !S.seenIntro[id]) {
@@ -2425,6 +2493,10 @@
             }
             let m;
             if (isLegends()) {
+                if (S.legend === 'sunflower') {
+                    updateSun();
+                    sunflowerPlace();
+                }
                 const L = LEGENDS[S.legend];
                 if (S.legend === 'mellstroy' && S.mellBoost)
                     m = E.chooseMove(S.game.pos, 5, 0);
@@ -3129,6 +3201,115 @@
         } else if (status === E.Status.DRAW_REPETITION) {
             finishDraw('Ничья: повторение позиции');
         }
+        return true;
+    }
+
+    // --------------------------------------------------------
+    //  SUNFLOWER: солнце, покупка и выставление фигур
+    // --------------------------------------------------------
+    function updateSun() {
+        if (!(isLegends() && S.legend === 'sunflower' && S.legendsGame) ||
+            S.over || !S.sunStartTotal) return;
+        const elapsed = Math.max(0,
+            S.sunStartTotal - (S.clockMsW + S.clockMsB));
+        const earned = Math.floor(elapsed / 15000);
+        if (earned <= S.sunSeen) return;
+        const gain = earned - S.sunSeen;
+        S.sunSeen = earned;
+        const before = S.sunBank;
+        S.sunBank = Math.min(10, S.sunBank + gain);
+        if (S.sunBank > before) {
+            for (let i = 0; i < Math.min(3, gain); ++i) showSunGain();
+            renderSunChip();
+        }
+    }
+
+    function renderSunChip() {
+        const chip = $('#sunCardChip');
+        if (!chip) return;
+        const count = $('#sunCardCount');
+        if (count) count.textContent = S.sunBank;
+        if (!(isLegends() && S.legend === 'sunflower' && S.legendsGame))
+            chip.hidden = true;
+    }
+
+    function showSunGain() {
+        const chip = $('#sunCardChip');
+        if (!chip || chip.hidden) return;
+        chip.classList.remove('gain');
+        void chip.offsetWidth;
+        chip.classList.add('gain');
+        setTimeout(() => chip.classList.remove('gain'), 700);
+        const fx = document.createElement('span');
+        fx.className = 'sun-fall';
+        fx.textContent = '+1 ☀';
+        chip.appendChild(fx);
+        setTimeout(() => fx.remove(), 950);
+    }
+
+    function guestPieceName(type) {
+        if (type === E.PAWN) return 'пешку';
+        if (type === E.KNIGHT) return 'коня';
+        if (type === E.BISHOP) return 'слона';
+        if (type === E.ROOK) return 'ладью';
+        if (type === E.QUEEN) return 'ферзя';
+        return 'фигуру';
+    }
+
+    function sunPlaceGlow(sq) {
+        const layer = $('#ghost');
+        if (!layer) return;
+        const d = viewDisplay(sq);
+        const el = document.createElement('div');
+        el.className = 'sun-place';
+        el.style.left = (d.col * 12.5) + '%';
+        el.style.top = (d.row * 12.5) + '%';
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 850);
+    }
+
+    function sunflowerPlace() {
+        if (!(isLegends() && S.legend === 'sunflower' && S.legendsGame) ||
+            S.over || S.sunBank <= 0) return false;
+        const ai = S.game.pos.side;
+        if (E.inCheck(S.game.pos, ai)) return false;
+        const human = -ai;
+        const costs = [
+            [E.QUEEN, 5], [E.ROOK, 4], [E.BISHOP, 3],
+            [E.KNIGHT, 2], [E.PAWN, 1]
+        ];
+        const choice = costs.find(([type, cost]) => cost <= S.sunBank);
+        if (!choice) return false;
+        const type = choice[0], cost = choice[1];
+        const lastRank = ai === E.BLACK ? 7 : 0;
+        const penultRank = ai === E.BLACK ? 6 : 1;
+        const ranks = type === E.PAWN
+            ? [penultRank] : [lastRank, penultRank];
+        const candidates = [];
+        for (const rank of ranks) {
+            for (let file = 0; file < 8; ++file) {
+                const sq = E.sqOf(file, rank);
+                if (S.game.pos.board[sq]) continue;
+                S.game.pos.board[sq] = ai * type;
+                const bad = E.inCheck(S.game.pos, human) ||
+                    E.inCheck(S.game.pos, ai);
+                S.game.pos.board[sq] = 0;
+                if (!bad) candidates.push(sq);
+            }
+        }
+        if (!candidates.length) return false;
+        const sq = candidates[Math.floor(Math.random() * candidates.length)];
+        S.game.pos.board[sq] = ai * type;
+        S.sunBank -= cost;
+        S.sunPlacements.push({
+            ply: S.game.moves.length, sq, piece: ai * type, cost
+        });
+        refreshLegal();
+        render();
+        renderSunChip();
+        sunPlaceGlow(sq);
+        setNotice('Sunflower выставил ' + guestPieceName(type) +
+            ' за ' + cost + ' ☀', 2800);
         return true;
     }
 
@@ -4316,6 +4497,13 @@
                 S.game.pos.board[r.to] = 0;
             if (!S.game.pos.board[r.from])
                 S.game.pos.board[r.from] = r.piece;
+            return false;
+        });
+        S.sunPlacements = (S.sunPlacements || []).filter(r => {
+            if (r.ply <= S.game.moves.length) return true;
+            if (S.game.pos.board[r.sq] === r.piece)
+                S.game.pos.board[r.sq] = 0;
+            S.sunBank = Math.min(10, S.sunBank + (r.cost || 0));
             return false;
         });
         S.lastGrade = E.G_NONE;

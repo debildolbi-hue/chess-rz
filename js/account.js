@@ -216,7 +216,8 @@
                 mellstroy: 0,
                 'levi-mittens': 0,
                 jeffrey: 0,
-                ringo: 0
+                ringo: 0,
+                sunflower: 0
             },
             avatar: '',
             bio: '',
@@ -254,7 +255,7 @@
         if (!stats.legendWins || typeof stats.legendWins !== 'object')
             stats.legendWins = {};
         for (const id of ['romzzzeus', 'mellstroy', 'levi-mittens',
-            'jeffrey', 'ringo']) {
+            'jeffrey', 'ringo', 'sunflower']) {
             if (typeof stats.legendWins[id] !== 'number')
                 stats.legendWins[id] = 0;
         }
@@ -501,7 +502,8 @@
         const cleanLegendWin = info.mode === 'legends' &&
             result === 'win' &&
             !info.hintUsed && !info.undoUsed &&
-            ['romzzzeus', 'mellstroy', 'levi-mittens', 'jeffrey', 'ringo']
+            ['romzzzeus', 'mellstroy', 'levi-mittens', 'jeffrey', 'ringo',
+                'sunflower']
                 .includes(info.legend);
         if (cleanLegendWin) {
             const id = info.legend;

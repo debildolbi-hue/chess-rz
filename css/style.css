@@ -2091,6 +2091,59 @@ body.intro-open { overflow: hidden; }
   letter-spacing: .3px;
 }
 
+.sun-card-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #3a2a08;
+  background: linear-gradient(#ffe9a8, #f0c94e);
+  border-radius: 8px;
+  padding: 3px 8px;
+  letter-spacing: .3px;
+  box-shadow: 0 0 10px rgba(255, 210, 80, .35);
+}
+.sun-card-chip[hidden] { display: none; }
+.sun-card-chip .sun-ic { font-size: 13px; line-height: 1; }
+.sun-card-chip.gain { animation: sunGain .65s ease; }
+@keyframes sunGain {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); box-shadow: 0 0 18px rgba(255, 210, 80, .85); }
+  100% { transform: scale(1); }
+}
+.sun-fall {
+  position: absolute;
+  right: 4px;
+  top: -2px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffe38a;
+  text-shadow: 0 0 6px rgba(255, 210, 80, .8);
+  pointer-events: none;
+  animation: sunFall .9s ease-out forwards;
+}
+@keyframes sunFall {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-22px); }
+}
+.sun-place {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 24px 10px rgba(255, 210, 80, .8),
+    inset 0 0 20px rgba(255, 240, 160, .7);
+  animation: sunPlace .85s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes sunPlace {
+  0% { opacity: 1; transform: scale(1.3); }
+  100% { opacity: 0; transform: scale(.6); }
+}
+
 /* ---------------- Лобби ---------------- */
 .lobby { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .lobby h2 { margin: 0; font-size: 22px; }

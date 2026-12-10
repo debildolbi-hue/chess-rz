@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.52">
+<link rel="stylesheet" href="css/style.css?v=1.1.53">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -174,9 +174,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.52" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.53" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.52" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.53" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -203,18 +203,20 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/ringo.png?v=1.1.52" alt="Ringo Roadagain"
+          <img src="assets/legends/sunflower.png?v=1.1.53" alt="Sunflower"
                onerror="this.style.display='none'">
-          <img src="assets/legends/epstein.png?v=1.1.52" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/ringo.png?v=1.1.53" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.1.52" alt="MELLSTROY"
+          <img src="assets/legends/epstein.png?v=1.1.53" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.52" alt="chopped Levi и Mittens"
+          <img src="assets/legends/mellstroy.png?v=1.1.53" alt="MELLSTROY"
+               onerror="this.style.display='none'">
+          <img src="assets/legends/levi-mittens.png?v=1.1.53" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
-          <span class="hf-phrase">Встречайте новых особых гостей: Ringo Roadagain, JEFFREY EPSTEIN, MELLSTROY и chopped Levi и Mittens!</span>
-          <span class="hf-phrase-sub">Дуэлянт со сломанным временем, тёмная лошадка, стример и человек с котом — четыре новых особых гостя за доской.</span>
+          <span class="hf-phrase">Встречайте новых особых гостей: Sunflower, Ringo Roadagain, JEFFREY EPSTEIN, MELLSTROY и chopped Levi и Mittens!</span>
+          <span class="hf-phrase-sub">Солнечный гость, дуэлянт со сломанным временем, тёмная лошадка, стример и человек с котом — пять новых особых гостей за доской.</span>
         </span>
         <span class="hf-actions">
           <button class="hf-play" id="homeLegendsPlay">Играть
@@ -386,6 +388,10 @@
             <div class="turn-chip" id="turn0" hidden>Ход белых</div>
             <div class="elo-chip" id="eloChip" hidden>1200</div>
             <div class="gm-chip" id="gmChip" hidden>GM 2785</div>
+            <div class="sun-card-chip" id="sunCardChip" hidden
+                 title="Пешка 1 · Конь 2 · Слон 3 · Ладья 4 · Ферзь 5">
+              <span class="sun-ic">☀</span><span id="sunCardCount">0</span>
+            </div>
           </div>
         </div>
 
@@ -545,10 +551,28 @@
           </div>
         </div>
 
+        <div class="legend-card" data-legend="sunflower">
+          <div class="legend-media">
+            <img class="legend-portrait" src="assets/legends/sunflower.png"
+                 alt="Sunflower" onerror="this.style.display='none'">
+            <span class="legend-glow"></span>
+          </div>
+          <div class="legend-info">
+            <div class="legend-name">Sunflower</div>
+            <div class="legend-meta">200 Elo · солнечный гость</div>
+            <div class="legend-quote">«Солнце — это жизнь. И валюта.»</div>
+            <div class="legend-actions">
+              <button class="primary-btn legend-play" data-play="sunflower">Играть</button>
+              <button class="ghost-btn small" data-intro="sunflower">▶ Вступление</button>
+            </div>
+          </div>
+        </div>
+
         <div class="legends-help">
           У каждого особого гостя свой стиль и сила игры. Часы — 10 минут.<br>
           JEFFREY EPSTEIN забирает одну вашу пешку после каждых трёх ходов и ставит её на третий ряд у своих фигур.<br>
-          RINGO ROADAGAIN дважды за партию отматывает время на 25 ходов, спасаясь от мата.
+          RINGO ROADAGAIN дважды за партию отматывает время на 25 ходов, спасаясь от мата.<br>
+          SUNFLOWER каждые 15 секунд игры получает солнце: пешка 1, конь 2, слон 3, ладья 4, ферзь 5.
         </div>
       </div>
 
@@ -1038,19 +1062,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.52"></script>
-<script src="js/config.js?v=1.1.52"></script>
-<script src="js/engine.js?v=1.1.52"></script>
-<script src="js/sound.js?v=1.1.52"></script>
-<script src="js/net.js?v=1.1.52"></script>
-<script src="js/sf.js?v=1.1.52"></script>
-<script src="js/achievements.js?v=1.1.52"></script>
-<script src="js/account.js?v=1.1.52"></script>
-<script src="js/supabase.js?v=1.1.52"></script>
-<script src="js/presence.js?v=1.1.52"></script>
-<script src="js/ui.js?v=1.1.52"></script>
-<script src="js/news.js?v=1.1.52"></script>
-<script src="js/native.js?v=1.1.52"></script>
+<script src="js/vendor/supabase.js?v=1.1.53"></script>
+<script src="js/config.js?v=1.1.53"></script>
+<script src="js/engine.js?v=1.1.53"></script>
+<script src="js/sound.js?v=1.1.53"></script>
+<script src="js/net.js?v=1.1.53"></script>
+<script src="js/sf.js?v=1.1.53"></script>
+<script src="js/achievements.js?v=1.1.53"></script>
+<script src="js/account.js?v=1.1.53"></script>
+<script src="js/supabase.js?v=1.1.53"></script>
+<script src="js/presence.js?v=1.1.53"></script>
+<script src="js/ui.js?v=1.1.53"></script>
+<script src="js/news.js?v=1.1.53"></script>
+<script src="js/native.js?v=1.1.53"></script>
 </body>
 </html>
 

@@ -5,20 +5,22 @@
     'use strict';
 
     const LEGEND_IDS = ['romzzzeus', 'mellstroy', 'levi-mittens',
-        'jeffrey', 'ringo'];
+        'jeffrey', 'ringo', 'sunflower'];
     const LEGEND_NAMES = {
         romzzzeus: 'romzzzeus',
         mellstroy: 'MELLSTROY',
         'levi-mittens': 'Levi и Mittens',
         jeffrey: 'JEFFREY EPSTEIN',
-        ringo: 'Ringo Roadagain'
+        ringo: 'Ringo Roadagain',
+        sunflower: 'Sunflower'
     };
     const LEGEND_IMAGES = {
         romzzzeus: 'assets/legends/romzzzeus.png',
         mellstroy: 'assets/legends/mellstroy.png',
         'levi-mittens': 'assets/legends/levi-mittens.png',
         jeffrey: 'assets/legends/epstein.png',
-        ringo: 'assets/legends/ringo.png'
+        ringo: 'assets/legends/ringo.png',
+        sunflower: 'assets/legends/sunflower.png'
     };
 
     function accuracyOf(stats) {
@@ -120,8 +122,14 @@
             test: s => (Number(legendWins(s).ringo) || 0) >= 1
         },
         {
+            id: 'legend_sunflower', img: LEGEND_IMAGES.sunflower,
+            name: LEGEND_NAMES.sunflower,
+            desc: 'Победа без подсказок и отмен',
+            test: s => (Number(legendWins(s).sunflower) || 0) >= 1
+        },
+        {
             id: 'legend_all', icon: '🏆', name: 'Все особые гости',
-            desc: 'Победите всех пятерых без подсказок и отмен',
+            desc: 'Победите всех шестерых без подсказок и отмен',
             test: (s) => {
                 const w = legendWins(s);
                 return LEGEND_IDS.every(id => (Number(w[id]) || 0) >= 1);
