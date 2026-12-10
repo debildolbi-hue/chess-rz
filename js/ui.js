@@ -5547,10 +5547,6 @@
         bindMobile();
         setupModalScrollLock();
         $('#home').addEventListener('click', ev => {
-            if (ev.target.closest('#homeIntro')) {
-                playCutscene('ringo', null);
-                return;
-            }
             if (ev.target.closest('#homeLegends')) {
                 openMode('legends');
                 return;

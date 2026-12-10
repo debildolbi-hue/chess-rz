@@ -495,18 +495,6 @@ body.on-home .home {
 }
 .hf-play:hover { background: linear-gradient(#f6e4b8, #e3c886); }
 .hf-play .ic { width: 16px; height: 16px; }
-.hf-intro {
-  border: 1px solid var(--card-border);
-  background: transparent;
-  color: var(--muted);
-  border-radius: 10px;
-  padding: 9px 12px;
-  font-size: 12.5px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.hf-intro:hover { color: var(--text); border-color: var(--btn-hover); background: var(--btn); }
-
 /* Карточки режимов */
 .home-grid {
   display: grid;
