@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.46">
+<link rel="stylesheet" href="css/style.css?v=1.1.47">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -174,9 +174,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.46" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.47" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.46" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.47" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -203,16 +203,18 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/epstein.png?v=1.1.46" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/ringo.png?v=1.1.47" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.1.46" alt="MELLSTROY"
+          <img src="assets/legends/epstein.png?v=1.1.47" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.46" alt="chopped Levi и Mittens"
+          <img src="assets/legends/mellstroy.png?v=1.1.47" alt="MELLSTROY"
+               onerror="this.style.display='none'">
+          <img src="assets/legends/levi-mittens.png?v=1.1.47" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
-          <span class="hf-phrase">Встречайте новых легенд: JEFFREY EPSTEIN, MELLSTROY и chopped Levi и Mittens!</span>
-          <span class="hf-phrase-sub">Тёмная лошадка, стример и человек с котом — три новых характера за доской.</span>
+          <span class="hf-phrase">Встречайте новых легенд: Ringo Roadagain, JEFFREY EPSTEIN, MELLSTROY и chopped Levi и Mittens!</span>
+          <span class="hf-phrase-sub">Дуэлянт со сломанным временем, тёмная лошадка, стример и человек с котом — четыре новых характера за доской.</span>
         </span>
         <span class="hf-actions">
           <button class="hf-play" id="homeLegendsPlay">Играть
@@ -319,6 +321,18 @@
                 </div>
               </div>
               <div class="wheel-result" id="wheelResult">Крутим…</div>
+            </div>
+          </div>
+
+          <div class="mandom-overlay" id="mandomOverlay" hidden>
+            <div class="mandom-panel">
+              <div class="mandom-title">MANDOM</div>
+              <div class="mandom-clock">
+                <div class="mandom-hand mh1"></div>
+                <div class="mandom-hand mh2"></div>
+                <div class="mandom-pin"></div>
+              </div>
+              <div class="mandom-result" id="mandomResult">Время назад…</div>
             </div>
           </div>
         </div>
@@ -560,9 +574,27 @@
           </div>
         </div>
 
+        <div class="legend-card" data-legend="ringo">
+          <div class="legend-media">
+            <img class="legend-portrait" src="assets/legends/ringo.png"
+                 alt="Ringo Roadagain" onerror="this.style.display='none'">
+            <span class="legend-glow"></span>
+          </div>
+          <div class="legend-info">
+            <div class="legend-name">Ringo Roadagain</div>
+            <div class="legend-meta">1450 Elo · дуэлянт · Mandom</div>
+            <div class="legend-quote">«Настоящий мужчина должен быть готов к дуэли в любой момент.»</div>
+            <div class="legend-actions">
+              <button class="primary-btn legend-play" data-play="ringo">Играть</button>
+              <button class="ghost-btn small" data-intro="ringo">▶ Вступление</button>
+            </div>
+          </div>
+        </div>
+
         <div class="legends-help">
           У каждой легенды свой стиль и сила игры. Часы — 10 минут.<br>
-          JEFFREY EPSTEIN забирает одну вашу пешку после каждых трёх ходов и ставит её на третий ряд у своих фигур.
+          JEFFREY EPSTEIN забирает одну вашу пешку после каждых трёх ходов и ставит её на третий ряд у своих фигур.<br>
+          RINGO ROADAGAIN дважды за партию отматывает время на 25 ходов, спасаясь от мата.
         </div>
       </div>
 
@@ -1052,19 +1084,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.46"></script>
-<script src="js/config.js?v=1.1.46"></script>
-<script src="js/engine.js?v=1.1.46"></script>
-<script src="js/sound.js?v=1.1.46"></script>
-<script src="js/net.js?v=1.1.46"></script>
-<script src="js/sf.js?v=1.1.46"></script>
-<script src="js/achievements.js?v=1.1.46"></script>
-<script src="js/account.js?v=1.1.46"></script>
-<script src="js/supabase.js?v=1.1.46"></script>
-<script src="js/presence.js?v=1.1.46"></script>
-<script src="js/ui.js?v=1.1.46"></script>
-<script src="js/news.js?v=1.1.46"></script>
-<script src="js/native.js?v=1.1.46"></script>
+<script src="js/vendor/supabase.js?v=1.1.47"></script>
+<script src="js/config.js?v=1.1.47"></script>
+<script src="js/engine.js?v=1.1.47"></script>
+<script src="js/sound.js?v=1.1.47"></script>
+<script src="js/net.js?v=1.1.47"></script>
+<script src="js/sf.js?v=1.1.47"></script>
+<script src="js/achievements.js?v=1.1.47"></script>
+<script src="js/account.js?v=1.1.47"></script>
+<script src="js/supabase.js?v=1.1.47"></script>
+<script src="js/presence.js?v=1.1.47"></script>
+<script src="js/ui.js?v=1.1.47"></script>
+<script src="js/news.js?v=1.1.47"></script>
+<script src="js/native.js?v=1.1.47"></script>
 </body>
 </html>
 

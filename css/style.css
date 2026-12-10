@@ -929,6 +929,103 @@ body.no-coords .board-frame {
   font-size: 11px;
 }
 
+/* ---------------- MANDOM (Ringo Roadagain) ---------------- */
+.mandom-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 46;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: inherit;
+  background: rgba(18, 4, 26, .72);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.mandom-overlay.open { opacity: 1; }
+.mandom-overlay[hidden] { display: none; }
+.mandom-panel {
+  width: min(92%, 310px);
+  padding: 12px 14px 14px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 0%, #3a1746, #120712 72%);
+  border: 1px solid rgba(210, 150, 255, .55);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, .65),
+    0 0 34px rgba(170, 80, 255, .28),
+    inset 0 0 28px rgba(190, 90, 255, .08);
+  text-align: center;
+  transform: scale(.92);
+  transition: transform .25s cubic-bezier(.2, .8, .3, 1);
+}
+.mandom-overlay.open .mandom-panel { transform: none; }
+.mandom-title {
+  color: #e0b3ff;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+.mandom-clock {
+  position: relative;
+  width: min(58vw, 205px);
+  aspect-ratio: 1;
+  margin: 10px auto 8px;
+  border-radius: 50%;
+  border: 4px solid #c9a2e8;
+  background: radial-gradient(circle, #2a1236, #0d0512 72%);
+  box-shadow:
+    inset 0 0 30px rgba(200, 120, 255, .25),
+    0 0 30px rgba(180, 80, 255, .3);
+}
+.mandom-clock::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 1px dashed rgba(220, 180, 255, .35);
+}
+.mandom-hand {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 3px;
+  height: 28%;
+  border-radius: 2px;
+  background: #e8c578;
+  transform-origin: 50% 100%;
+  animation: mandomSpin 1.5s linear infinite;
+}
+.mandom-hand.mh2 {
+  width: 2px;
+  height: 38%;
+  background: #d9b3ff;
+  animation-duration: 2.1s;
+}
+.mandom-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #e8c578;
+  box-shadow: 0 0 8px #e8c578;
+}
+.mandom-result {
+  min-height: 36px;
+  color: #f0e0ff;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.mandom-result b { color: #e8c578; }
+@keyframes mandomSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-1080deg); }
+}
+
 /* Метки на доске */
 .mark { position: absolute; width: 12.5%; height: 12.5%; }
 .mark.last { background: rgba(255, 214, 79, .38); }

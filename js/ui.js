@@ -301,6 +301,53 @@
                 lose: ['Редкий случай. Наслаждайтесь.'],
                 draw: ['Ничья. Иногда лучше уйти вовремя.']
             }
+        },
+        ringo: {
+            id: 'ringo',
+            name: 'Ringo Roadagain',
+            short: 'Ringo',
+            meta: '1450 Elo · дуэлянт · Mandom',
+            rating: 1450,
+            depth: 3,
+            spread: 105,
+            style: 'trap',
+            monogram: 'RR',
+            avatar: 'assets/legends/ringo.png',
+            introQuotes: [
+                { text: 'Настоящий мужчина должен быть готов к дуэли в любой момент.', source: 'реплика' },
+                { text: 'Время — единственное, что нельзя вернуть. Или можно?', source: 'реплика' },
+                { text: 'Я не стреляю первым. Я жду, пока ты ошибёшься.', source: 'реплика' }
+            ],
+            introSays: [
+                'Выходи на дуэль. Время покажет, кто из нас мужчина.',
+                'Mandom уже заряжен. Ты даже не заметишь, как проиграл.',
+                'Не спеши. У нас в запасе ещё немного времени.'
+            ],
+            quotes: {
+                start: [
+                    'Дуэль начинается. Не разочаруй меня.',
+                    'Настоящий мужчина не боится доски.',
+                    'Время на моей стороне.'
+                ],
+                move: [
+                    'Ход — как выстрел.',
+                    'Ты не успел.',
+                    'Я ждал этого.',
+                    'Время покажет, кто прав.'
+                ],
+                check: [
+                    'Шах. Не опускай оружие.',
+                    'Шах. Настоящий мужчина не сдаётся.'
+                ],
+                mistake: [
+                    'Ошибка. В дуэли это стоит жизни.',
+                    'Я запомню этот промах.',
+                    'Ты потерял темп.'
+                ],
+                win: ['Дуэль окончена. Ты был достойным противником.'],
+                lose: ['Настоящий мужчина признаёт поражение. Но время ещё вернётся.'],
+                draw: ['Ничья. Дуэль без победителя.']
+            }
         }
     };
 
@@ -405,6 +452,11 @@
         wheelOpen: false,
         wheelToken: 0,
         wheelClockWasRun: false,
+        mandomOpen: false,
+        mandomToken: 0,
+        mandomClockWasRun: false,
+        mandomSaves: 2,
+        clockHistory: [],
         mellBoost: false,
         mellQuoteLock: 0,
         skipTurns: 0,
@@ -1650,6 +1702,8 @@
         S.annotations = [];
         S.rDrag = null;
         S.jeffSteals = [];
+        S.mandomSaves = 2;
+        hideMandom();
         hideMellstroyWheel();
         closeCutscene();
         $('#homeGreeting').textContent = greetingText();
@@ -1763,6 +1817,8 @@
         S.mellBoost = false;
         S.mellQuoteLock = 0;
         S.skipTurns = 0;
+        S.mandomSaves = 2;
+        hideMandom();
         hideMellstroyWheel();
         S.evalToken = (S.evalToken || 0) + 1;
         S.dragSuppressUntil = 0;
@@ -1790,6 +1846,7 @@
         S.netGrades = {};
         viewCache = null;
         resetClocks(S.mode === MODE.NET ? S.timeMinutes : 10);
+        S.clockHistory = [{ w: S.clockMsW, b: S.clockMsB }];
         refreshLegal();
 
         buildBoard();
@@ -1812,6 +1869,10 @@
         const status = E.gameStatus(S.game);
         if (status !== E.Status.ONGOING) {
             if (status === E.Status.CHECKMATE) {
+                if (ringoMandomCandidate(-S.game.pos.side)) {
+                    SND.play('check');
+                    return;
+                }
                 if (isNetGame()) SND.play('end');
                 else SND.play(isOpponent ? 'win' : 'lose');
             } else {
@@ -1847,7 +1908,7 @@
 
     function applyMove(m, opts) {
         opts = opts || {};
-        if (S.over || !m || S.wheelOpen) return;
+        if (S.over || !m || S.wheelOpen || S.mandomOpen) return;
         // Жёсткая защита от рассинхронизации: в сети ходит только своя сторона,
         // а удалённый ход применяется только когда ход у соперника.
         if (isNetGame()) {
@@ -1862,6 +1923,13 @@
         const ply = S.game.moves.length;
         // После отмены хода старые «испепеления» на этом ходе не действуют.
         S.leviRemovals = (S.leviRemovals || []).filter(r => r.ply < ply);
+        // История часов: нужна Mandom, чтобы отмотать время вместе с ходами.
+        if (!isNetGame()) {
+            tickClock();
+            if (S.over) return;
+            if (!S.clockHistory) S.clockHistory = [];
+            S.clockHistory[ply + 1] = { w: S.clockMsW, b: S.clockMsB };
+        }
         let grade = (typeof opts.grade === 'number') ? opts.grade : E.G_NONE;
 
         // Отправка хода сопернику — до изменения позиции.
@@ -1946,6 +2014,13 @@
         if (status !== E.Status.ONGOING) {
             if (status === E.Status.CHECKMATE) {
                 const winner = -S.game.pos.side;
+                if (ringoMandomCandidate(winner)) {
+                    updateClocks();
+                    renderStatus();
+                    renderBanner();
+                    runMandom(winner);
+                    return;
+                }
                 if (isNetGame()) endOnlineGame(winner, 'Мат! Победили ' +
                     (winner === E.WHITE ? 'белые' : 'чёрные'));
                 else endGame(winner, 'Мат! Победили ' +
@@ -2436,6 +2511,8 @@
             renderLegendSay();
             if (id === 'jeffrey')
                 setNotice('JEFFREY: каждые 3 ваших хода он забирает пешку и ставит её на 3-й ряд', 3800);
+            if (id === 'ringo')
+                setNotice('RINGO: Mandom дважды спасёт его от мата, отматывая 25 ходов', 4200);
         };
         if (withIntro && L.introQuotes && L.introQuotes.length &&
             !S.seenIntro[id]) {
@@ -2450,7 +2527,7 @@
     //  ИИ
     // --------------------------------------------------------
     function maybeAI() {
-        if (S.aiSetup || S.wheelOpen) return;
+        if (S.aiSetup || S.wheelOpen || S.mandomOpen) return;
         if (!vsComputer() || S.over || S.animating) return;
         if (isLegends() && !S.legendsGame) return;
         if (S.game.pos.side === S.humanColor) return;
@@ -3181,6 +3258,170 @@
             finishDraw('Ничья: повторение позиции');
         }
         return true;
+    }
+
+    // --------------------------------------------------------
+    //  MANDOM: Ringo отматывает время и спасается от мата
+    // --------------------------------------------------------
+    function ringoMandomCandidate(winner) {
+        return S.mode === MODE.LEGENDS && S.legend === 'ringo' &&
+            S.legendsGame && !S.over && S.mandomSaves > 0 &&
+            winner === S.humanColor;
+    }
+
+    function hideMandom() {
+        const wasOpen = S.mandomOpen;
+        S.mandomToken = (S.mandomToken || 0) + 1;
+        S.mandomOpen = false;
+        const overlay = $('#mandomOverlay');
+        if (overlay) {
+            overlay.classList.remove('open');
+            overlay.hidden = true;
+        }
+        if (wasOpen && !S.over) {
+            S.clockRun = !!S.mandomClockWasRun;
+            S.clockStamp = performance.now();
+            updateClocks();
+        }
+    }
+
+    function mandomSound() {
+        if (!CFG.settings.sound) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        try {
+            if (!wheelAudio.ctx) wheelAudio.ctx = new AC();
+            const ctx = wheelAudio.ctx;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const out = ctx.createGain();
+            out.gain.value = .55;
+            out.connect(ctx.destination);
+            const t0 = ctx.currentTime + .02;
+
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(760, t0);
+            osc.frequency.exponentialRampToValueAtTime(55, t0 + 1.85);
+            g.gain.setValueAtTime(.0001, t0);
+            g.gain.exponentialRampToValueAtTime(.07, t0 + .06);
+            g.gain.exponentialRampToValueAtTime(.0001, t0 + 1.95);
+            osc.connect(g);
+            g.connect(out);
+            osc.start(t0);
+            osc.stop(t0 + 2);
+
+            for (let i = 0; i < 12; ++i) {
+                wheelTone(ctx, out, 1350 - i * 55, t0 + i * .14,
+                    .045, 'square', .025);
+            }
+            setTimeout(() => {
+                try { out.disconnect(); } catch (e) { /* ignore */ }
+            }, 2400);
+        } catch (e) { /* звук не критичен */ }
+    }
+
+    function moveWord(n) {
+        const a = n % 10, b = n % 100;
+        if (a === 1 && b !== 11) return 'ход';
+        if (a >= 2 && a <= 4 && !(b >= 12 && b <= 14)) return 'хода';
+        return 'ходов';
+    }
+
+    async function runMandom(winner) {
+        const gameRef = S.game;
+        const token = (S.mandomToken || 0) + 1;
+        S.mandomToken = token;
+        S.mandomOpen = true;
+        S.mandomClockWasRun = S.clockRun;
+        S.clockRun = false;
+        S.clockStamp = performance.now();
+        updateClocks();
+        S.mandomSaves--;
+        const savesLeft = S.mandomSaves;
+
+        const overlay = $('#mandomOverlay');
+        const result = $('#mandomResult');
+        if (!overlay || !result) {
+            hideMandom();
+            return;
+        }
+        overlay.hidden = false;
+        result.innerHTML = 'Время назад…';
+        requestAnimationFrame(() => overlay.classList.add('open'));
+        mandomSound();
+
+        await new Promise(r => setTimeout(r, 2100));
+        if (S.mandomToken !== token || S.game !== gameRef) return;
+
+        const total = S.game.moves.length;
+        const back = Math.min(50, total);
+        const target = total - back;
+        for (let i = 0; i < back; ++i) S.game.undoLast();
+        S.san.splice(target);
+        S.grades.splice(target);
+        if (S.clockHistory && S.clockHistory[target]) {
+            S.clockMsW = S.clockHistory[target].w;
+            S.clockMsB = S.clockHistory[target].b;
+        }
+        if (S.clockHistory) S.clockHistory.length = target + 1;
+
+        S.over = false;
+        S.result = 0;
+        S.overText = '';
+        S.accountRecorded = false;
+        S.selected = -1;
+        S.legal = [];
+        S.premove = null;
+        S.annotations = [];
+        S.rDrag = null;
+        S.leviCheck = null;
+        S.leviRemovals = [];
+        S.jeffSteals = [];
+        S.reviewPly = -1;
+        S.reviewReady = false;
+        S.reviewLoading = false;
+        S.reviewData = null;
+        S.reviewEvals = [];
+        S.reviewBest = [];
+        S.reviewSummary = null;
+        S.reviewToken = (S.reviewToken || 0) + 1;
+        viewCache = null;
+        S.hintFrom = S.hintTo = -1;
+        S.gradeSq = -1;
+        S.lastGrade = E.G_NONE;
+        S.gradePending = false;
+        S.mateSq = -1;
+        const last = S.game.moves[S.game.moves.length - 1];
+        S.lastMove = last ? { from: last.from, to: last.to } : null;
+        S.checkSq = E.inCheck(S.game.pos, S.game.pos.side)
+            ? E.findKing(S.game.pos, S.game.pos.side) : -1;
+        S.clockStamp = performance.now();
+        refreshLegal();
+        render();
+        updateEvalBar();
+
+        const backText = back >= 50
+            ? 'на 25 ходов'
+            : 'к началу партии';
+        result.innerHTML = '<b>Mandom!</b> Время отмотано ' + backText +
+            '.<br>Спасений осталось: <b>' + savesLeft + '</b>.';
+        S.legendSayText = savesLeft > 0
+            ? 'Я ещё не проиграл. Время назад!'
+            : 'Дуэль ещё не окончена.';
+        renderLegendSay();
+
+        await new Promise(r => setTimeout(r, 1800));
+        if (S.mandomToken !== token) return;
+        hideMandom();
+        if (S.over) return;
+        if (S.game.pos.side !== S.humanColor) {
+            maybeAI();
+        } else {
+            setNotice('Mandom: время отмотано ' + backText +
+                '. Ваш ход.', 3200);
+            updateButtons();
+        }
     }
 
     // --------------------------------------------------------
@@ -4143,6 +4384,9 @@
             S.san.pop();
             S.grades.pop();
         }
+        if (S.clockHistory)
+            S.clockHistory.length = Math.min(S.clockHistory.length,
+                S.game.moves.length + 1);
         S.over = false;
         S.result = 0;
         S.overText = '';
@@ -5393,7 +5637,7 @@
         setupModalScrollLock();
         $('#home').addEventListener('click', ev => {
             if (ev.target.closest('#homeIntro')) {
-                playCutscene('jeffrey', null);
+                playCutscene('ringo', null);
                 return;
             }
             if (ev.target.closest('#homeLegends')) {
