@@ -1,3 +1,5 @@
+@import url("fonts-v2.css");
+
 /* ============================================================
    Chess r/z — Design v2 «Midnight Grandmaster»
    Предпросмотр. Включается только через ?design=v2.
@@ -30,7 +32,8 @@ html.design-v2 body {
   --overlay: rgba(5, 6, 8, .75);
   --radius: 16px;
   --radius-sm: 10px;
-  --font-display: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font: "Manrope", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-display: "Playfair Display", "Palatino Linotype", Georgia, serif;
   background:
     radial-gradient(1200px 700px at 50% -10%, rgba(214, 178, 104, .10), transparent 60%),
     radial-gradient(900px 600px at 100% 100%, rgba(90, 110, 150, .06), transparent 60%),
@@ -218,8 +221,8 @@ html.design-v2 .home-halo {
 }
 
 html.design-v2 .home-field {
-  top: 52%;
-  width: min(410px, 96%);
+  top: 66%;
+  width: min(390px, 92%);
   opacity: .5;
   filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .55));
 }
@@ -417,8 +420,24 @@ html.design-v2 .hc-icon {
 }
 
 html.design-v2 .home-card.ai .hc-icon {
-  background: rgba(111, 207, 151, .08);
-  border-color: rgba(111, 207, 151, .22);
+  position: relative;
+  background:
+    radial-gradient(circle at 30% 20%,
+      rgba(214, 178, 104, .22), rgba(214, 178, 104, .03)),
+    #0f1216;
+  border: 1px solid rgba(214, 178, 104, .35);
+  box-shadow: inset 0 0 0 1px rgba(214, 178, 104, .08);
+}
+
+html.design-v2 .home-card.ai .hc-icon img { display: none; }
+
+html.design-v2 .home-card.ai .hc-icon::after {
+  content: "";
+  width: 29px;
+  height: 29px;
+  background: linear-gradient(155deg, #f3d999, #c99f4f);
+  -webkit-mask: url("../assets/design-v2/knight.svg") center/contain no-repeat;
+  mask: url("../assets/design-v2/knight.svg") center/contain no-repeat;
 }
 
 html.design-v2 .hc-icon .ic { color: var(--accent); }
@@ -717,6 +736,25 @@ html.design-v2 .eval-value {
 html.design-v2 .eval-bar { width: 24px; }
 
 /* ---------------- Адаптив ---------------- */
+@media (max-width: 1360px) {
+  html.design-v2 .topbar {
+    gap: 8px;
+    padding: 9px 12px;
+  }
+  html.design-v2 .brand { min-width: 0; }
+  html.design-v2 .ghost-btn { padding: 7px 8px; }
+  html.design-v2 .seg button {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+  html.design-v2 .news-summary { max-width: 190px; }
+  html.design-v2 .news-line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 1120px) {
   html.design-v2 .home {
     grid-template-columns: minmax(0, 1fr);
