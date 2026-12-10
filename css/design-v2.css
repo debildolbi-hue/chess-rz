@@ -894,7 +894,7 @@ html.design-v2 .home-beta {
 html.design-v2 .home-promo {
   position: absolute;
   top: 24px;
-  right: 96px;
+  right: 24px;
   width: 306px;
   height: 380px;
   border-radius: 18px;
@@ -913,6 +913,8 @@ html.design-v2 .home-promo-img {
   object-fit: cover;
   object-position: 50% 14%;
   display: block;
+  transform: translateX(-28px) scale(1.06);
+  transform-origin: 50% 14%;
 }
 
 html.design-v2 .home-promo-shade {
@@ -988,10 +990,6 @@ html.design-v2 .home-play-cta:hover {
 html.design-v2 .home-play-cta .ic {
   width: 20px;
   height: 20px;
-}
-
-@media (max-width: 1250px) {
-  html.design-v2 .home-promo { right: 24px; }
 }
 
 @media (max-width: 900px) {
