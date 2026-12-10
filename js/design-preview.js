@@ -20,20 +20,25 @@
                 const promo = document.createElement('div');
                 promo.className = 'home-promo';
                 promo.innerHTML =
-                    '<img class="home-promo-img" src="assets/design-v2/ringo.png" alt="Ringo Roadagain">' +
+                    '<img class="home-promo-img" src="assets/design-v2/ringo.jpg" alt="Ringo Roadagain">' +
                     '<div class="home-promo-shade"></div>' +
                     '<div class="home-promo-copy">' +
                     '<span class="home-promo-kicker">Встречайте нового особого гостя</span>' +
                     '<span class="home-promo-title">Ringo Roadagain</span>' +
-                    '<button class="home-promo-play" type="button">Играть ' +
-                    '<svg class="ic"><use href="#i-chev"></use></svg></button>' +
                     '</div>';
-                promo.querySelector('.home-promo-play')
-                    .addEventListener('click', () => {
-                        const legends = document.querySelector('#homeLegendsPlay');
-                        if (legends) legends.click();
-                    });
                 home.appendChild(promo);
+            }
+
+            if (home && !home.querySelector('.home-play-cta')) {
+                const play = document.createElement('button');
+                play.type = 'button';
+                play.className = 'home-play-cta';
+                play.innerHTML = 'Играть <svg class="ic"><use href="#i-chev"></use></svg>';
+                play.addEventListener('click', () => {
+                    const ai = document.querySelector('[data-home="ai"]');
+                    if (ai) ai.click();
+                });
+                home.appendChild(play);
             }
         }
 
