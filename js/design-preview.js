@@ -1,0 +1,52 @@
+// ------------------------------------------------------------
+//  Переключатель предпросмотра дизайна.
+//  Работает только при ?design=v2 или ?preview=1.
+// ------------------------------------------------------------
+(function () {
+    'use strict';
+
+    try {
+        const params = new URLSearchParams(location.search);
+        const on = document.documentElement.classList.contains('design-v2');
+        const preview = params.get('preview') === '1';
+        if (!on && !preview) return;
+
+        const style = document.createElement('style');
+        style.textContent = [
+            '.design-toggle{position:fixed;left:12px;top:50%;right:auto;bottom:auto;',
+            'transform:translateY(-50%);z-index:9999;',
+            'padding:8px 12px;border-radius:999px;',
+            'border:1px solid rgba(214,178,104,.45);',
+            'background:rgba(12,14,18,.9);color:#e7c984;',
+            'font:600 12px/1 "Segoe UI",system-ui,sans-serif;',
+            'letter-spacing:.4px;cursor:pointer;',
+            'backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);',
+            'box-shadow:0 10px 30px rgba(0,0,0,.4)}',
+            '.design-toggle:hover{color:#f3d999;border-color:rgba(214,178,104,.75)}',
+            '@media(max-width:560px){.design-toggle{left:auto;right:8px;top:auto;',
+            'bottom:70px;transform:none;padding:6px 9px;font-size:10.5px;opacity:.9}}'
+        ].join('');
+        document.head.appendChild(style);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'design-toggle';
+        btn.textContent = on ? '← Старый дизайн' : 'Новый дизайн →';
+        btn.title = on
+            ? 'Вернуться к текущему дизайну'
+            : 'Открыть предпросмотр нового дизайна';
+
+        btn.addEventListener('click', () => {
+            try {
+                const st = window.RZApp && RZApp.state ? RZApp.state() : null;
+                if (st && !st.home &&
+                    !confirm('Переключить дизайн? Текущая партия будет прервана.')) {
+                    return;
+                }
+            } catch (e) { /* ignore */ }
+            location.href = location.pathname + (on ? '' : '?design=v2');
+        });
+
+        document.body.appendChild(btn);
+    } catch (e) { /* ignore */ }
+})();
