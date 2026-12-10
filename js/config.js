@@ -11,6 +11,7 @@
 
     const DEFAULTS = {
         sound: true,
+        uiSound: true,
         coords: false,
         hints: true,
         grades: false,
