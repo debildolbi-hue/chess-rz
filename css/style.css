@@ -3695,6 +3695,123 @@ body:not(.on-home) .news-summary { display: none; }
 
 /* ---------------- Поиск игроков ---------------- */
 .search-btn { border-color: var(--card-border); }
+
+.friends-btn {
+  position: relative;
+  border-color: var(--card-border);
+}
+.friends-badge {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(#f0d9a0, #d9bb74);
+  color: #2a241c;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+}
+.friends-badge[hidden] { display: none; }
+
+.friends-card {
+  width: min(94vw, 520px);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+}
+.friends-sub {
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .025);
+}
+.friend-ava {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 197, 120, .6);
+  background: #1a1e24;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+}
+.friend-ava img { width: 100%; height: 100%; object-fit: cover; }
+.friend-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.friend-name {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-meta { color: var(--muted); font-size: 10.5px; }
+.friend-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: #5a616c;
+}
+.friend-dot.on { background: #59d98e; box-shadow: 0 0 6px #59d98e; }
+.friend-dot.busy { background: #e8c578; }
+.friend-remove {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.friend-remove:hover { background: var(--btn); color: var(--text); }
+.friends-empty {
+  padding: 14px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+.friends-empty[hidden] { display: none; }
+.friends-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
 .player-search {
   position: absolute;
   top: calc(100% + 8px);
@@ -3952,14 +4069,17 @@ body:not(.on-home) .news-summary { display: none; }
   body:not(.on-home) #btnNew { display: none !important; }
   .topbar .grow { display: none; }
   body:not(.on-home) .settings-btn { margin-left: 0; }
-  body:not(.on-home) .search-btn { margin-left: auto; }
+  body:not(.on-home) .friends-btn { margin-left: auto; }
+  body:not(.on-home) .search-btn { margin-left: 6px; }
   body.on-home .settings-btn { margin-left: auto; }
   .settings-btn span,
   .account-btn span,
-  .leaderboard-link span { display: none; }
+  .leaderboard-link span,
+  .friends-btn > span:not(.friends-badge) { display: none; }
   .settings-btn,
   .account-btn,
-  .leaderboard-link { padding: 8px; }
+  .leaderboard-link,
+  .friends-btn { padding: 8px; }
 
   body:not(.on-home) .app {
     padding-bottom: calc(86px + env(safe-area-inset-bottom));

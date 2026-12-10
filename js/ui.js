@@ -6343,6 +6343,11 @@
     let playerSearchToken = 0;
     let playerSearchResults = [];
     let playerProfile = null;
+    let friendsOpen = false;
+    let friendsCache = [];
+    let friendsView = [];
+    let friendsToken = 0;
+    let playerFriendBusy = false;
     let pendingInvite = null;
 
     function openModalEl(el) {
@@ -6443,6 +6448,7 @@
             if (!key) return;
             if (!map.has(key)) {
                 map.set(key, Object.assign({
+                    user_id: p.user_id || '',
                     name: p.name,
                     avatar: p.avatar || '',
                     elo: Number(p.elo) || 1200,
@@ -6652,6 +6658,7 @@
                     : p.status === 'idle' ? 'Вызвать на партию'
                         : presenceText(p);
         }
+        updatePlayerFriendButton();
     }
 
     function challengePlayer(result) {
@@ -6678,6 +6685,225 @@
         openMode('net');
         createGame(result);
         setNotice('Вызов отправлен: ' + result.name, 3000);
+    }
+
+    // --------------------------------------------------------
+    //  Друзья
+    // --------------------------------------------------------
+    function friendLive(f) {
+        const list = window.RZPresence ? RZPresence.list() : [];
+        const key = String(f && f.name || '').toLowerCase();
+        for (const p of list) {
+            if (String(p.name || '').toLowerCase() === key) {
+                return {
+                    online: true,
+                    status: p.status || 'idle',
+                    peerId: p.peerId || ''
+                };
+            }
+        }
+        return { online: false, status: '', peerId: '' };
+    }
+
+    function friendStateText(live) {
+        if (!live.online) return 'Не в сети';
+        if (live.status === 'waiting') return 'В лобби';
+        if (live.status === 'playing') return 'В игре';
+        return 'В сети';
+    }
+
+    function syncFriendsBadge() {
+        const badge = $('#friendsBadge');
+        if (!badge) return;
+        const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+        if (!me) { badge.hidden = true; return; }
+        const online = friendsCache.filter(f => friendLive(f).online).length;
+        badge.textContent = String(online);
+        badge.hidden = online <= 0;
+    }
+
+    async function loadFriends() {
+        if (!window.RZSupabase || !RZSupabase.enabled)
+            throw new Error('Supabase не настроен');
+        const token = ++friendsToken;
+        const list = await RZSupabase.fetchFriends();
+        if (token !== friendsToken) return friendsCache;
+        friendsCache = (list || []).slice();
+        return friendsCache;
+    }
+
+    async function refreshFriendsBadge() {
+        const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+        if (!me || !window.RZSupabase || !RZSupabase.enabled) {
+            friendsCache = [];
+            syncFriendsBadge();
+            return;
+        }
+        try { await loadFriends(); } catch (e) { /* без таблицы просто скрываем */ }
+        syncFriendsBadge();
+        if (friendsOpen) renderFriends();
+    }
+
+    function friendsErrorMessage(e) {
+        const msg = String(e && e.message || '');
+        if (/Could not find the table|does not exist|schema cache/i.test(msg))
+            return 'Таблица друзей ещё не создана в Supabase. ' +
+                'Готовый SQL — в файле SUPABASE.md.';
+        return msg || 'Не удалось загрузить друзей';
+    }
+
+    async function openFriends() {
+        const modal = $('#friendsModal');
+        if (!modal) return;
+        friendsOpen = true;
+        closePlayerSearch();
+        const sub = $('#friendsSub');
+        const empty = $('#friendsEmpty');
+        if (sub) sub.textContent = 'Загрузка…';
+        $('#friendsList').innerHTML = '';
+        if (empty) empty.hidden = true;
+        openModalEl(modal);
+
+        const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+        if (!me) {
+            if (sub) sub.textContent = 'Войдите в аккаунт, чтобы хранить друзей.';
+            if (empty) {
+                empty.textContent = 'Друзья синхронизируются через аккаунт. ' +
+                    'Войдите, чтобы добавлять игроков и видеть их онлайн.';
+                empty.hidden = false;
+            }
+            return;
+        }
+        if (!window.RZSupabase || !RZSupabase.enabled) {
+            if (sub) sub.textContent = 'Supabase не подключён.';
+            return;
+        }
+        try {
+            await loadFriends();
+        } catch (e) {
+            if (sub) sub.textContent = friendsErrorMessage(e);
+            return;
+        }
+        if (!friendsOpen) return;
+        renderFriends();
+        syncFriendsBadge();
+    }
+
+    function closeFriends() {
+        friendsOpen = false;
+        closeModalEl($('#friendsModal'));
+    }
+
+    function renderFriends() {
+        const listEl = $('#friendsList');
+        const emptyEl = $('#friendsEmpty');
+        const subEl = $('#friendsSub');
+        if (!listEl) return;
+        const rows = friendsCache.map(f => Object.assign({}, f, { live: friendLive(f) }))
+            .sort((a, b) => {
+                if (a.live.online !== b.live.online) return a.live.online ? -1 : 1;
+                return (Number(b.elo) || 0) - (Number(a.elo) || 0);
+            });
+        friendsView = rows;
+        const online = rows.filter(f => f.live.online).length;
+        if (subEl) {
+            subEl.textContent = rows.length
+                ? rows.length + ' ' + accountPlural(rows.length, 'друг', 'друга', 'друзей') +
+                  (online ? ' · ' + online + ' в сети' : '')
+                : 'Список друзей';
+        }
+        if (emptyEl) {
+            emptyEl.textContent = 'Пока нет друзей. Найдите игрока через поиск ' +
+                'и нажмите «В друзья» в его профиле.';
+            emptyEl.hidden = rows.length > 0;
+        }
+        listEl.innerHTML = rows.map((f, i) => {
+            const av = safeAvatar(f.avatar);
+            const letter = (f.name || '?').trim().charAt(0).toUpperCase();
+            const live = f.live;
+            const state = friendStateText(live);
+            const canInvite = live.online && live.status === 'idle' && live.peerId;
+            return '<div class="friend-row" data-friend-idx="' + i + '">' +
+                '<span class="friend-ava">' +
+                (av ? '<img src="' + escapeHtml(av) + '" alt="">' : escapeHtml(letter)) +
+                '</span>' +
+                '<i class="friend-dot ' +
+                (live.online ? (live.status === 'idle' ? 'on' : 'busy') : '') +
+                '" aria-hidden="true"></i>' +
+                '<span class="friend-main">' +
+                '<span class="friend-name">' + escapeHtml(f.name) + '</span>' +
+                '<span class="friend-meta">' + escapeHtml(state) + ' · ' +
+                (Number(f.elo) || 0) + ' Elo</span></span>' +
+                '<button class="ps-invite friend-invite" data-friend-invite="' + i +
+                '" type="button" ' + (canInvite ? '' : 'disabled') + '>' +
+                (canInvite ? 'Вызвать' : state) + '</button>' +
+                '<button class="friend-remove" data-friend-remove="' + i +
+                '" type="button" title="Удалить из друзей">×</button>' +
+                '</div>';
+        }).join('');
+    }
+
+    function inviteFriend(f) {
+        if (!f) return;
+        const live = friendLive(f);
+        if (!live.online || !live.peerId) {
+            setNotice('Игрок не в сети', 2500);
+            return;
+        }
+        if (live.status !== 'idle') {
+            setNotice('Игрок сейчас занят', 2500);
+            return;
+        }
+        closeFriends();
+        challengePlayer({
+            name: f.name,
+            online: true,
+            status: 'idle',
+            peerId: live.peerId
+        });
+    }
+
+    async function removeFriendAt(idx) {
+        const f = friendsView[idx];
+        if (!f) return;
+        const id = f.friend_id || f.user_id;
+        try {
+            await RZSupabase.removeFriend(id);
+        } catch (e) {
+            setNotice('Не удалось удалить друга', 3000);
+            return;
+        }
+        const cacheIdx = friendsCache.findIndex(x =>
+            String(x.friend_id || x.user_id) === String(id));
+        if (cacheIdx >= 0) friendsCache.splice(cacheIdx, 1);
+        renderFriends();
+        syncFriendsBadge();
+        if (playerProfile && String(playerProfile.user_id) === String(id))
+            updatePlayerFriendButton();
+        setNotice('Удалено из друзей', 2000);
+    }
+
+    async function updatePlayerFriendButton() {
+        const btn = $('#playerFriend');
+        if (!btn) return;
+        const me = window.RZAccount && RZAccount.current ? RZAccount.current() : null;
+        const p = playerProfile;
+        if (!me || !p || !p.user_id) { btn.hidden = true; return; }
+        const isSelf = !!(p.name && me.name &&
+            p.name.toLowerCase() === me.name.toLowerCase());
+        if (isSelf) { btn.hidden = true; return; }
+        btn.hidden = false;
+        btn.disabled = true;
+        btn.textContent = '…';
+        let known = false;
+        if (window.RZSupabase && RZSupabase.enabled) {
+            try { known = await RZSupabase.isFriend(p.user_id); }
+            catch (e) { known = false; }
+        }
+        if (!playerProfile || String(playerProfile.user_id) !== String(p.user_id))
+            return;
+        btn.disabled = known;
+        btn.textContent = known ? 'В друзьях' : 'В друзья';
     }
 
     function formatRoomCode(room) {
@@ -6974,6 +7200,44 @@
         $('#playerInvite').addEventListener('click', () => {
             if (playerProfile) challengePlayer(playerProfile);
         });
+        $('#btnFriends').addEventListener('click', openFriends);
+        $('#friendsClose').addEventListener('click', closeFriends);
+        $('#friendsSearch').addEventListener('click', () => {
+            closeFriends();
+            if (!playerSearchOpen) togglePlayerSearch();
+        });
+        $('#friendsModal').addEventListener('click', ev => {
+            if (ev.target === $('#friendsModal')) closeFriends();
+        });
+        $('#friendsList').addEventListener('click', ev => {
+            const inv = ev.target.closest('[data-friend-invite]');
+            if (inv) {
+                inviteFriend(friendsView[Number(inv.dataset.friendInvite)]);
+                return;
+            }
+            const rm = ev.target.closest('[data-friend-remove]');
+            if (rm) removeFriendAt(Number(rm.dataset.friendRemove));
+        });
+        $('#playerFriend').addEventListener('click', async () => {
+            const p = playerProfile;
+            if (!p || !p.user_id || playerFriendBusy) return;
+            const btn = $('#playerFriend');
+            playerFriendBusy = true;
+            btn.disabled = true;
+            btn.textContent = 'Добавляем…';
+            try {
+                await RZSupabase.addFriend(p.user_id, p.name);
+                await refreshFriendsBadge();
+                btn.textContent = 'В друзьях';
+                setNotice(p.name + ' в друзьях', 2500);
+            } catch (e) {
+                btn.disabled = false;
+                btn.textContent = 'В друзья';
+                setNotice(e && e.message ? e.message : 'Не удалось добавить', 3000);
+            } finally {
+                playerFriendBusy = false;
+            }
+        });
         $('#inviteAccept').addEventListener('click', acceptInvite);
         $('#inviteDecline').addEventListener('click', declineInvite);
         $('#inviteModal').addEventListener('click', ev => {
@@ -6992,6 +7256,7 @@
                 refreshAccountUI();
                 if (S.online) netSend('PROFILE', netProfilePayload());
                 if (window.RZSupabase) RZSupabase.syncIfPublic();
+                refreshFriendsBadge();
                 setNotice('Вход выполнен', 2500);
             } catch (e) {
                 err.textContent = e.message || 'Не удалось войти';
@@ -7018,6 +7283,7 @@
                 $('#regPass2').value = '';
                 refreshAccountUI();
                 if (S.online) netSend('PROFILE', netProfilePayload());
+                refreshFriendsBadge();
                 setNotice('Аккаунт создан', 2500);
             } catch (e) {
                 err.textContent = e.message || 'Не удалось создать аккаунт';
@@ -7815,6 +8081,8 @@
                     runPlayerSearch(input ? input.value : '');
                 }
                 updateAccountDot();
+                syncFriendsBadge();
+                if (friendsOpen) renderFriends();
             };
             RZPresence.onInvite = showInvite;
             RZPresence.onDecline = p => {
@@ -7827,6 +8095,7 @@
             RZAccount.restoreSession().then(() => {
                 refreshAccountUI();
                 if (window.RZSupabase) RZSupabase.syncIfPublic();
+                refreshFriendsBadge();
             });
         }
         newGame();

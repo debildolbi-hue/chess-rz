@@ -166,7 +166,7 @@
         const term = String(q || '').replace(/[%*]/g, '').trim();
         if (!term) return [];
         const pattern = '*' + term + '*';
-        return api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
+        return api('/rest/v1/profiles?select=user_id,name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
             '&visible=eq.true&name=ilike.' + encodeURIComponent(pattern) +
             '&order=elo.desc&limit=' + Math.max(1, Math.min(50, limit || 20)),
             { headers: { apikey: key } });
@@ -175,10 +175,91 @@
     async function fetchPlayer(name) {
         const n = String(name || '').trim();
         if (!n) return null;
-        const rows = await api('/rest/v1/profiles?select=name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
+        const rows = await api('/rest/v1/profiles?select=user_id,name,avatar,elo,wins,losses,draws,games,bio,country,opening,achievements,updated_at' +
             '&visible=eq.true&name=eq.' + encodeURIComponent(n) + '&limit=1',
             { headers: { apikey: key } });
         return rows && rows.length ? rows[0] : null;
+    }
+
+    async function friendSession() {
+        if (!enabled) throw new Error('Supabase не настроен');
+        if (!RZAccount.current()) throw new Error('Сначала войдите в аккаунт');
+        return ensureSession(false);
+    }
+
+    async function fetchFriends() {
+        const session = await friendSession();
+        const headers = { Authorization: 'Bearer ' + session.access_token };
+        const rows = await api('/rest/v1/friends?select=friend_id,name,created_at' +
+            '&user_id=eq.' + encodeURIComponent(session.user_id) +
+            '&order=created_at.desc', { headers });
+        if (!rows || !rows.length) return [];
+        const ids = rows.map(r => r.friend_id).filter(Boolean);
+        let profiles = [];
+        if (ids.length) {
+            try {
+                profiles = await api('/rest/v1/profiles?select=user_id,name,avatar,elo,wins,losses,draws,games,country,achievements' +
+                    '&user_id=in.(' + ids.map(encodeURIComponent).join(',') + ')',
+                    { headers: { apikey: key } });
+            } catch (e) { profiles = []; }
+        }
+        const byId = new Map((profiles || []).map(p => [p.user_id, p]));
+        return rows.map(r => {
+            const p = byId.get(r.friend_id) || {
+                user_id: r.friend_id,
+                name: r.name || 'Скрытый игрок',
+                avatar: '', elo: 0, wins: 0, losses: 0, draws: 0,
+                games: 0, country: '', achievements: []
+            };
+            return Object.assign({}, p, {
+                friend_id: r.friend_id,
+                added_at: r.created_at
+            });
+        });
+    }
+
+    async function addFriend(friendId, name) {
+        const session = await friendSession();
+        if (!friendId || friendId === session.user_id)
+            throw new Error('Нельзя добавить себя');
+        await api('/rest/v1/friends', {
+            method: 'POST',
+            headers: {
+                Authorization: 'Bearer ' + session.access_token,
+                Prefer: 'resolution=ignore-duplicates'
+            },
+            body: {
+                user_id: session.user_id,
+                friend_id: friendId,
+                name: String(name || '').slice(0, 24)
+            }
+        });
+        return true;
+    }
+
+    async function removeFriend(friendId) {
+        const session = await friendSession();
+        await api('/rest/v1/friends?user_id=eq.' +
+            encodeURIComponent(session.user_id) +
+            '&friend_id=eq.' + encodeURIComponent(friendId), {
+            method: 'DELETE',
+            headers: { Authorization: 'Bearer ' + session.access_token }
+        });
+        return true;
+    }
+
+    async function isFriend(friendId) {
+        if (!enabled || !friendId || !RZAccount.current()) return false;
+        let session = RZAccount.getSupabaseSession();
+        if (!session || !session.access_token) return false;
+        try {
+            const rows = await api('/rest/v1/friends?select=friend_id' +
+                '&user_id=eq.' + encodeURIComponent(session.user_id) +
+                '&friend_id=eq.' + encodeURIComponent(friendId), {
+                headers: { Authorization: 'Bearer ' + session.access_token }
+            });
+            return !!(rows && rows.length);
+        } catch (e) { return false; }
     }
 
     async function deleteProfile() {
@@ -231,6 +312,10 @@
         fetchLeaderboard,
         searchPlayers,
         fetchPlayer,
+        fetchFriends,
+        addFriend,
+        removeFriend,
+        isFriend,
         deleteProfile,
         syncIfPublic
     };

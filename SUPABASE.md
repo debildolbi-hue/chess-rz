@@ -64,7 +64,45 @@ create policy "profiles_delete_own"
   using (auth.uid() = user_id);
 ```
 
-## 3. Как работает
+## 3. Таблица друзей
+
+Список друзей хранится в Supabase и синхронизируется между устройствами.
+SQL Editor → New query:
+
+```sql
+create table if not exists public.friends (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  friend_id uuid not null references auth.users(id) on delete cascade,
+  name text not null default '',
+  created_at timestamptz not null default now(),
+  primary key (user_id, friend_id)
+);
+
+alter table public.friends enable row level security;
+
+drop policy if exists "friends_read_own" on public.friends;
+drop policy if exists "friends_insert_own" on public.friends;
+drop policy if exists "friends_delete_own" on public.friends;
+
+create policy "friends_read_own"
+  on public.friends for select
+  using (auth.uid() = user_id);
+
+create policy "friends_insert_own"
+  on public.friends for insert
+  with check (auth.uid() = user_id);
+
+create policy "friends_delete_own"
+  on public.friends for delete
+  using (auth.uid() = user_id);
+```
+
+Друзья добавляются из поиска игроков или из карточки профиля кнопкой
+«В друзья». Список открывается кнопкой «Друзья» в шапке; у друга видны
+аватар, имя, онлайн-статус, Elo и кнопка «Вызвать». Если профиль друга
+скрыт, показывается сохранённое имя.
+
+## 4. Как работает
 
 - В профиле аккаунта включается «Показывать в глобальном рейтинге».
 - Клиент анонимно входит в Supabase; сессия хранится внутри зашифрованной

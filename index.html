@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.58">
+<link rel="stylesheet" href="css/style.css?v=1.1.59">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -151,6 +151,13 @@
       <span id="newLabel">Новая партия</span>
     </button>
 
+    <button class="ghost-btn friends-btn" id="btnFriends" type="button"
+            title="Друзья" aria-label="Друзья">
+      <svg class="ic"><use href="#i-user"></use></svg>
+      <span>Друзья</span>
+      <span class="friends-badge" id="friendsBadge" hidden>0</span>
+    </button>
+
     <button class="ghost-btn search-btn" id="btnPlayerSearch" type="button"
             title="Поиск игроков" aria-label="Поиск игроков">
       <svg class="ic"><use href="#i-search"></use></svg>
@@ -174,9 +181,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.58" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.59" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.58" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.59" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -203,15 +210,15 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/sunflower.png?v=1.1.58" alt="Sunflower"
+          <img src="assets/legends/sunflower.png?v=1.1.59" alt="Sunflower"
                onerror="this.style.display='none'">
-          <img src="assets/legends/ringo.png?v=1.1.58" alt="Ringo Roadagain"
+          <img src="assets/legends/ringo.png?v=1.1.59" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/epstein.png?v=1.1.58" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/epstein.png?v=1.1.59" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.1.58" alt="MELLSTROY"
+          <img src="assets/legends/mellstroy.png?v=1.1.59" alt="MELLSTROY"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.58" alt="chopped Levi и Mittens"
+          <img src="assets/legends/levi-mittens.png?v=1.1.59" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
@@ -1083,7 +1090,29 @@
     </div>
     <div class="player-actions">
       <button class="primary-btn" id="playerInvite" type="button">Вызвать на партию</button>
+      <button class="ghost-btn" id="playerFriend" type="button">В друзья</button>
       <button class="ghost-btn" id="playerClose2" type="button">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="friendsModal" hidden>
+  <div class="modal-card friends-card">
+    <div class="modal-head">
+      <h2>Друзья</h2>
+      <button class="icon-btn player-close" id="friendsClose" type="button" title="Закрыть">
+        <svg class="ic"><use href="#i-close"></use></svg></button>
+    </div>
+    <div class="friends-sub" id="friendsSub">Загрузка…</div>
+    <div class="friends-list" id="friendsList"></div>
+    <div class="friends-empty" id="friendsEmpty" hidden>
+      Пока нет друзей. Найдите игрока через поиск и нажмите «В друзья».
+    </div>
+    <div class="friends-actions">
+      <button class="ghost-btn" id="friendsSearch" type="button">
+        <svg class="ic"><use href="#i-search"></use></svg>
+        <span>Найти игроков</span>
+      </button>
     </div>
   </div>
 </div>
@@ -1124,19 +1153,19 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.58"></script>
-<script src="js/config.js?v=1.1.58"></script>
-<script src="js/engine.js?v=1.1.58"></script>
-<script src="js/sound.js?v=1.1.58"></script>
-<script src="js/net.js?v=1.1.58"></script>
-<script src="js/sf.js?v=1.1.58"></script>
-<script src="js/achievements.js?v=1.1.58"></script>
-<script src="js/account.js?v=1.1.58"></script>
-<script src="js/supabase.js?v=1.1.58"></script>
-<script src="js/presence.js?v=1.1.58"></script>
-<script src="js/ui.js?v=1.1.58"></script>
-<script src="js/news.js?v=1.1.58"></script>
-<script src="js/native.js?v=1.1.58"></script>
+<script src="js/vendor/supabase.js?v=1.1.59"></script>
+<script src="js/config.js?v=1.1.59"></script>
+<script src="js/engine.js?v=1.1.59"></script>
+<script src="js/sound.js?v=1.1.59"></script>
+<script src="js/net.js?v=1.1.59"></script>
+<script src="js/sf.js?v=1.1.59"></script>
+<script src="js/achievements.js?v=1.1.59"></script>
+<script src="js/account.js?v=1.1.59"></script>
+<script src="js/supabase.js?v=1.1.59"></script>
+<script src="js/presence.js?v=1.1.59"></script>
+<script src="js/ui.js?v=1.1.59"></script>
+<script src="js/news.js?v=1.1.59"></script>
+<script src="js/native.js?v=1.1.59"></script>
 </body>
 </html>
 
