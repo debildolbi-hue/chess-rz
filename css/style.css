@@ -2118,6 +2118,73 @@ body.intro-open { overflow: hidden; }
   white-space: nowrap;
 }
 
+.net-sun-panel {
+  margin-top: 6px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 210, 80, .4);
+  background: rgba(38, 30, 10, .5);
+}
+.net-sun-panel[hidden] { display: none; }
+.nsp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #ffd966;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.nsp-head span:last-child {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.nsp-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.nsp-buttons button {
+  padding: 5px 2px;
+  border-radius: 7px;
+  border: 1px solid var(--card-border);
+  background: var(--btn);
+  color: var(--text);
+  font-size: 9.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nsp-buttons button b { color: #ffd966; }
+.nsp-buttons button:hover:not(:disabled) {
+  border-color: rgba(255, 210, 80, .7);
+}
+.nsp-buttons button.active {
+  background: rgba(255, 210, 80, .2);
+  border-color: #ffd966;
+}
+.nsp-buttons button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+#netSunCancel { margin-top: 6px; }
+.sun-target {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 215, 80, .95);
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 215, 80, .16),
+    0 0 12px rgba(255, 200, 50, .55);
+  animation: sunTargetPulse 1.1s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes sunTargetPulse {
+  50% { transform: scale(.9); opacity: .65; }
+}
+
 /* ---------------- Онлайн: RPS и выбор способности ---------------- */
 .net-pregame {
   position: fixed;

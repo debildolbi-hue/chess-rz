@@ -471,6 +471,7 @@
         netLastColor: 0,
         colorScheduled: null,
         pendingSun: null,
+        netSunBuy: 0,
         timeMinutes: CFG.defaultMinutes,
         chatTab: false,
         chatLog: [],
@@ -1163,8 +1164,10 @@
         else if (S.clockMsB <= 0) { S.clockMsB = 0; onTimeout(E.WHITE); }
         else updateClocks();
         if (!S.over) updateSun();
-        if (isNetGame() && S.netAbilityMe === 'sunflower')
+        if (isNetGame() && S.netAbilityMe === 'sunflower') {
             showNetAbilities();
+            renderNetSunPanel();
+        }
     }
 
     function onTimeout(winner) {
@@ -1592,6 +1595,8 @@
         renderCards();
         renderSunChip();
         showNetAbilities();
+        renderNetSunPanel();
+        renderNetSunTargets();
         renderDifficulty();
         renderMoves();
         updateClocks();
@@ -2215,6 +2220,14 @@
         const sq = boardSquareFromEvent(ev);
         if (sq < 0) return;
 
+        if (S.netSunBuy && isNetGame() && S.onlineGame) {
+            if (S.game.pos.side !== S.onlineColor || S.pendingSun)
+                return;
+            if (netSunPlaceSquare(S.onlineColor, S.netSunBuy, sq)) return;
+            setNotice('Сюда нельзя ставить', 1600);
+            return;
+        }
+
         // Повторный клик по фигуре преморда снимает его.
         if (S.premove && sq === S.premove.from) {
             S.premove = null;
@@ -2652,12 +2665,12 @@
         setNotice('Levi и Mittens испепелили фигуру', 2600);
     }
 
-    function playLeviLaser(toSq, onHit) {
+    function playLeviLaser(toSq, onHit, ownerColor) {
         const NS = 'http://www.w3.org/2000/svg';
         const board = $('#board');
         if (!board) { if (onHit) onHit(); return Promise.resolve(); }
         const boardRect = board.getBoundingClientRect();
-        const legendColor = -S.humanColor;
+        const legendColor = ownerColor || -S.humanColor;
         const topColor = S.flip ? E.WHITE : E.BLACK;
         const idx = legendColor === topColor ? 0 : 1;
         let anchor = $('#avatar' + idx);
@@ -4771,6 +4784,7 @@
         S.netLastColor = 0;
         S.colorScheduled = null;
         S.pendingSun = null;
+        S.netSunBuy = 0;
         showNetPregame(true);
         renderNetPregame();
     }
@@ -5207,6 +5221,7 @@
         S.netSunStartTotal = 0;
         S.netMandomSaves = { [E.WHITE]: 2, [E.BLACK]: 2 };
         S.pendingSun = null;
+        S.netSunBuy = 0;
         S.netPassSeq = 0;
         S.netPassTimer = null;
         newGame();
@@ -5248,14 +5263,17 @@
     }
 
     function netLevi(owner, m) {
-        const pos = S.game.pos, sq = m.to, pc = pos.board[sq];
+        const sq = m.to, pc = S.game.pos.board[sq];
         if (!pc || E.ptype(pc) === E.KING) return;
-        pos.board[sq] = 0;
-        refreshLegal(); render(); renderMaterial(); renderStatus();
-        updateButtons();
-        setNotice(owner === S.onlineColor
-            ? 'Ваш лазер испепелил фигуру соперника'
-            : 'Лазер соперника испепелил вашу фигуру', 2800);
+        playLeviLaser(sq, () => {
+            if (S.game.pos.board[sq] !== pc) return;
+            S.game.pos.board[sq] = 0;
+            refreshLegal(); render(); renderMaterial(); renderStatus();
+            updateButtons();
+            setNotice(owner === S.onlineColor
+                ? 'Ваш лазер испепелил фигуру соперника'
+                : 'Лазер соперника испепелил вашу фигуру', 2800);
+        }, owner);
     }
 
     function netJeffrey(owner, ply) {
@@ -5287,6 +5305,7 @@
         setNotice(owner === S.onlineColor
             ? 'Jeffrey забрал пешку соперника'
             : 'Jeffrey соперника забрал вашу пешку', 2800);
+        animateJeffSteal(from, to, victim * E.PAWN, owner * E.PAWN);
     }
 
     function netWheel(owner, ply) {
@@ -5300,6 +5319,7 @@
                 pos.board[sq] = owner * E.QUEEN;
             }
         } else if (sector === 1) {
+            netWheelVisual(1);
             endOnlineGame(owner, 'Колесо MELLSTROY: поражение');
             return;
         } else if (sector === 2) {
@@ -5339,7 +5359,23 @@
         const names = ['Ферзи', 'Поражение', 'Ферзь', 'Пропуск 3 ходов',
             '−2 фигуры', 'Пешки'];
         setNotice('Колесо MELLSTROY: ' + names[sector], 3000);
+        netWheelVisual(sector);
         if (sector === 3) netMaybeAutoPass();
+    }
+
+    function netWheelVisual(sector) {
+        const names = ['Ферзи', 'Поражение', 'Ферзь',
+            'Пропуск 3 ходов', '−2 фигуры', 'Пешки'];
+        (async () => {
+            const token = await spinMellstroyWheel(sector, 6, 4200, 4,
+                'Колесо MELLSTROY');
+            if (!token) return;
+            const result = $('#wheelResult');
+            if (result) result.innerHTML = '<b>' + names[sector] + '</b>';
+            await new Promise(r => setTimeout(r, 1600));
+            if (S.wheelToken !== token) return;
+            hideMellstroyWheel();
+        })();
     }
 
     function netSunEarned() {
@@ -5351,6 +5387,87 @@
     function netSunBank(color) {
         const spent = (S.netSunSpent && S.netSunSpent[color]) || 0;
         return Math.min(10, Math.max(0, netSunEarned() - spent));
+    }
+
+    function netSunCandidates(owner, type) {
+        const pos = S.game.pos;
+        const last = owner === E.BLACK ? 7 : 0;
+        const penult = owner === E.BLACK ? 6 : 1;
+        const ranks = type === E.PAWN ? [penult] : [last, penult];
+        const out = [];
+        for (const rank of ranks) {
+            for (let file = 0; file < 8; ++file) {
+                const sq = E.sqOf(file, rank);
+                if (pos.board[sq]) continue;
+                pos.board[sq] = owner * type;
+                const bad = E.inCheck(pos, -owner) ||
+                    E.inCheck(pos, owner);
+                pos.board[sq] = 0;
+                if (!bad) out.push(sq);
+            }
+        }
+        return out;
+    }
+
+    function netSunPlaceSquare(owner, type, sq) {
+        if (!isNetGame() || !S.onlineGame || S.over) return false;
+        if (S.game.pos.side !== owner || S.pendingSun ||
+            S.netSunBuy !== type) return false;
+        const cost = type;
+        if (netSunBank(owner) < cost) return false;
+        if (!netSunCandidates(owner, type).includes(sq)) return false;
+        S.game.pos.board[sq] = owner * type;
+        S.netSunSpent[owner] = (S.netSunSpent[owner] || 0) + cost;
+        S.pendingSun = { type, sq, cost };
+        S.netSunBuy = 0;
+        refreshLegal(); render(); sunPlaceGlow(sq);
+        setNotice('Sunflower выставил ' + guestPieceName(type) +
+            ' за ' + cost + ' ☀', 2600);
+        return true;
+    }
+
+    function renderNetSunPanel() {
+        const panel = $('#netSunPanel');
+        if (!panel) return;
+        const show = isNetGame() && S.onlineGame &&
+            S.netAbilityMe === 'sunflower' && !S.over &&
+            S.game.pos.side === S.onlineColor;
+        panel.hidden = !show;
+        if (!show) return;
+        const bank = netSunBank(S.onlineColor);
+        const count = $('#netSunCount');
+        if (count) count.textContent = bank;
+        const pending = !!S.pendingSun;
+        $$('#netSunPanel .nsp-buttons button').forEach(b => {
+            const t = parseInt(b.dataset.sunPiece, 10);
+            b.disabled = pending || t > bank;
+            b.classList.toggle('active', S.netSunBuy === t);
+        });
+        const hint = $('#netSunHint');
+        if (hint) {
+            hint.textContent = pending ? 'Фигура выставлена — сделайте ход'
+                : S.netSunBuy ? 'Кликните клетку'
+                : 'Выберите фигуру';
+        }
+        const cancel = $('#netSunCancel');
+        if (cancel) cancel.hidden = !(S.netSunBuy || pending);
+    }
+
+    function renderNetSunTargets() {
+        const layer = $('#marks');
+        if (!layer) return;
+        layer.querySelectorAll('.sun-target').forEach(e => e.remove());
+        if (!S.netSunBuy || !isNetGame() || !S.onlineGame ||
+            S.game.pos.side !== S.onlineColor || S.pendingSun) return;
+        const sqs = netSunCandidates(S.onlineColor, S.netSunBuy);
+        for (const sq of sqs) {
+            const d = viewDisplay(sq);
+            const el = document.createElement('div');
+            el.className = 'sun-target';
+            el.style.left = (d.col * 12.5) + '%';
+            el.style.top = (d.row * 12.5) + '%';
+            layer.appendChild(el);
+        }
     }
 
     function netSunflowerAuto(owner) {
@@ -5409,7 +5526,7 @@
             return;
         }
         if (ability === 'sunflower' && owner === S.onlineColor)
-            netSunflowerAuto(owner);
+            renderNetSunPanel();
     }
 
     function netMaybeAutoPass() {
@@ -5572,6 +5689,7 @@
         S.netAbilityOpp = '';
         S.colorScheduled = null;
         S.pendingSun = null;
+        S.netSunBuy = 0;
         if (S.netPassTimer) {
             clearTimeout(S.netPassTimer);
             S.netPassTimer = null;
@@ -5777,6 +5895,8 @@
                     S.game.pos.board[sunSq] = mover * sunType;
                     S.netSunSpent[mover] =
                         (S.netSunSpent[mover] || 0) + sunCost;
+                    sunPlaceGlow(sunSq);
+                    setNotice('Соперник выставил фигуру', 2200);
                 }
             }
             const m = E.uciToMove(S.game.pos, uci);
@@ -6519,6 +6639,27 @@
         $('#pgColors').addEventListener('click', ev => {
             const b = ev.target.closest('[data-color]');
             if (b) chooseNetColor(b.dataset.color);
+        });
+        $('#netSunPanel').addEventListener('click', ev => {
+            const buy = ev.target.closest('[data-sun-piece]');
+            if (buy) {
+                S.netSunBuy = parseInt(buy.dataset.sunPiece, 10);
+                renderNetSunPanel();
+                renderNetSunTargets();
+                return;
+            }
+            if (!ev.target.closest('#netSunCancel')) return;
+            if (S.pendingSun) {
+                const ps = S.pendingSun;
+                if (S.game.pos.board[ps.sq] === S.onlineColor * ps.type)
+                    S.game.pos.board[ps.sq] = 0;
+                S.netSunSpent[S.onlineColor] = Math.max(0,
+                    (S.netSunSpent[S.onlineColor] || 0) - ps.cost);
+                S.pendingSun = null;
+            }
+            S.netSunBuy = 0;
+            refreshLegal();
+            render();
         });
 
         $('#seg').addEventListener('click', ev => {
