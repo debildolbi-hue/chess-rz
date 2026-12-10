@@ -941,10 +941,13 @@ body.no-coords .board-frame {
   background: rgba(24, 6, 30, .58);
   backdrop-filter: blur(2px);
   opacity: 0;
-  transition: opacity .22s ease;
+  transition: opacity .22s ease, background .3s ease;
 }
 .mandom-overlay.open { opacity: 1; }
 .mandom-overlay[hidden] { display: none; }
+.mandom-overlay.rewinding { background: rgba(24, 6, 30, .22); }
+.mandom-overlay.rewinding .mandom-frame,
+.mandom-overlay.rewinding .mandom-panel { opacity: .3; }
 .mandom-stage {
   position: relative;
   width: min(96%, 470px);
@@ -973,6 +976,7 @@ body.no-coords .board-frame {
   z-index: 1;
   background: url('../assets/mandom-frame.png') center / contain no-repeat;
   pointer-events: none;
+  transition: opacity .35s ease;
 }
 .mandom-panel {
   position: absolute;
@@ -992,6 +996,7 @@ body.no-coords .board-frame {
   align-items: center;
   justify-content: space-between;
   text-align: center;
+  transition: opacity .35s ease;
 }
 .mandom-title {
   margin-top: 2px;
@@ -1063,6 +1068,21 @@ body.no-coords .board-frame {
   text-shadow: 0 0 8px rgba(255, 90, 235, .55);
 }
 .mandom-result b { color: #ff9af5; }
+.mandom-return {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 20px 8px rgba(255, 90, 240, .7),
+    inset 0 0 20px rgba(255, 160, 250, .65);
+  animation: mandomReturn .75s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes mandomReturn {
+  0% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(.55); }
+}
 @keyframes mandomSpin {
   from { transform: rotate(0deg); }
   to { transform: rotate(-1080deg); }

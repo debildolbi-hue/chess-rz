@@ -694,10 +694,12 @@
         const layer = $('#pieces');
         let html = '';
         const pos = viewPosition().pos;
+        const hidden = Array.isArray(hideSq) ? hideSq
+            : (hideSq == null ? [] : [hideSq]);
         for (let sq = 0; sq < 64; ++sq) {
             const p = pos.board[sq];
             if (!p) continue;
-            if (sq === hideSq) continue;
+            if (hidden.includes(sq)) continue;
             const d = viewDisplay(sq);
             const prop = S.mode === MODE.LEGENDS && S.legend === 'jeffrey' &&
                 S.legendsGame && E.ptype(p) === E.PAWN &&
@@ -3292,6 +3294,29 @@
         return 'ходов';
     }
 
+    function ghostMove(from, to, piece, duration) {
+        return new Promise(resolve => {
+            if (!CFG.settings.anim || !piece) {
+                resolve();
+                return;
+            }
+            animateGhost(from, to, piece, duration, resolve);
+        });
+    }
+
+    function mandomReturnGlow(sq) {
+        if (sq < 0 || sq > 63) return;
+        const layer = $('#ghost');
+        if (!layer) return;
+        const d = viewDisplay(sq);
+        const el = document.createElement('div');
+        el.className = 'mandom-return';
+        el.style.left = (d.col * 12.5) + '%';
+        el.style.top = (d.row * 12.5) + '%';
+        layer.appendChild(el);
+        setTimeout(() => el.remove(), 750);
+    }
+
     async function runMandom(winner) {
         const gameRef = S.game;
         const token = (S.mandomToken || 0) + 1;
@@ -3321,12 +3346,64 @@
         const total = S.game.moves.length;
         const back = Math.min(50, total);
         const target = total - back;
-        for (let i = 0; i < back; ++i) S.game.undoLast();
+        overlay.classList.add('rewinding');
+        if (result) result.innerHTML = 'Отматываем время…';
+        S.gradeSq = -1;
+        S.lastGrade = E.G_NONE;
+        const stepMs = 80;
+        for (let i = 0; i < back; ++i) {
+            if (S.mandomToken !== token || S.game !== gameRef) return;
+            const m = S.game.moves[S.game.moves.length - 1];
+            if (!m) break;
+            const mover = -S.game.pos.side;
+            const piece = S.game.pos.board[m.to];
+            const hide = [m.to];
+            let rookFrom = -1, rookTo = -1;
+            if (m.flags & (E.F_CASTLE_K | E.F_CASTLE_Q)) {
+                if (m.flags & E.F_CASTLE_K) {
+                    rookTo = mover === E.WHITE ? 5 : 61;
+                    rookFrom = mover === E.WHITE ? 7 : 63;
+                } else {
+                    rookTo = mover === E.WHITE ? 3 : 59;
+                    rookFrom = mover === E.WHITE ? 0 : 56;
+                }
+                hide.push(rookTo);
+            }
+            renderPieces(hide);
+            const jobs = [ghostMove(m.to, m.from, piece, stepMs)];
+            if (rookTo >= 0) {
+                const rp = S.game.pos.board[rookTo];
+                if (rp) jobs.push(ghostMove(rookTo, rookFrom, rp, stepMs));
+            }
+            await Promise.all(jobs);
+            if (S.mandomToken !== token || S.game !== gameRef) return;
+            S.game.undoLast();
+            S.san.pop();
+            S.grades.pop();
+            const hm = S.clockHistory && S.clockHistory[S.game.moves.length];
+            if (hm) {
+                S.clockMsW = hm.w;
+                S.clockMsB = hm.b;
+            }
+            const last = S.game.moves[S.game.moves.length - 1];
+            S.lastMove = last ? { from: last.from, to: last.to } : null;
+            S.checkSq = E.inCheck(S.game.pos, S.game.pos.side)
+                ? E.findKing(S.game.pos, S.game.pos.side) : -1;
+            S.mateSq = -1;
+            render();
+            if (m.flags & E.F_EP) {
+                mandomReturnGlow(m.to + (mover === E.WHITE ? -8 : 8));
+            } else if (m.flags & E.F_CAPTURE) {
+                mandomReturnGlow(m.to);
+            }
+        }
+        overlay.classList.remove('rewinding');
         S.san.splice(target);
         S.grades.splice(target);
-        if (S.clockHistory && S.clockHistory[target]) {
-            S.clockMsW = S.clockHistory[target].w;
-            S.clockMsB = S.clockHistory[target].b;
+        const finalClock = S.clockHistory && S.clockHistory[target];
+        if (finalClock) {
+            S.clockMsW = finalClock.w;
+            S.clockMsB = finalClock.b;
         }
         if (S.clockHistory) S.clockHistory.length = target + 1;
 
