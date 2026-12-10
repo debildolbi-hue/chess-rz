@@ -1063,7 +1063,7 @@ html.design-v2 .home-play-cta .ic {
   right: 0;
   bottom: 0;
   width: min(380px, 92vw);
-  padding: 22px;
+  padding: 22px 22px 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1188,7 +1188,7 @@ body.mode-menu-open { overflow: hidden; }
     bottom: 0;
     width: 100%;
     max-height: 82vh;
-    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    padding: 18px 18px env(safe-area-inset-bottom);
     border-left: 0;
     border-top: 1px solid rgba(214, 178, 104, .18);
     border-radius: 18px 18px 0 0;

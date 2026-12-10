@@ -50,7 +50,7 @@
                 '<span class="mm-ico mm-ico-abilities"><span class="mm-glyph">✧</span></span>' +
                 '<span class="mm-name">Сеть со способностями</span></button>' +
                 '</div>' +
-                '<img class="mm-cat" src="assets/design-v2/cat.png" alt="">' +
+                '<img class="mm-cat" src="assets/design-v2/cat.png?v=2" alt="">' +
                 '</aside>';
             document.body.appendChild(el);
             modeMenu = el;
