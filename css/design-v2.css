@@ -1196,3 +1196,24 @@ body.mode-menu-open { overflow: hidden; }
   }
   .mode-menu.open .mm-panel { transform: none; }
 }
+
+/* Hide the old topbar mode switch in the new design */
+html.design-v2 .seg { display: none !important; }
+
+/* Cat mascot at the bottom of the mode drawer */
+.mm-cat {
+  margin-top: auto;
+  align-self: flex-start;
+  width: min(170px, 55%);
+  height: auto;
+  opacity: .95;
+  pointer-events: none;
+  user-select: none;
+  filter:
+    drop-shadow(0 18px 30px rgba(0, 0, 0, .45))
+    drop-shadow(0 0 24px rgba(214, 178, 104, .08));
+}
+
+@media (max-width: 700px) {
+  .mm-cat { width: min(150px, 48%); }
+}

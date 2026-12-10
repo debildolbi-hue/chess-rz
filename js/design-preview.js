@@ -28,17 +28,17 @@
                 '<button class="mm-close" type="button" aria-label="Закрыть">×</button>' +
                 '</div>' +
                 '<div class="mm-view mm-view-main">' +
-                '<button class="mm-item" type="button" data-mode="ai">' +
-                '<span class="mm-ico"><span class="mm-glyph">♞</span></span>' +
-                '<span class="mm-name">С компьютером</span>' +
+                '<button class="mm-item" type="button" data-mode="net">' +
+                '<span class="mm-ico"><svg class="ic"><use href="#i-link"></use></svg></span>' +
+                '<span class="mm-name">Сетевая игра</span>' +
                 '<span class="mm-chev">›</span></button>' +
                 '<button class="mm-item" type="button" data-mode="legends">' +
                 '<span class="mm-ico"><span class="mm-glyph">✦</span></span>' +
                 '<span class="mm-name">Особые гости</span>' +
                 '<span class="mm-chev">›</span></button>' +
-                '<button class="mm-item" type="button" data-mode="net">' +
-                '<span class="mm-ico"><svg class="ic"><use href="#i-link"></use></svg></span>' +
-                '<span class="mm-name">Сетевая игра</span>' +
+                '<button class="mm-item" type="button" data-mode="ai">' +
+                '<span class="mm-ico"><span class="mm-glyph">♞</span></span>' +
+                '<span class="mm-name">С компьютером</span>' +
                 '<span class="mm-chev">›</span></button>' +
                 '</div>' +
                 '<div class="mm-view mm-view-net" hidden>' +
@@ -50,6 +50,7 @@
                 '<span class="mm-ico mm-ico-abilities"><span class="mm-glyph">✧</span></span>' +
                 '<span class="mm-name">Сеть со способностями</span></button>' +
                 '</div>' +
+                '<img class="mm-cat" src="assets/design-v2/cat.png" alt="">' +
                 '</aside>';
             document.body.appendChild(el);
             modeMenu = el;
