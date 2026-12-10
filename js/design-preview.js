@@ -9,6 +9,26 @@
         const params = new URLSearchParams(location.search);
         const on = document.documentElement.classList.contains('design-v2');
         const preview = params.get('preview') === '1';
+
+        if (on) {
+            const head = document.querySelector('.home-head');
+            const news = document.querySelector('#newsSummary');
+            if (head && news) head.insertAdjacentElement('afterend', news);
+
+            const home = document.querySelector('.home');
+            if (home && !home.querySelector('.home-play-cta')) {
+                const play = document.createElement('button');
+                play.type = 'button';
+                play.className = 'home-play-cta';
+                play.innerHTML = 'Играть <svg class="ic"><use href="#i-chev"></use></svg>';
+                play.addEventListener('click', () => {
+                    const ai = document.querySelector('[data-home="ai"]');
+                    if (ai) ai.click();
+                });
+                home.appendChild(play);
+            }
+        }
+
         if (!preview) return;
 
         const style = document.createElement('style');
