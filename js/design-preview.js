@@ -9,18 +9,7 @@
         const params = new URLSearchParams(location.search);
         const on = document.documentElement.classList.contains('design-v2');
         const preview = params.get('preview') === '1';
-        if (!on && !preview) return;
-
-        if (on) {
-            const pawn = document.querySelector('.home-pawn');
-            if (pawn) {
-                pawn.src = 'assets/design-v2/king-cut.png';
-                pawn.alt = '';
-                pawn.classList.add('home-king');
-                if (pawn.parentElement)
-                    pawn.parentElement.classList.add('has-king');
-            }
-        }
+        if (!preview) return;
 
         const style = document.createElement('style');
         style.textContent = [

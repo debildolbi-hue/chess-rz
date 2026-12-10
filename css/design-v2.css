@@ -190,6 +190,14 @@ html.design-v2 .player-search {
   box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
 }
 
+/* Clean main menu: keep only the greeting, beta note and footer. */
+html.design-v2 .home-art,
+html.design-v2 .home-feature,
+html.design-v2 .home-grid,
+html.design-v2 .home-net-abilities {
+  display: none !important;
+}
+
 /* ---------------- Главное меню ---------------- */
 html.design-v2 .home {
   grid-template-columns: minmax(260px, .78fr) minmax(0, 1.45fr);
@@ -813,4 +821,25 @@ html.design-v2 .eval-bar { width: 24px; }
   html.design-v2 .board-frame { padding: 8px; border-radius: 14px; }
   html.design-v2 .bottombar { padding: 8px 10px; }
   html.design-v2 .moves-panel { height: 280px; }
+}
+
+/* Clean main menu layout (overrides the two-column hero above) */
+html.design-v2 .home {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 920px;
+  min-height: calc(100vh - 150px);
+  padding: 72px 24px 0;
+  gap: 0;
+}
+
+html.design-v2 .home-body {
+  grid-row: auto;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding-top: 0;
+}
+
+@media (max-width: 560px) {
+  html.design-v2 .home { padding: 28px 8px 54px; }
 }
