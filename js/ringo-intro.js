@@ -13,7 +13,7 @@
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', 'Вступление Ringo Roadagain');
         el.innerHTML =
-            '<div class="ri-bg"><img src="assets/design-v2/ringo.jpg" alt="Ringo Roadagain"></div>' +
+            '<div class="ri-bg"><img src="assets/design-v2/ringo-intro.jpg" alt="Ringo Roadagain"></div>' +
             '<div class="ri-vignette"></div>' +
             '<div class="ri-grain"></div>' +
             '<div class="ri-clock-wrap">' +
