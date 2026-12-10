@@ -267,6 +267,48 @@
         }
     };
 
+    const NET_ABILITIES = [
+        {
+            id: 'levi-mittens',
+            name: 'Levi и Mittens',
+            short: 'Лазер',
+            desc: 'За грубую ошибку соперника испепеляет его фигуру.',
+            avatar: 'assets/legends/levi-mittens.png'
+        },
+        {
+            id: 'mellstroy',
+            name: 'MELLSTROY',
+            short: 'Колесо',
+            desc: 'Крутит колесо фортуны после грубой ошибки соперника.',
+            avatar: 'assets/legends/mellstroy.png'
+        },
+        {
+            id: 'jeffrey',
+            name: 'JEFFREY EPSTEIN',
+            short: 'Пешка',
+            desc: 'Каждые 3 хода соперника забирает его пешку.',
+            avatar: 'assets/legends/epstein.png'
+        },
+        {
+            id: 'ringo',
+            name: 'Ringo Roadagain',
+            short: 'Mandom',
+            desc: 'Дважды спасает от мата, отматывая 25 ходов.',
+            avatar: 'assets/legends/ringo.png'
+        },
+        {
+            id: 'sunflower',
+            name: 'Sunflower',
+            short: 'Солнце',
+            desc: 'Копит солнце и вручную покупает фигуры.',
+            avatar: 'assets/legends/sunflower.png'
+        }
+    ];
+
+    function netAbilityById(id) {
+        return NET_ABILITIES.find(a => a.id === id) || null;
+    }
+
     // Аватар-монограмма для особого гостя без портрета
     function monogramAvatar(letters, from, to) {
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">' +
@@ -279,7 +321,8 @@
             `fill="#f6ead0">${letters}</text></svg>`;
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
-    const NET = { LOBBY: 0, CONNECTING: 1, WAITING: 2, PLAYING: 3, ERROR: 4 };
+    const NET = { LOBBY: 0, CONNECTING: 1, WAITING: 2,
+        PLAYING: 3, ERROR: 4, PREGAME: 5 };
 
     // Темы доски и наборы фигур
     const BOARD_THEMES = [
@@ -418,6 +461,16 @@
         netId: '',
         netState: NET.LOBBY,
         netStatus: '',
+        netPregame: false,
+        rps: null,
+        netAbilityMe: '',
+        netAbilityOpp: '',
+        netPregamePending: null,
+        netLastPregame: 0,
+        netLastRps: 0,
+        netLastColor: 0,
+        colorScheduled: null,
+        pendingSun: null,
         timeMinutes: CFG.defaultMinutes,
         chatTab: false,
         chatLog: [],
@@ -1110,6 +1163,8 @@
         else if (S.clockMsB <= 0) { S.clockMsB = 0; onTimeout(E.WHITE); }
         else updateClocks();
         if (!S.over) updateSun();
+        if (isNetGame() && S.netAbilityMe === 'sunflower')
+            showNetAbilities();
     }
 
     function onTimeout(winner) {
@@ -1152,6 +1207,8 @@
 
     function statusText() {
         if (S.mode === MODE.AI && S.aiSetup) return 'Выберите сложность';
+        if (S.mode === MODE.NET && S.netState === NET.PREGAME)
+            return 'Выбор способностей';
         if (S.mode === MODE.NET && !S.onlineGame) {
             return S.netState === NET.WAITING ? (S.netStatus || 'Ожидание соперника…')
                                               : 'Сетевое лобби';
@@ -1534,6 +1591,7 @@
         renderMarks();
         renderCards();
         renderSunChip();
+        showNetAbilities();
         renderDifficulty();
         renderMoves();
         updateClocks();
@@ -1785,6 +1843,7 @@
         S.sunSeen = 0;
         S.sunStartTotal = S.clockMsW + S.clockMsB;
         S.sunPlacements = [];
+        S.pendingSun = null;
         refreshLegal();
 
         buildBoard();
@@ -1807,7 +1866,9 @@
         const status = E.gameStatus(S.game);
         if (status !== E.Status.ONGOING) {
             if (status === E.Status.CHECKMATE) {
-                if (ringoMandomCandidate(-S.game.pos.side)) {
+                if (ringoMandomCandidate(-S.game.pos.side) ||
+                    (isNetGame() &&
+                     netMandomWillSave(-S.game.pos.side))) {
                     SND.play('check');
                     return;
                 }
@@ -1862,12 +1923,10 @@
         // После отмены хода старые «испепеления» на этом ходе не действуют.
         S.leviRemovals = (S.leviRemovals || []).filter(r => r.ply < ply);
         // История часов: нужна Mandom, чтобы отмотать время вместе с ходами.
-        if (!isNetGame()) {
-            tickClock();
-            if (S.over) return;
-            if (!S.clockHistory) S.clockHistory = [];
-            S.clockHistory[ply + 1] = { w: S.clockMsW, b: S.clockMsB };
-        }
+        tickClock();
+        if (S.over) return;
+        if (!S.clockHistory) S.clockHistory = [];
+        S.clockHistory[ply + 1] = { w: S.clockMsW, b: S.clockMsB };
         let grade = (typeof opts.grade === 'number') ? opts.grade : E.G_NONE;
 
         // Отправка хода сопернику — до изменения позиции.
@@ -1875,12 +1934,20 @@
         // игроков значок был одинаковым.
         if (isNetGame() && !opts.remote) {
             const clk = mover === E.WHITE ? S.clockMsW : S.clockMsB;
-            if (CFG.settings.grades) {
-                try { grade = E.gradeMove(before, m, 2, ply).grade; }
-                catch (e) { grade = E.G_NONE; }
-            }
+            let moveGrade = grade;
+            try {
+                if (moveGrade < 0)
+                    moveGrade = E.gradeMove(before, m, 2, ply).grade;
+            } catch (e) { /* ignore */ }
+            if (CFG.settings.grades && moveGrade >= 0) grade = moveGrade;
+            const blunder = moveGrade === E.G_BLUNDER ? 1 : 0;
+            opts.blunder = !!blunder;
+            const sun = S.pendingSun;
+            const sunPart = sun
+                ? '|' + sun.type + '|' + sun.sq + '|' + sun.cost : '';
             netSend('MOVE', E.uciOf(m) + '|' + Math.max(0, Math.round(clk)) +
-                             '|' + grade);
+                             '|' + grade + '|' + blunder + sunPart);
+            if (sun) S.pendingSun = null;
         }
 
         const movingPiece = before.board[m.from];
@@ -1959,6 +2026,13 @@
                     runMandom(winner);
                     return;
                 }
+                if (isNetGame() && netMandomWillSave(winner)) {
+                    updateClocks();
+                    renderStatus();
+                    renderBanner();
+                    netMandom(winner);
+                    return;
+                }
                 if (isNetGame()) endOnlineGame(winner, 'Мат! Победили ' +
                     (winner === E.WHITE ? 'белые' : 'чёрные'));
                 else endGame(winner, 'Мат! Победили ' +
@@ -1978,7 +2052,10 @@
         if (S.netMovePending && !S.over) {
             const pending = S.netMovePending;
             S.netMovePending = null;
-            applyMove(pending.move, { remote: true, grade: pending.grade });
+            applyMove(pending.move, {
+                remote: true, grade: pending.grade,
+                blunder: pending.blunder
+            });
             return;
         }
 
@@ -2020,6 +2097,10 @@
             return;
         }
         maybeAI();
+        if (isNetGame() && S.onlineGame && !S.over) {
+            netMaybeAbility(m, before, opts, ply);
+            netMaybeAutoPass();
+        }
         updateEvalBar();
     }
 
@@ -4658,6 +4739,238 @@
         S.mqtt.publish(S.topic, RZNET.proto.encode(S.session, type, S.netId, payload || ''));
     }
 
+    function netSendBurst(type, payload, times) {
+        const n = times || 4;
+        for (let i = 0; i < n; ++i) {
+            setTimeout(() => netSend(type, payload), i * 180);
+        }
+    }
+
+    // --------------------------------------------------------
+    //  Онлайн: RPS и выбор способностей
+    // --------------------------------------------------------
+    function showNetPregame(show) {
+        const el = $('#netPregame');
+        if (el) el.hidden = !show;
+    }
+
+    function startNetPregame() {
+        S.netPregame = true;
+        S.netState = NET.PREGAME;
+        S.onlineGame = false;
+        S.rps = {
+            my: 0, opp: 0, round: 0,
+            myChoice: null, oppChoice: null,
+            winner: null, reveal: null, resolving: false
+        };
+        S.netAbilityMe = '';
+        S.netAbilityOpp = '';
+        S.netPregamePending = null;
+        S.netLastPregame = performance.now();
+        S.netLastRps = 0;
+        S.netLastColor = 0;
+        S.colorScheduled = null;
+        S.pendingSun = null;
+        showNetPregame(true);
+        renderNetPregame();
+    }
+
+    function rpsCompare(my, opp) {
+        if (my === opp) return 0;
+        if (my === 'rock') return opp === 'scissors' ? 1 : -1;
+        if (my === 'paper') return opp === 'rock' ? 1 : -1;
+        return opp === 'paper' ? 1 : -1;
+    }
+
+    function rpsEmoji(choice) {
+        return choice === 'rock' ? '✊'
+            : choice === 'paper' ? '✋' : '✌';
+    }
+
+    function renderNetPregame() {
+        if (!S.netPregame || !S.rps) {
+            showNetPregame(false);
+            return;
+        }
+        showNetPregame(true);
+        const r = S.rps;
+        const title = $('#pgTitle');
+        const sub = $('#pgSub');
+        const score = $('#pgScore');
+        const rps = $('#pgRps');
+        const reveal = $('#pgReveal');
+        const abilities = $('#pgAbilities');
+        const colors = $('#pgColors');
+        const wait = $('#pgWait');
+        if (!title || !sub || !score || !rps || !reveal ||
+            !abilities || !colors || !wait) return;
+
+        const bothPicked = !!(S.netAbilityMe && S.netAbilityOpp);
+        const phase = !r.winner ? 'rps'
+            : !bothPicked ? 'ability' : 'color';
+
+        score.textContent = 'Вы ' + r.my + ' : ' + r.opp +
+            ' Соперник · Раунд ' + (r.round + 1);
+
+        rps.hidden = true;
+        reveal.hidden = true;
+        abilities.hidden = true;
+        colors.hidden = true;
+        wait.textContent = '';
+
+        if (phase === 'rps') {
+            title.textContent = 'Камень, ножницы, бумага';
+            sub.textContent = 'До 3 побед. Победитель выбирает способность первым.';
+            if (r.reveal) {
+                reveal.hidden = false;
+                const res = r.reveal.result;
+                const cls = res > 0 ? 'pg-win' : res < 0 ? 'pg-lose' : 'pg-tie';
+                const txt = res > 0 ? 'Вы выиграли раунд'
+                    : res < 0 ? 'Соперник выиграл раунд'
+                    : 'Ничья — переиграем';
+                reveal.innerHTML =
+                    '<div class="pg-vs"><span>' + rpsEmoji(r.reveal.my) +
+                    '</span><span>' + rpsEmoji(r.reveal.opp) + '</span></div>' +
+                    '<span class="' + cls + '">' + txt + '</span>';
+                wait.textContent = 'Следующий раунд…';
+            } else {
+                rps.hidden = false;
+                $$('#pgRps button').forEach(b => {
+                    b.disabled = !!r.myChoice;
+                });
+                wait.textContent = r.myChoice
+                    ? 'Ждём выбор соперника…' : 'Выберите фигуру';
+            }
+            return;
+        }
+
+        if (phase === 'ability') {
+            title.textContent = 'Выбор способности';
+            sub.textContent = 'Победитель RPS выбирает первым, затем проигравший из оставшихся.';
+            abilities.hidden = false;
+            const myTurn = !S.netAbilityMe && (
+                r.winner === 'me' || !!S.netAbilityOpp);
+            abilities.innerHTML = NET_ABILITIES.map(a => {
+                const taken = a.id === S.netAbilityMe ||
+                    a.id === S.netAbilityOpp;
+                const can = myTurn && !taken;
+                return '<button class="pg-ability" type="button"' +
+                    ' data-ability="' + a.id + '"' +
+                    (can ? '' : ' disabled') + '>' +
+                    '<img src="' + a.avatar + '" alt="">' +
+                    '<span><span class="pga-name">' + a.name +
+                    (taken ? ' · выбрано' : '') + '</span>' +
+                    '<span class="pga-desc">' + a.desc + '</span></span></button>';
+            }).join('');
+            wait.textContent = myTurn
+                ? 'Выберите способность'
+                : 'Соперник выбирает способность…';
+            return;
+        }
+
+        title.textContent = 'Выбор цвета';
+        sub.textContent = 'Победитель RPS выбирает, за кого играть.';
+        if (r.winner === 'me') {
+            if (S.colorScheduled) {
+                wait.textContent = 'Партия начнётся через пару секунд…';
+            } else {
+                colors.hidden = false;
+                $$('#pgColors button').forEach(b => { b.disabled = false; });
+                wait.textContent = 'Выберите цвет';
+            }
+        } else {
+            wait.textContent = 'Соперник выбирает цвет…';
+        }
+    }
+
+    function rpsChoice(choice) {
+        if (!S.netPregame || !S.rps || S.rps.winner ||
+            S.rps.myChoice || !['rock', 'paper', 'scissors'].includes(choice))
+            return;
+        S.rps.myChoice = choice;
+        netSendBurst('RPS', S.rps.round + '|' + choice, 3);
+        renderNetPregame();
+        resolveRps();
+    }
+
+    function resolveRps() {
+        const r = S.rps;
+        if (!r || r.resolving || r.winner ||
+            !r.myChoice || !r.oppChoice) return;
+        r.resolving = true;
+        const result = rpsCompare(r.myChoice, r.oppChoice);
+        if (result > 0) r.my++;
+        else if (result < 0) r.opp++;
+        r.reveal = { my: r.myChoice, opp: r.oppChoice, result };
+        renderNetPregame();
+        setTimeout(() => {
+            if (!S.netPregame || S.rps !== r) return;
+            if (r.my >= 3 || r.opp >= 3) {
+                r.winner = r.my >= 3 ? 'me' : 'opp';
+                r.reveal = null;
+                r.resolving = false;
+                renderNetPregame();
+            } else {
+                r.round++;
+                r.myChoice = null;
+                r.oppChoice = null;
+                r.reveal = null;
+                r.resolving = false;
+                renderNetPregame();
+            }
+        }, 1400);
+    }
+
+    function pickNetAbility(id) {
+        if (!S.netPregame || !S.rps || S.rps.winner == null) return;
+        if (S.netAbilityMe || S.netAbilityOpp === id ||
+            S.netAbilityMe === id || !netAbilityById(id)) return;
+        const myTurn = !S.netAbilityMe && (
+            S.rps.winner === 'me' || !!S.netAbilityOpp);
+        if (!myTurn) return;
+        S.netAbilityMe = id;
+        netSendBurst('PICK',
+            (S.rps.winner === 'me' ? 'winner' : 'loser') + '|' + id, 5);
+        renderNetPregame();
+    }
+
+    function chooseNetColor(chosen) {
+        if (!S.netPregame || !S.rps || S.rps.winner !== 'me') return;
+        if (!S.netAbilityMe || !S.netAbilityOpp) return;
+        if (chosen !== 'w' && chosen !== 'b') return;
+        if (S.colorScheduled) return;
+        const at = Date.now() + 2400;
+        S.colorScheduled = { chosen, at, until: at + 5000 };
+        netSendBurst('COLOR', chosen + '|' + at, 6);
+        renderNetPregame();
+        setTimeout(() => {
+            const sc = S.colorScheduled;
+            if (!sc || sc.chosen !== chosen) return;
+            S.colorScheduled = null;
+            S.netPregame = false;
+            showNetPregame(false);
+            const color = chosen === 'w' ? E.WHITE : E.BLACK;
+            startOnlineGame(color, S.timeMinutes);
+        }, 2400);
+    }
+
+    function showNetAbilities() {
+        const box = $('#netAbilities');
+        if (!box) return;
+        const show = S.mode === MODE.NET && S.onlineGame &&
+            S.netAbilityMe && S.netAbilityOpp;
+        box.hidden = !show;
+        if (!show) return;
+        const my = netAbilityById(S.netAbilityMe);
+        const opp = netAbilityById(S.netAbilityOpp);
+        const a = $('#naMy'), b = $('#naOpp');
+        let myText = my ? my.short : '—';
+        if (S.netAbilityMe === 'sunflower')
+            myText += ' · ☀ ' + netSunBank(S.onlineColor);
+        if (a) a.textContent = myText;
+        if (b) b.textContent = opp ? opp.short : '—';
+    }
+
     function setNetStatus(text, error) {
         S.netStatus = text;
         const el = $('#lobbyStatus');
@@ -4834,14 +5147,27 @@
                 }
             }
         }
-        if (S.onlineGame && S.netState === NET.PLAYING) {
-            // Хост повторяет START, пока гость не подтвердит, что вошёл:
-            // QoS 0 может потерять единственное сообщение.
-            if (S.host && !S.netGuestSeen &&
-                now - S.netStartAt < 12000 && now - S.netLastStart > 700) {
-                netSend('START', netStartPayload());
-                S.netLastStart = now;
+        if (S.netState === NET.PREGAME && S.netPregame && S.rps) {
+            if (S.host && !S.rps.winner && S.rps.round === 0 &&
+                !S.rps.my && !S.rps.opp &&
+                !S.rps.myChoice && !S.rps.oppChoice &&
+                now - S.netLastPregame > 1800) {
+                netSend('PREGAME', netStartPayload());
+                S.netLastPregame = now;
             }
+            if (!S.rps.winner && S.rps.myChoice && !S.rps.oppChoice &&
+                now - S.netLastRps > 900) {
+                netSend('RPS', S.rps.round + '|' + S.rps.myChoice);
+                S.netLastRps = now;
+            }
+        }
+        if (S.colorScheduled && Date.now() < S.colorScheduled.until &&
+            now - S.netLastColor > 900) {
+            netSend('COLOR', S.colorScheduled.chosen + '|' +
+                S.colorScheduled.at);
+            S.netLastColor = now;
+        }
+        if (S.onlineGame && S.netState === NET.PLAYING) {
             if (now - S.netLastPing > 3000) {
                 netSend('PING');
                 S.netLastPing = now;
@@ -4858,6 +5184,9 @@
         S.legendsGame = false;
         S.online = true;
         S.onlineGame = true;
+        S.netPregame = false;
+        S.colorScheduled = null;
+        showNetPregame(false);
         S.onlineColor = color;
         S.timeMinutes = minutes;
         S.netState = NET.PLAYING;
@@ -4873,7 +5202,15 @@
         S.chatUnread = false;
         S.flip = color === E.BLACK;
         S.netStatus = 'Игра по сети';
+        S.netSkip = { [E.WHITE]: 0, [E.BLACK]: 0 };
+        S.netSunSpent = { [E.WHITE]: 0, [E.BLACK]: 0 };
+        S.netSunStartTotal = 0;
+        S.netMandomSaves = { [E.WHITE]: 2, [E.BLACK]: 2 };
+        S.pendingSun = null;
+        S.netPassSeq = 0;
+        S.netPassTimer = null;
         newGame();
+        S.netSunStartTotal = S.clockMsW + S.clockMsB;
         // В сетевой партии оценки не считаем
         S.clockRun = true;
         S.clockStamp = performance.now();
@@ -4886,8 +5223,309 @@
         if (!S.host) netSend('PING');
     }
 
+    // --------------------------------------------------------
+    //  Онлайн: способности особых гостей
+    // --------------------------------------------------------
+    function netAbilityForColor(color) {
+        if (!isNetGame() || !S.onlineGame) return '';
+        return color === S.onlineColor ? S.netAbilityMe : S.netAbilityOpp;
+    }
+
+    function netHash(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; ++i) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+
+    function netMoverMoves(mover) {
+        const start = mover === E.WHITE ? 0 : 1;
+        const len = S.game.moves.length;
+        if (len <= start) return 0;
+        return Math.floor((len - start + 1) / 2);
+    }
+
+    function netLevi(owner, m) {
+        const pos = S.game.pos, sq = m.to, pc = pos.board[sq];
+        if (!pc || E.ptype(pc) === E.KING) return;
+        pos.board[sq] = 0;
+        refreshLegal(); render(); renderMaterial(); renderStatus();
+        updateButtons();
+        setNotice(owner === S.onlineColor
+            ? 'Ваш лазер испепелил фигуру соперника'
+            : 'Лазер соперника испепелил вашу фигуру', 2800);
+    }
+
+    function netJeffrey(owner, ply) {
+        const victim = -owner, pos = S.game.pos;
+        const pawns = [];
+        for (let sq = 0; sq < 64; ++sq)
+            if (pos.board[sq] === victim * E.PAWN) pawns.push(sq);
+        if (!pawns.length) return;
+        pawns.sort((a, b) => a - b);
+        const from = pawns[netHash(S.session + '|jeff|' + ply) %
+            pawns.length];
+        const rank = owner === E.BLACK ? 5 : 2;
+        let to = -1;
+        for (let file = 0; file < 8 && to < 0; ++file) {
+            const sq = E.sqOf(file, rank);
+            if (pos.board[sq]) continue;
+            pos.board[from] = 0;
+            pos.board[sq] = owner * E.PAWN;
+            const bad = E.inCheck(pos, victim) || E.inCheck(pos, owner);
+            pos.board[sq] = 0;
+            pos.board[from] = victim * E.PAWN;
+            if (!bad) to = sq;
+        }
+        if (to < 0) return;
+        pos.board[from] = 0;
+        pos.board[to] = owner * E.PAWN;
+        refreshLegal(); render(); renderMaterial(); renderStatus();
+        updateButtons();
+        setNotice(owner === S.onlineColor
+            ? 'Jeffrey забрал пешку соперника'
+            : 'Jeffrey соперника забрал вашу пешку', 2800);
+    }
+
+    function netWheel(owner, ply) {
+        const sector = netHash(S.session + '|wheel|' + ply) % 6;
+        const opp = -owner, pos = S.game.pos;
+        if (sector === 0) {
+            for (let sq = 0; sq < 64; ++sq) {
+                const p = pos.board[sq];
+                if (!p || E.colorOf(p) !== owner ||
+                    E.ptype(p) === E.KING) continue;
+                pos.board[sq] = owner * E.QUEEN;
+            }
+        } else if (sector === 1) {
+            endOnlineGame(owner, 'Колесо MELLSTROY: поражение');
+            return;
+        } else if (sector === 2) {
+            const rank = owner === E.BLACK ? 7 : 0;
+            for (let file = 0; file < 8; ++file) {
+                const sq = E.sqOf(file, rank);
+                if (pos.board[sq]) continue;
+                pos.board[sq] = owner * E.QUEEN;
+                const bad = E.inCheck(pos, opp) || E.inCheck(pos, owner);
+                pos.board[sq] = 0;
+                if (!bad) { pos.board[sq] = owner * E.QUEEN; break; }
+            }
+        } else if (sector === 3) {
+            S.netSkip[opp] = (S.netSkip[opp] || 0) + 3;
+        } else if (sector === 4) {
+            const list = [];
+            for (let sq = 0; sq < 64; ++sq) {
+                const p = pos.board[sq];
+                if (p && E.colorOf(p) === opp && E.ptype(p) !== E.KING)
+                    list.push(sq);
+            }
+            list.sort((a, b) => a - b);
+            for (let i = 0; i < Math.min(2, list.length); ++i)
+                pos.board[list[i]] = 0;
+        } else {
+            const backRank = opp === E.BLACK ? 7 : 0;
+            for (let sq = 0; sq < 64; ++sq) {
+                const p = pos.board[sq];
+                if (!p || E.colorOf(p) !== opp ||
+                    E.ptype(p) === E.KING) continue;
+                if (E.rankOf(sq) === backRank) continue;
+                pos.board[sq] = opp * E.PAWN;
+            }
+        }
+        refreshLegal(); render(); renderMaterial(); renderStatus();
+        updateButtons();
+        const names = ['Ферзи', 'Поражение', 'Ферзь', 'Пропуск 3 ходов',
+            '−2 фигуры', 'Пешки'];
+        setNotice('Колесо MELLSTROY: ' + names[sector], 3000);
+        if (sector === 3) netMaybeAutoPass();
+    }
+
+    function netSunEarned() {
+        if (!S.netSunStartTotal) return 0;
+        return Math.max(0, Math.floor(
+            (S.netSunStartTotal - (S.clockMsW + S.clockMsB)) / 15000));
+    }
+
+    function netSunBank(color) {
+        const spent = (S.netSunSpent && S.netSunSpent[color]) || 0;
+        return Math.min(10, Math.max(0, netSunEarned() - spent));
+    }
+
+    function netSunflowerAuto(owner) {
+        if (S.game.pos.side !== owner || owner !== S.onlineColor) return;
+        const bank = netSunBank(owner);
+        if (bank <= 0) return;
+        const costs = [
+            [E.QUEEN, 5], [E.ROOK, 4], [E.BISHOP, 3],
+            [E.KNIGHT, 2], [E.PAWN, 1]
+        ];
+        const pick = costs.find(([type, cost]) => cost <= bank);
+        if (!pick) return;
+        const type = pick[0], cost = pick[1];
+        const pos = S.game.pos;
+        const last = owner === E.BLACK ? 7 : 0;
+        const penult = owner === E.BLACK ? 6 : 1;
+        const ranks = type === E.PAWN ? [penult] : [last, penult];
+        let to = -1;
+        for (const rank of ranks) {
+            for (let file = 0; file < 8 && to < 0; ++file) {
+                const sq = E.sqOf(file, rank);
+                if (pos.board[sq]) continue;
+                pos.board[sq] = owner * type;
+                const bad = E.inCheck(pos, -owner) ||
+                    E.inCheck(pos, owner);
+                pos.board[sq] = 0;
+                if (!bad) to = sq;
+            }
+            if (to >= 0) break;
+        }
+        if (to < 0) return;
+        pos.board[to] = owner * type;
+        S.netSunSpent[owner] = (S.netSunSpent[owner] || 0) + cost;
+        S.pendingSun = { type, sq: to, cost };
+        refreshLegal(); render(); renderMaterial(); renderStatus();
+        updateButtons();
+        setNotice('Sunflower купил ' + guestPieceName(type) +
+            ' за ' + cost + ' ☀', 2600);
+    }
+
+    function netMaybeAbility(m, before, opts, ply) {
+        if (!isNetGame() || !S.onlineGame || S.over || S.mandomOpen)
+            return;
+        const mover = before.side;
+        const owner = -mover;
+        const ability = netAbilityForColor(owner);
+        if (!ability) return;
+        if (opts && opts.blunder &&
+            (ability === 'levi-mittens' || ability === 'mellstroy')) {
+            if (ability === 'levi-mittens') netLevi(owner, m);
+            else netWheel(owner, ply);
+            return;
+        }
+        if (ability === 'jeffrey' && netMoverMoves(mover) % 3 === 0) {
+            netJeffrey(owner, ply);
+            return;
+        }
+        if (ability === 'sunflower' && owner === S.onlineColor)
+            netSunflowerAuto(owner);
+    }
+
+    function netMaybeAutoPass() {
+        if (!isNetGame() || !S.onlineGame || S.over || S.mandomOpen)
+            return;
+        const my = S.onlineColor;
+        if (S.game.pos.side !== my) return;
+        if (!S.netSkip || !S.netSkip[my]) return;
+        if (S.netPassTimer) return;
+        if (E.inCheck(S.game.pos, my)) {
+            S.netSkip[my] = 0;
+            netSendBurst('SKIP_END', String(my), 3);
+            return;
+        }
+        setNotice('Пропуск хода…', 1500);
+        S.netPassTimer = setTimeout(() => {
+            S.netPassTimer = null;
+            netPass();
+        }, 700);
+    }
+
+    function netPass() {
+        if (!isNetGame() || !S.onlineGame || S.over) return;
+        const my = S.onlineColor;
+        if (S.game.pos.side !== my || !S.netSkip[my]) return;
+        S.netSkip[my]--;
+        S.netPassSeq = (S.netPassSeq || 0) + 1;
+        S.game.pos.side = -my;
+        S.game.pos.ep = -1;
+        S.game.pos.halfmove++;
+        S.clockStamp = performance.now();
+        refreshLegal(); render(); renderStatus(); updateButtons();
+        netSendBurst('PASS', S.netPassSeq + '|' + my, 4);
+        setNotice('Ход пропущен', 1600);
+    }
+
+    function netMandomWillSave(winner) {
+        if (!isNetGame() || !S.onlineGame) return false;
+        const loser = -winner;
+        return netAbilityForColor(loser) === 'ringo' &&
+            (S.netMandomSaves[loser] || 0) > 0;
+    }
+
+    async function netMandom(winner) {
+        if (!isNetGame() || S.mandomOpen ||
+            !netMandomWillSave(winner)) return;
+        const loser = -winner;
+        S.netMandomSaves[loser]--;
+        const total = S.game.moves.length;
+        const back = Math.min(50, total);
+        const target = total - back;
+        const token = (S.mandomToken || 0) + 1;
+        S.mandomToken = token;
+        S.mandomOpen = true;
+        S.mandomClockWasRun = S.clockRun;
+        S.clockRun = false;
+        S.clockStamp = performance.now();
+        updateClocks();
+        const overlay = $('#mandomOverlay');
+        const result = $('#mandomResult');
+        if (!overlay || !result) { hideMandom(); return; }
+        overlay.hidden = false;
+        result.innerHTML = 'Время назад…';
+        requestAnimationFrame(() => overlay.classList.add('open'));
+        SND.play('mandom');
+        await new Promise(r => setTimeout(r, 2100));
+        if (S.mandomToken !== token) return;
+        for (let i = 0; i < back; ++i) S.game.undoLast();
+        S.san.splice(target);
+        S.grades.splice(target);
+        if (S.clockHistory && S.clockHistory[target]) {
+            S.clockMsW = S.clockHistory[target].w;
+            S.clockMsB = S.clockHistory[target].b;
+        }
+        if (S.clockHistory) S.clockHistory.length = target + 1;
+        S.over = false;
+        S.result = 0;
+        S.overText = '';
+        S.selected = -1;
+        S.legal = [];
+        S.premove = null;
+        S.annotations = [];
+        S.rDrag = null;
+        S.leviRemovals = [];
+        S.jeffSteals = [];
+        S.sunPlacements = [];
+        S.netSkip = { [E.WHITE]: 0, [E.BLACK]: 0 };
+        S.reviewPly = -1;
+        viewCache = null;
+        S.gradeSq = -1;
+        S.lastGrade = E.G_NONE;
+        S.mateSq = -1;
+        const last = S.game.moves[S.game.moves.length - 1];
+        S.lastMove = last ? { from: last.from, to: last.to } : null;
+        S.checkSq = E.inCheck(S.game.pos, S.game.pos.side)
+            ? E.findKing(S.game.pos, S.game.pos.side) : -1;
+        S.clockStamp = performance.now();
+        refreshLegal(); render(); updateEvalBar();
+        const backText = back >= 50 ? 'на 25 ходов' : 'к началу партии';
+        result.innerHTML = '<b>Mandom!</b> Время отмотано ' + backText +
+            '.<br>Спасений осталось: <b>' +
+            S.netMandomSaves[loser] + '</b>.';
+        setNotice((loser === S.onlineColor ? 'Ваш Mandom' :
+            'Соперник использует Mandom') + ': время отмотано', 3200);
+        await new Promise(r => setTimeout(r, 1800));
+        if (S.mandomToken !== token) return;
+        hideMandom();
+        netMaybeAutoPass();
+    }
+
     function endOnlineGame(result, text) {
         if (S.over) return;
+        if (S.netPassTimer) {
+            clearTimeout(S.netPassTimer);
+            S.netPassTimer = null;
+        }
         S.over = true;
         S.premove = null;
         S.annotations = [];
@@ -4928,6 +5566,19 @@
         S.netLastRecv = 0;
         S.netGrades = {};
         S.netStatus = '';
+        S.netPregame = false;
+        S.rps = null;
+        S.netAbilityMe = '';
+        S.netAbilityOpp = '';
+        S.colorScheduled = null;
+        S.pendingSun = null;
+        if (S.netPassTimer) {
+            clearTimeout(S.netPassTimer);
+            S.netPassTimer = null;
+        }
+        S.netSkip = { [E.WHITE]: 0, [E.BLACK]: 0 };
+        showNetPregame(false);
+        showNetAbilities();
         S.opponentName = '';
         S.opponentAvatar = '';
         $('#roomInput').value = '';
@@ -4959,13 +5610,26 @@
                 const guestName = String(parts[0] || '').trim().slice(0, 24);
                 if (guestName) S.opponentName = guestName;
                 if (parts.length > 1) S.opponentAvatar = safeAvatar(parts[1]);
-                if (S.netState === NET.WAITING && !S.onlineGame) {
-                    netSend('START', netStartPayload());
-                    startOnlineGame(E.WHITE, S.timeMinutes);
-                } else if (S.onlineGame && !S.netGuestSeen) {
-                    // Гость не получил START — повторяем, но не выгоняем его
-                    netSend('START', netStartPayload());
+                if (S.netState === NET.WAITING && !S.onlineGame &&
+                    !S.netPregame) {
+                    startNetPregame();
+                    netSendBurst('PREGAME', netStartPayload(), 3);
                 }
+            }
+            return;
+        }
+
+        if (type === 'PREGAME') {
+            if (!S.host && S.netState === NET.WAITING && !S.onlineGame) {
+                if (msg.session) S.session = msg.session;
+                const parts = String(msg.payload || '').split('|');
+                const hostName = String(parts[1] || '').trim().slice(0, 24);
+                if (hostName) S.opponentName = hostName;
+                if (parts.length > 2) S.opponentAvatar = safeAvatar(parts[2]);
+                let minutes = parseInt(parts[0], 10);
+                if (!(minutes > 0 && minutes <= 180)) minutes = S.timeMinutes;
+                S.timeMinutes = minutes;
+                startNetPregame();
             }
             return;
         }
@@ -4996,6 +5660,81 @@
         S.netLastRecv = performance.now();
         if (S.host) S.netGuestSeen = true;
 
+        if (type === 'RPS') {
+            if (!S.netPregame || !S.rps || S.rps.winner) return;
+            const p = String(msg.payload || '').split('|');
+            const round = parseInt(p[0], 10);
+            const choice = p[1];
+            if (round !== S.rps.round || S.rps.oppChoice ||
+                !['rock', 'paper', 'scissors'].includes(choice)) return;
+            S.rps.oppChoice = choice;
+            renderNetPregame();
+            resolveRps();
+            return;
+        }
+
+        if (type === 'PICK') {
+            if (!S.netPregame || !S.rps || !S.rps.winner) return;
+            const p = String(msg.payload || '').split('|');
+            const role = p[0], id = p[1];
+            if (!netAbilityById(id)) return;
+            if (id === S.netAbilityMe || id === S.netAbilityOpp) return;
+            const picker = role === 'winner' ? S.rps.winner
+                : (S.rps.winner === 'me' ? 'opp' : 'me');
+            if (picker === 'me') {
+                if (!S.netAbilityMe) S.netAbilityMe = id;
+            } else if (!S.netAbilityOpp) {
+                S.netAbilityOpp = id;
+            }
+            renderNetPregame();
+            return;
+        }
+
+        if (type === 'COLOR') {
+            if (!S.netPregame || !S.rps || !S.rps.winner) return;
+            if (S.rps.winner === 'me') return;
+            const p = String(msg.payload || '').split('|');
+            const chosen = p[0];
+            const at = parseInt(p[1], 10) || Date.now();
+            if (chosen !== 'w' && chosen !== 'b') return;
+            if (!S.netAbilityMe || !S.netAbilityOpp) return;
+            const myColor = chosen === 'w' ? E.BLACK : E.WHITE;
+            const delay = Math.max(0, at - Date.now());
+            S.netPregame = false;
+            showNetPregame(false);
+            setNotice('Партия начнётся…', 2500);
+            setTimeout(() => {
+                startOnlineGame(myColor, S.timeMinutes);
+            }, delay);
+            return;
+        }
+
+        if (type === 'PASS' && S.onlineGame && !S.over) {
+            const p = String(msg.payload || '').split('|');
+            const seq = parseInt(p[0], 10);
+            const color = parseInt(p[1], 10);
+            if (!S.netSkip || (color !== E.WHITE && color !== E.BLACK))
+                return;
+            if (!(seq > (S.netPassSeq || 0))) return;
+            S.netPassSeq = seq;
+            S.netSkip[color] = Math.max(0, (S.netSkip[color] || 0) - 1);
+            S.game.pos.side = -color;
+            S.game.pos.ep = -1;
+            S.game.pos.halfmove++;
+            S.clockStamp = performance.now();
+            refreshLegal(); render(); renderStatus(); updateButtons();
+            setNotice('Соперник пропускает ход', 2200);
+            netMaybeAutoPass();
+            return;
+        }
+
+        if (type === 'SKIP_END') {
+            const color = parseInt(msg.payload, 10);
+            if (S.netSkip && (color === E.WHITE || color === E.BLACK))
+                S.netSkip[color] = 0;
+            return;
+        }
+
         if (type === 'GRADE') {
             const parts = msg.payload.split('|');
             const p = parseInt(parts[0], 10);
@@ -5022,16 +5761,36 @@
             const uci = parts[0] || '';
             const clk = parseInt(parts[1], 10) || 0;
             const grade = parseInt(parts[2], 10);
+            const blunder = parts[3] === '1';
+            const sunType = parseInt(parts[4], 10);
+            const sunSq = parseInt(parts[5], 10);
+            const sunCost = parseInt(parts[6], 10);
+            if (sunType >= E.PAWN && sunType <= E.QUEEN &&
+                sunSq >= 0 && sunSq < 64 && sunCost > 0) {
+                const mover = S.game.pos.side;
+                const rank = E.rankOf(sunSq);
+                const last = mover === E.BLACK ? 7 : 0;
+                const penult = mover === E.BLACK ? 6 : 1;
+                const rankOk = sunType === E.PAWN
+                    ? rank === penult : (rank === last || rank === penult);
+                if (rankOk && !S.game.pos.board[sunSq]) {
+                    S.game.pos.board[sunSq] = mover * sunType;
+                    S.netSunSpent[mover] =
+                        (S.netSunSpent[mover] || 0) + sunCost;
+                }
+            }
             const m = E.uciToMove(S.game.pos, uci);
             if (!m) return;
             if (clk > 0) {
                 if (S.game.pos.side === E.WHITE) S.clockMsW = clk;
                 else S.clockMsB = clk;
             }
-            const opts = { remote: true };
+            const opts = { remote: true, blunder };
             if (Number.isFinite(grade) && grade >= 0) opts.grade = grade;
             if (S.animating) {
-                S.netMovePending = { move: m, grade: opts.grade };
+                S.netMovePending = {
+                    move: m, grade: opts.grade, blunder
+                };
                 return;
             }
             S.applyingRemote = true;
@@ -5090,7 +5849,7 @@
             setNotice('Соперник предлагает реванш');
             if (S.rematchOut) {
                 netSend('REMATCH_OK');
-                startOnlineGame(-S.onlineColor, S.timeMinutes);
+                startNetPregame();
             } else {
                 updateButtons();
                 renderBanner();
@@ -5099,7 +5858,7 @@
         }
 
         if (type === 'REMATCH_OK' && S.onlineGame) {
-            startOnlineGame(-S.onlineColor, S.timeMinutes);
+            startNetPregame();
             return;
         }
 
@@ -5129,7 +5888,7 @@
         if (!S.mqtt || !S.mqtt.connected) { leaveNet(false); switchPanels(); render(); return; }
         if (S.rematchIn) {
             netSend('REMATCH_OK');
-            startOnlineGame(-S.onlineColor, S.timeMinutes);
+            startNetPregame();
             return;
         }
         if (!S.rematchOut) {
@@ -5749,6 +6508,18 @@
                 openMode('legends');
             }
         });
+        $('#pgRps').addEventListener('click', ev => {
+            const b = ev.target.closest('[data-rps]');
+            if (b) rpsChoice(b.dataset.rps);
+        });
+        $('#pgAbilities').addEventListener('click', ev => {
+            const b = ev.target.closest('[data-ability]');
+            if (b) pickNetAbility(b.dataset.ability);
+        });
+        $('#pgColors').addEventListener('click', ev => {
+            const b = ev.target.closest('[data-color]');
+            if (b) chooseNetColor(b.dataset.color);
+        });
 
         $('#seg').addEventListener('click', ev => {
             const btn = ev.target.closest('button[data-mode]');
@@ -6108,7 +6879,7 @@
 
         // Лобби
         $('#btnCreate').addEventListener('click', createGame);
-        $('#btnJoin').addEventListener('click', joinGame);
+        $('#btnJoin').addEventListener('click', () => joinGame());
         $('#btnCancel').addEventListener('click', netCancel);
         $('#btnCopyLink').addEventListener('click', copyRoomLink);
         $('#btnCopyCode').addEventListener('click', copyRoomCode);

@@ -2091,6 +2091,199 @@ body.intro-open { overflow: hidden; }
   letter-spacing: .3px;
 }
 
+.net-abilities {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.net-abilities[hidden] { display: none; }
+.na-item {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: var(--panel);
+  border: 1px solid var(--card-border);
+  font-size: 10.5px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.na-item b {
+  color: var(--text);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- Онлайн: RPS и выбор способности ---------------- */
+.net-pregame {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: rgba(6, 8, 12, .84);
+  backdrop-filter: blur(6px);
+}
+.net-pregame[hidden] { display: none; }
+.pg-card {
+  width: min(94vw, 520px);
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 18px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 210, 120, .1), transparent 55%),
+    linear-gradient(160deg, #1d222b, #101319);
+  border: 1px solid rgba(232, 197, 120, .45);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, .65),
+    inset 0 0 40px rgba(255, 200, 90, .04);
+  text-align: center;
+}
+.pg-kicker {
+  color: #e8c578;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.pg-title {
+  margin-top: 4px;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: .4px;
+}
+.pg-sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.pg-score {
+  margin: 10px 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #e8c578;
+}
+.pg-rps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pg-rps button,
+.pg-colors button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 82px;
+  padding: 8px 4px;
+  border-radius: 13px;
+  border: 1px solid var(--card-border);
+  background: linear-gradient(160deg, #252b35, #171b22);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .15s ease, transform .15s ease, background .15s ease;
+}
+.pg-rps button:hover:not(:disabled),
+.pg-colors button:hover:not(:disabled) {
+  border-color: rgba(232, 197, 120, .75);
+  background: linear-gradient(160deg, #2f3642, #1b2028);
+  transform: translateY(-1px);
+}
+.pg-rps button:disabled,
+.pg-colors button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.pg-emoji { font-size: 30px; line-height: 1; }
+.pg-reveal {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid var(--card-border);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pg-reveal .pg-vs {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-bottom: 4px;
+  font-size: 24px;
+}
+.pg-reveal .pg-win { color: #7fe0a0; font-weight: 800; }
+.pg-reveal .pg-lose { color: #ff8a72; font-weight: 800; }
+.pg-reveal .pg-tie { color: #e8c578; font-weight: 800; }
+.pg-abilities {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 10px;
+}
+.pg-ability {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--card-border);
+  background: linear-gradient(160deg, #232933, #161a21);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.pg-ability:hover:not(:disabled) {
+  border-color: rgba(232, 197, 120, .8);
+  background: linear-gradient(160deg, #2c3340, #1a1f28);
+}
+.pg-ability:disabled { opacity: .38; cursor: default; }
+.pg-ability img {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(232, 197, 120, .7);
+  background: #141820;
+}
+.pg-ability .pga-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+.pg-ability .pga-desc {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.pg-colors {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.pg-colors button { min-height: 64px; font-size: 14px; }
+.pg-wait {
+  min-height: 18px;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .sun-card-chip {
   position: relative;
   display: inline-flex;

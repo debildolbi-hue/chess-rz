@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.53">
+<link rel="stylesheet" href="css/style.css?v=1.1.54">
 <link rel="icon" href="assets/pieces/wk.png">
 </head>
 <body class="theme-dark">
@@ -174,9 +174,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.53" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.54" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.53" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.54" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -203,15 +203,15 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/sunflower.png?v=1.1.53" alt="Sunflower"
+          <img src="assets/legends/sunflower.png?v=1.1.54" alt="Sunflower"
                onerror="this.style.display='none'">
-          <img src="assets/legends/ringo.png?v=1.1.53" alt="Ringo Roadagain"
+          <img src="assets/legends/ringo.png?v=1.1.54" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/epstein.png?v=1.1.53" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/epstein.png?v=1.1.54" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.1.53" alt="MELLSTROY"
+          <img src="assets/legends/mellstroy.png?v=1.1.54" alt="MELLSTROY"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.53" alt="chopped Levi и Mittens"
+          <img src="assets/legends/levi-mittens.png?v=1.1.54" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
@@ -408,6 +408,11 @@
             <div class="turn-chip" id="turn1" hidden>Ход белых</div>
           </div>
         </div>
+      </div>
+
+      <div class="net-abilities" id="netAbilities" hidden>
+        <div class="na-item"><span>Вы</span><b id="naMy">—</b></div>
+        <div class="na-item"><span>Соперник</span><b id="naOpp">—</b></div>
       </div>
 
       <!-- Сложность компьютера -->
@@ -1062,19 +1067,43 @@
   </div>
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.53"></script>
-<script src="js/config.js?v=1.1.53"></script>
-<script src="js/engine.js?v=1.1.53"></script>
-<script src="js/sound.js?v=1.1.53"></script>
-<script src="js/net.js?v=1.1.53"></script>
-<script src="js/sf.js?v=1.1.53"></script>
-<script src="js/achievements.js?v=1.1.53"></script>
-<script src="js/account.js?v=1.1.53"></script>
-<script src="js/supabase.js?v=1.1.53"></script>
-<script src="js/presence.js?v=1.1.53"></script>
-<script src="js/ui.js?v=1.1.53"></script>
-<script src="js/news.js?v=1.1.53"></script>
-<script src="js/native.js?v=1.1.53"></script>
+<div class="net-pregame" id="netPregame" hidden>
+  <div class="pg-card">
+    <div class="pg-kicker">ПЕРЕД ПАРТИЕЙ</div>
+    <div class="pg-title" id="pgTitle">Камень, ножницы, бумага</div>
+    <div class="pg-sub" id="pgSub">До 3 побед. Победитель выбирает способность первым.</div>
+    <div class="pg-score" id="pgScore"></div>
+    <div class="pg-rps" id="pgRps">
+      <button data-rps="rock" type="button">
+        <span class="pg-emoji">✊</span><span>Камень</span></button>
+      <button data-rps="paper" type="button">
+        <span class="pg-emoji">✋</span><span>Бумага</span></button>
+      <button data-rps="scissors" type="button">
+        <span class="pg-emoji">✌</span><span>Ножницы</span></button>
+    </div>
+    <div class="pg-reveal" id="pgReveal" hidden></div>
+    <div class="pg-abilities" id="pgAbilities" hidden></div>
+    <div class="pg-colors" id="pgColors" hidden>
+      <button data-color="w" type="button">Белые</button>
+      <button data-color="b" type="button">Чёрные</button>
+    </div>
+    <div class="pg-wait" id="pgWait"></div>
+  </div>
+</div>
+
+<script src="js/vendor/supabase.js?v=1.1.54"></script>
+<script src="js/config.js?v=1.1.54"></script>
+<script src="js/engine.js?v=1.1.54"></script>
+<script src="js/sound.js?v=1.1.54"></script>
+<script src="js/net.js?v=1.1.54"></script>
+<script src="js/sf.js?v=1.1.54"></script>
+<script src="js/achievements.js?v=1.1.54"></script>
+<script src="js/account.js?v=1.1.54"></script>
+<script src="js/supabase.js?v=1.1.54"></script>
+<script src="js/presence.js?v=1.1.54"></script>
+<script src="js/ui.js?v=1.1.54"></script>
+<script src="js/news.js?v=1.1.54"></script>
+<script src="js/native.js?v=1.1.54"></script>
 </body>
 </html>
 
