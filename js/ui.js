@@ -17,6 +17,10 @@
     // --------------------------------------------------------
     const MODE = { AI: 'ai', LEGENDS: 'legends', NET: 'net' };
 
+    // Предходы временно выключены: ломают очередь хода.
+    // Чтобы вернуть, поставь true.
+    const PREMOVES_ENABLED = false;
+
     // --------------------------------------------------------
     //  Особые гости: характер, сила и реплики
     // --------------------------------------------------------
@@ -518,6 +522,7 @@
         return isNetGame() ? S.onlineColor : S.humanColor;
     }
     function canPremove() {
+        if (!PREMOVES_ENABLED) return false;
         if (S.over || S.animating || S.reviewPly >= 0 || S.aiSetup) return false;
         if (!vsComputer() && !isNetGame()) return false;
         if (S.mode === MODE.NET && !S.onlineGame) return false;
@@ -958,6 +963,7 @@
     }
 
     function setPremove(m) {
+        if (!PREMOVES_ENABLED) return;
         if (!m) return;
         S.premove = { from: m.from, to: m.to };
         S.selected = -1;
@@ -972,6 +978,7 @@
     }
 
     function tryExecutePremove() {
+        if (!PREMOVES_ENABLED) return;
         const pre = S.premove;
         if (!pre) return;
         if (S.over || S.animating || S.reviewPly >= 0) return;
@@ -8151,6 +8158,8 @@
             newGame();
         },
         fen() { return E.toFEN(S.game.pos); },
+        premovesEnabled() { return PREMOVES_ENABLED; },
+        canPremove() { return canPremove(); },
         state() {
             return {
                 mode: S.mode, home: S.home, flip: S.flip, selected: S.selected,
