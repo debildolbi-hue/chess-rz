@@ -1046,9 +1046,11 @@ html.design-v2 .home-play-cta .ic {
     left: 28px;
     bottom: 20px;
   }
+  /* "Играть" stays at the right edge of the centered content column,
+     but shares the bottom line with the beta note. */
   html.design-v2 .home-play-cta {
     position: fixed;
-    right: 28px;
+    right: max(70px, calc(50vw - 592px));
     bottom: 20px;
   }
 }
