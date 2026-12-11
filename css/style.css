@@ -2702,6 +2702,19 @@ body.modal-open { overflow: hidden; }
   line-height: 1.35;
 }
 .news-item-body { min-width: 0; }
+.news-pin {
+  display: inline-block;
+  margin-bottom: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 178, 104, .38);
+  background: rgba(214, 178, 104, .1);
+  color: #d6b268;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
 .news-item-title {
   display: block;
   color: var(--text);

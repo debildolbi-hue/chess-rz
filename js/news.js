@@ -47,22 +47,26 @@
 
     function render() {
         if (!items.length) return;
-        line.textContent = items.slice(0, 3)
+        const ordered = items.slice().sort((a, b) =>
+            (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+        line.textContent = ordered.slice(0, 3)
             .map(it => it.short || it.title)
             .filter(Boolean)
             .join(' · ');
         summary.hidden = false;
 
-        list.innerHTML = items.map(it => {
+        list.innerHTML = ordered.map(it => {
             const rawLink = String(it.link || '');
             const link = rawLink && !/^\s*javascript:/i.test(rawLink)
                 ? rawLink : '';
             const title = link
                 ? `<a class="news-item-title" href="${esc(link)}">${esc(it.title)}</a>`
                 : `<span class="news-item-title">${esc(it.title)}</span>`;
-            return `<article class="news-item">` +
+            return `<article class="news-item${it.pinned ? ' is-pinned' : ''}">` +
                 `<div class="news-item-date">${esc(dateText(it.date))}</div>` +
-                `<div class="news-item-body">${title}<p>${esc(it.text)}</p></div>` +
+                `<div class="news-item-body">` +
+                (it.pinned ? '<span class="news-pin">Закреплено</span>' : '') +
+                `${title}<p>${esc(it.text)}</p></div>` +
                 `</article>`;
         }).join('');
 
