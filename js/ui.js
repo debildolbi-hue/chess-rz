@@ -1538,6 +1538,12 @@
             bannerLbl.textContent = S.reviewLoading
                 ? 'Готовим отчёт…' : 'Отчёт о партии';
         }
+        const bNew = $('#bannerNew');
+        if (bNew) {
+            bNew.textContent = newLabel.textContent;
+            bNew.disabled = $('#btnNew').disabled ||
+                (S.mode === MODE.NET && S.rematchOut && !S.rematchIn);
+        }
 
         const mResign = $('[data-mobile-act="resign"]');
         if (mResign) mResign.disabled = !canResign;
@@ -1582,8 +1588,10 @@
 
     function renderBanner() {
         const b = $('#banner');
-        if (!S.over) { b.hidden = true; return; }
-        if (S.reviewPly >= 0) { b.hidden = true; return; }
+        const topNew = $('#btnNew');
+        const showBanner = S.over && S.reviewPly < 0;
+        if (topNew) topNew.classList.toggle('banner-hidden', showBanner);
+        if (!showBanner) { b.hidden = true; return; }
         let title, cls = '';
         if (S.result === 2) { title = 'Ничья'; }
         else if (isNetGame() || (isLegends() && S.legendsGame)) {
@@ -1615,11 +1623,10 @@
         if (S.mode === MODE.NET) {
             if (S.rematchIn) hint = 'Соперник предлагает реванш';
             else if (S.rematchOut) hint = 'Ждём ответа соперника на реванш…';
-            else hint = '«Реванш» — справа сверху';
-        } else {
-            hint = '«Новая партия» — справа сверху';
         }
-        $('#bannerHint').textContent = hint;
+        const hintEl = $('#bannerHint');
+        hintEl.textContent = hint;
+        hintEl.hidden = !hint;
         b.hidden = false;
     }
 
@@ -7270,6 +7277,8 @@
             newGame();
             if (isLegends()) legendSay('start');
         });
+        $('#bannerNew').addEventListener('click', () => $('#btnNew').click());
+        $('#bannerHome').addEventListener('click', showHome);
 
         $('#btnSettings').addEventListener('click', openSettings);
         $('#btnSettingsClose').addEventListener('click', closeSettings);
