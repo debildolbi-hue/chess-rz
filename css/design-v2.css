@@ -937,6 +937,76 @@ html.design-v2 .home-promo-img--arc {
   filter: contrast(1.45) saturate(1.08) brightness(1.02);
 }
 
+html.design-v2 .home-promo {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.home-promo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  padding: 0 0 2px;
+  border-radius: 50%;
+  border: 1px solid rgba(214, 178, 104, .4);
+  background: rgba(10, 12, 16, .72);
+  color: #e6c98e;
+  font: 400 22px/1 Georgia, serif;
+  cursor: pointer;
+  opacity: 0;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: opacity .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.home-promo-nav.prev { left: 8px; }
+.home-promo-nav.next { right: 8px; }
+.home-promo:hover .home-promo-nav,
+.home-promo:focus-within .home-promo-nav { opacity: 1; }
+.home-promo-nav:hover {
+  border-color: rgba(240, 207, 138, .9);
+  background: rgba(10, 12, 16, .9);
+}
+
+.home-promo-dots {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(6, 8, 11, .45);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.home-promo-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .35);
+  cursor: pointer;
+  transition: background .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.home-promo-dot.is-active {
+  background: #d6b268;
+  box-shadow: 0 0 8px rgba(214, 178, 104, .7);
+  transform: scale(1.15);
+}
+
+@media (hover: none) {
+  .home-promo-nav { opacity: 1; }
+}
+
 html.design-v2 .home-promo-shade {
   position: absolute;
   inset: 0;

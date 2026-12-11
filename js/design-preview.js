@@ -160,15 +160,22 @@
                 promo.className = 'home-promo';
                 promo.innerHTML =
                     '<img class="home-promo-img is-active" src="' +
-                    promos[0].img + '" alt="' + promos[0].alt + '">' +
+                    promos[0].img + '" alt="' + promos[0].alt + '" draggable="false">' +
                     '<img class="home-promo-img home-promo-img--troll" src="' +
-                    promos[1].img + '" alt="' + promos[1].alt + '">' +
+                    promos[1].img + '" alt="' + promos[1].alt + '" draggable="false">' +
                     '<img class="home-promo-img home-promo-img--arc" src="' +
-                    promos[2].img + '" alt="' + promos[2].alt + '">' +
+                    promos[2].img + '" alt="' + promos[2].alt + '" draggable="false">' +
                     '<div class="home-promo-shade"></div>' +
                     '<div class="home-promo-copy">' +
                     '<span class="home-promo-kicker">' + promos[0].kicker + '</span>' +
                     '<span class="home-promo-title">' + promos[0].title + '</span>' +
+                    '</div>' +
+                    '<button class="home-promo-nav prev" type="button" aria-label="Предыдущий гость">‹</button>' +
+                    '<button class="home-promo-nav next" type="button" aria-label="Следующий гость">›</button>' +
+                    '<div class="home-promo-dots">' +
+                    promos.map((p, i) => '<button class="home-promo-dot' +
+                        (i === 0 ? ' is-active' : '') + '" type="button" data-slide="' +
+                        i + '" aria-label="Гость ' + (i + 1) + ': ' + p.title + '"></button>').join('') +
                     '</div>';
                 home.appendChild(promo);
 
@@ -178,53 +185,122 @@
                 promo.setAttribute('aria-label', promos[0].tip);
 
                 const imgs = [...promo.querySelectorAll('.home-promo-img')];
+                const dots = [...promo.querySelectorAll('.home-promo-dot')];
                 const kicker = promo.querySelector('.home-promo-kicker');
                 const title = promo.querySelector('.home-promo-title');
                 let promoIndex = 0;
                 let promoSwitching = false;
+                let autoTimer = null;
+                const reduceMotion = !!(window.matchMedia &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
                 const applyPromo = i => {
                     promoIndex = i;
                     const p = promos[i];
                     imgs.forEach((img, k) =>
                         img.classList.toggle('is-active', k === i));
+                    dots.forEach((d, k) =>
+                        d.classList.toggle('is-active', k === i));
                     kicker.textContent = p.kicker;
                     title.textContent = p.title;
                     promo.title = p.tip;
                     promo.setAttribute('aria-label', p.tip);
                 };
 
+                const switchTo = i => {
+                    if (promoSwitching || i === promoIndex) return;
+                    promoSwitching = true;
+                    promo.classList.add('switching');
+                    setTimeout(() => applyPromo(i), 260);
+                    setTimeout(() => {
+                        promo.classList.remove('switching');
+                        promoSwitching = false;
+                    }, 840);
+                };
+
+                const scheduleAuto = delay => {
+                    clearTimeout(autoTimer);
+                    autoTimer = null;
+                    if (reduceMotion) return;
+                    autoTimer = setTimeout(() => {
+                        if (!document.body.contains(promo)) return;
+                        if (!promoSwitching)
+                            switchTo((promoIndex + 1) % promos.length);
+                        scheduleAuto(5000);
+                    }, delay);
+                };
+
+                const manualTo = i => {
+                    switchTo((i + promos.length) % promos.length);
+                    scheduleAuto(12000);
+                };
+
                 const playIntro = () => {
                     const p = promos[promoIndex];
                     if (p && p.intro) p.intro();
                 };
-                promo.addEventListener('click', playIntro);
+
+                promo.querySelector('.home-promo-nav.prev')
+                    .addEventListener('click', ev => {
+                        ev.stopPropagation();
+                        manualTo(promoIndex - 1);
+                    });
+                promo.querySelector('.home-promo-nav.next')
+                    .addEventListener('click', ev => {
+                        ev.stopPropagation();
+                        manualTo(promoIndex + 1);
+                    });
+                dots.forEach(d => d.addEventListener('click', ev => {
+                    ev.stopPropagation();
+                    manualTo(parseInt(d.dataset.slide, 10) || 0);
+                }));
+
+                let swipe = null;
+                let suppressClick = false;
+                promo.addEventListener('pointerdown', ev => {
+                    if (ev.target.closest('button')) return;
+                    swipe = {
+                        x: ev.clientX, y: ev.clientY,
+                        pointerId: ev.pointerId
+                    };
+                    try { promo.setPointerCapture(ev.pointerId); } catch (e) { }
+                });
+                promo.addEventListener('pointerup', ev => {
+                    if (!swipe) return;
+                    const dx = ev.clientX - swipe.x;
+                    const dy = ev.clientY - swipe.y;
+                    swipe = null;
+                    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                        suppressClick = true;
+                        setTimeout(() => { suppressClick = false; }, 420);
+                        manualTo(promoIndex + (dx < 0 ? 1 : -1));
+                    }
+                });
+                promo.addEventListener('pointercancel', () => { swipe = null; });
+
+                promo.addEventListener('click', ev => {
+                    if (ev.target.closest('.home-promo-nav, .home-promo-dot'))
+                        return;
+                    if (suppressClick) {
+                        ev.preventDefault();
+                        return;
+                    }
+                    playIntro();
+                });
                 promo.addEventListener('keydown', ev => {
                     if (ev.key === 'Enter' || ev.key === ' ') {
                         ev.preventDefault();
                         playIntro();
+                    } else if (ev.key === 'ArrowLeft') {
+                        ev.preventDefault();
+                        manualTo(promoIndex - 1);
+                    } else if (ev.key === 'ArrowRight') {
+                        ev.preventDefault();
+                        manualTo(promoIndex + 1);
                     }
                 });
 
-                if (!(window.matchMedia &&
-                    window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-                    const promoInterval = setInterval(() => {
-                        if (!document.body.contains(promo)) {
-                            clearInterval(promoInterval);
-                            return;
-                        }
-                        if (promoSwitching) return;
-                        promoSwitching = true;
-                        promo.classList.add('switching');
-                        setTimeout(() => {
-                            applyPromo((promoIndex + 1) % promos.length);
-                        }, 260);
-                        setTimeout(() => {
-                            promo.classList.remove('switching');
-                            promoSwitching = false;
-                        }, 840);
-                    }, 5000);
-                }
+                scheduleAuto(5000);
             }
 
             if (home && !home.querySelector('.home-play-cta')) {
