@@ -1038,6 +1038,21 @@ html.design-v2 .home-play-cta .ic {
   html.design-v2 .home { padding: 18px 18px 240px; }
 }
 
+/* On wide screens pin the bottom controls to the viewport edges,
+   not to the centered 1280px content column. */
+@media (min-width: 901px) {
+  html.design-v2 .home-beta {
+    position: fixed;
+    left: 28px;
+    bottom: 20px;
+  }
+  html.design-v2 .home-play-cta {
+    position: fixed;
+    right: 28px;
+    bottom: 20px;
+  }
+}
+
 /* Mode selection drawer */
 .mode-menu {
   position: fixed;
