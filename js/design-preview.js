@@ -153,7 +153,7 @@
                 promo.innerHTML =
                     '<img class="home-promo-img is-active" src="' +
                     promos[0].img + '" alt="' + promos[0].alt + '">' +
-                    '<img class="home-promo-img" src="' +
+                    '<img class="home-promo-img home-promo-img--troll" src="' +
                     promos[1].img + '" alt="' + promos[1].alt + '">' +
                     '<div class="home-promo-shade"></div>' +
                     '<div class="home-promo-copy">' +

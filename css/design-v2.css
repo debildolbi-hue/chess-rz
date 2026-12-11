@@ -929,6 +929,10 @@ html.design-v2 .home-promo-img {
 
 html.design-v2 .home-promo-img.is-active { opacity: 1; }
 
+html.design-v2 .home-promo-img--troll {
+  filter: contrast(1.6) brightness(1.02);
+}
+
 html.design-v2 .home-promo-shade {
   position: absolute;
   inset: 0;
