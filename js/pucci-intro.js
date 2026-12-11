@@ -24,7 +24,7 @@
                 '"><i>' + n + '</i></span>';
         }
         el.innerHTML =
-            '<div class="pi-portrait"><img src="assets/legends/pucci-cut.png?v=4" alt="Enrico Pucci"></div>' +
+            '<div class="pi-portrait"><img src="assets/legends/pucci-cut.webp?v=1" alt="Enrico Pucci"></div>' +
             '<div class="pi-halo"></div>' +
             '<div class="pi-grain"></div>' +
             '<div class="pi-board">' + cells() +
