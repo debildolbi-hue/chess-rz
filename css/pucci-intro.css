@@ -158,23 +158,26 @@ body.pucci-intro-open { overflow: hidden; }
 
 .pi-board {
   position: absolute;
-  left: 72%;
-  top: 46%;
-  width: min(24vw, 280px);
+  left: 49%;
+  top: 34%;
+  width: min(22vw, 260px);
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
-  border: 1px solid rgba(214, 178, 104, .25);
-  box-shadow: 0 0 70px rgba(214, 178, 104, .15);
-  opacity: .28;
+  border: 1px solid rgba(214, 178, 104, .45);
+  background: rgba(6, 8, 9, .35);
+  box-shadow:
+    0 0 70px rgba(214, 178, 104, .22),
+    inset 0 0 35px rgba(0, 0, 0, .55);
+  opacity: .62;
   transform: translate(-50%, -50%) rotate(0deg);
-  z-index: 2;
+  z-index: 3;
 }
 
 .pi-board i {
-  border: 1px solid rgba(214, 178, 104, .1);
-  background: rgba(255, 255, 255, .02);
+  border: 1px solid rgba(214, 178, 104, .16);
+  background: rgba(255, 255, 255, .03);
 }
 
 .pi-board i:nth-child(16n + 2),
@@ -185,7 +188,7 @@ body.pucci-intro-open { overflow: hidden; }
 .pi-board i:nth-child(16n + 11),
 .pi-board i:nth-child(16n + 13),
 .pi-board i:nth-child(16n + 15) {
-  background: rgba(255, 255, 255, .07);
+  background: rgba(255, 255, 255, .1);
 }
 
 .pi-copy {
@@ -287,9 +290,9 @@ body.pucci-intro-open { overflow: hidden; }
   12%, 100% { opacity: 1; transform: none; filter: none; }
 }
 @keyframes piBoardTurn {
-  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: .28; }
-  60% { transform: translate(-50%, -50%) rotate(90deg) scale(1.06); opacity: .55; }
-  100% { transform: translate(-50%, -50%) rotate(90deg) scale(1.03); opacity: .38; }
+  0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: .62; }
+  60% { transform: translate(-50%, -50%) rotate(90deg) scale(1.06); opacity: .9; }
+  100% { transform: translate(-50%, -50%) rotate(90deg) scale(1.03); opacity: .75; }
 }
 @keyframes piClockHit {
   0% { transform: translateY(-50%) scale(1); }

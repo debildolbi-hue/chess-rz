@@ -3827,8 +3827,8 @@
             const at = [6, 14][S.moonUses];
             if (ply >= at) {
                 S.moonUses++;
-                applyMoonRotation(S.moonAngle + 45);
-                setNotice('C-MOON: доска повернулась на 45°', 3200);
+                applyMoonRotation(S.moonAngle + 90);
+                setNotice('C-MOON: доска повернулась на 90°', 3200);
                 legendSay('move');
             }
         }
@@ -3848,9 +3848,9 @@
         if (!isNetGame() || !S.onlineGame || S.over) return;
         if (S.netAbilityMe !== 'pucci' || S.moonUses >= 2) return;
         S.moonUses++;
-        applyMoonRotation(S.moonAngle + 45);
+        applyMoonRotation(S.moonAngle + 90);
         netSendBurst('CMOON', S.moonAngle + '|' + S.moonUses, 5);
-        setNotice('C-MOON: доска повернулась на 45°', 3000);
+        setNotice('C-MOON: доска повернулась на 90°', 3000);
         updateButtons();
     }
 
