@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Позиция дня · chess r/z</title>
+  <link rel="stylesheet" href="css/puzzle.css?v=1">
+</head>
+<body>
+  <div class="puzzle-root">
+    <div class="pz-head">
+      <div>
+        <div class="pz-kicker">Позиция дня</div>
+        <div class="pz-title" id="pzTitle">Мат в 1</div>
+      </div>
+      <button class="pz-close" id="pzClose" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div class="pz-board" id="pzBoard"></div>
+    <div class="pz-status" id="pzStatus">Ход белых</div>
+    <div class="pz-actions">
+      <button class="pz-primary" id="pzHint" type="button">Показать решение</button>
+      <button class="pz-secondary" id="pzReset" type="button">Сбросить</button>
+    </div>
+    <div class="pz-success" id="pzSuccess" hidden>
+      <div class="pz-success-card">
+        <div class="pz-success-title">Решено!</div>
+        <div class="pz-success-text" id="pzSuccessText">Мат в 1.</div>
+      </div>
+    </div>
+  </div>
+  <script src="js/engine.js?v=1.2.1"></script>
+  <script src="js/puzzle.js?v=1"></script>
+</body>
+</html>

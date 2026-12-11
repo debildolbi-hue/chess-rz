@@ -321,6 +321,111 @@
                 play.addEventListener('click', openModeMenu);
                 home.appendChild(play);
             }
+
+            const body = document.querySelector('.home-body');
+            if (body && !body.querySelector('.home-puzzle')) {
+                const puzzles = [
+                    {
+                        fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
+                        solution: 'd1d8',
+                        title: 'Мат в 1'
+                    },
+                    {
+                        fen: '6k1/5ppp/8/8/8/8/5PPP/1R4K1 w - - 0 1',
+                        solution: 'b1b8',
+                        title: 'Мат в 1'
+                    },
+                    {
+                        fen: '7k/6pp/8/8/8/8/5QPP/6K1 w - - 0 1',
+                        solution: 'f2f8',
+                        title: 'Мат в 1'
+                    },
+                    {
+                        fen: 'k7/8/1K6/8/8/8/8/7R w - - 0 1',
+                        solution: 'h1h8',
+                        title: 'Мат в 1'
+                    },
+                    {
+                        fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',
+                        solution: 'a1a8',
+                        title: 'Мат в 1'
+                    }
+                ];
+                const start = new Date(new Date().getFullYear(), 0, 0);
+                const day = Math.floor((Date.now() - start.getTime()) / 86400000);
+                const puzzle = puzzles[((day % puzzles.length) + puzzles.length) %
+                    puzzles.length];
+
+                const card = document.createElement('div');
+                card.className = 'home-puzzle';
+                card.innerHTML =
+                    '<div class="hp-head"><span class="hp-kicker">Позиция дня</span>' +
+                    '<span class="hp-badge">Мат в 1</span></div>' +
+                    '<div class="hp-board" id="hpBoard"></div>' +
+                    '<div class="hp-foot"><span class="hp-turn">Ход белых</span>' +
+                    '<button class="hp-btn" type="button">Решить →</button></div>';
+                body.appendChild(card);
+
+                const E = window.RZEngine;
+                const pos = E && E.parseFEN ? E.parseFEN(puzzle.fen) : null;
+                const mini = card.querySelector('#hpBoard');
+                if (pos && mini) {
+                    const pieceUrl = p => 'assets/pieces/neo/' +
+                        (p > 0 ? 'w' : 'b') + ' pnbrqk'[Math.abs(p)] + '.png';
+                    let html = '';
+                    for (let r = 0; r < 8; ++r) {
+                        for (let f = 0; f < 8; ++f) {
+                            const sq = E.sqOf(f, 7 - r);
+                            const p = pos.board[sq];
+                            html += '<div class="hp-sq ' +
+                                (((f + (7 - r)) & 1) ? 'light' : 'dark') + '">' +
+                                (p ? '<img src="' + pieceUrl(p) + '" alt="">' : '') +
+                                '</div>';
+                        }
+                    }
+                    mini.innerHTML = html;
+                }
+
+                const modal = document.querySelector('#puzzleModal');
+                const frame = document.querySelector('#puzzleFrame');
+                const closeBtn = document.querySelector('#puzzleClose');
+                const backdrop = document.querySelector('#puzzleBackdrop');
+                let esc = null;
+
+                const closePuzzle = () => {
+                    if (!modal || modal.hidden) return;
+                    modal.hidden = true;
+                    document.body.classList.remove('puzzle-open');
+                    if (esc) {
+                        document.removeEventListener('keydown', esc);
+                        esc = null;
+                    }
+                    if (frame) frame.src = 'about:blank';
+                };
+
+                const openPuzzle = () => {
+                    if (!modal || !frame) return;
+                    frame.src = 'puzzle.html?fen=' +
+                        encodeURIComponent(puzzle.fen) +
+                        '&solution=' + encodeURIComponent(puzzle.solution) +
+                        '&title=' + encodeURIComponent(puzzle.title) +
+                        '&t=' + Date.now();
+                    modal.hidden = false;
+                    document.body.classList.add('puzzle-open');
+                    if (esc) document.removeEventListener('keydown', esc);
+                    esc = ev => { if (ev.key === 'Escape') closePuzzle(); };
+                    document.addEventListener('keydown', esc);
+                };
+
+                card.querySelector('.hp-btn').addEventListener('click', openPuzzle);
+                mini.addEventListener('click', openPuzzle);
+                if (closeBtn) closeBtn.addEventListener('click', closePuzzle);
+                if (backdrop) backdrop.addEventListener('click', closePuzzle);
+                window.addEventListener('message', ev => {
+                    if (!frame || ev.source !== frame.contentWindow) return;
+                    if (ev.data && ev.data.type === 'puzzle-close') closePuzzle();
+                });
+            }
         }
 
         if (!preview) return;
