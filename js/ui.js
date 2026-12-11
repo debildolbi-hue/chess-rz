@@ -579,6 +579,9 @@
         netMines: [],
         minePlacing: false,
         netMinePending: -1,
+        mineReveal: null,
+        mineToken: 0,
+        mineClockWasRun: false,
         skipTurns: 0,
         drag: null,
         dragSuppressUntil: 0,
@@ -667,7 +670,8 @@
         return S.mode === MODE.AI || S.mode === MODE.LEGENDS;
     }
     function canHumanMove() {
-        if (S.over || S.thinking || S.animating || S.reviewPly >= 0) return false;
+        if (S.over || S.thinking || S.animating || S.reviewPly >= 0 ||
+            S.mineReveal) return false;
         if (S.aiSetup) return false;
         if (vsComputer() && S.game.pos.side !== S.humanColor) return false;
         if (isNetGame() && S.game.pos.side !== S.onlineColor) return false;
@@ -680,7 +684,8 @@
     }
     function canPremove() {
         if (!PREMOVES_ENABLED) return false;
-        if (S.over || S.animating || S.reviewPly >= 0 || S.aiSetup) return false;
+        if (S.over || S.animating || S.reviewPly >= 0 || S.aiSetup ||
+            S.mineReveal) return false;
         if (!vsComputer() && !isNetGame()) return false;
         if (S.mode === MODE.NET && !S.onlineGame) return false;
         if (isLegends() && !S.legendsGame) return false;
@@ -1203,6 +1208,9 @@
         }
         if (isNetGame() && S.netAbilityMe === 'techies' && !S.over) {
             for (const sq of S.netMines) mark(sq, 'mine');
+        }
+        if (S.mineReveal && S.mineReveal.sq >= 0 && S.reviewPly < 0) {
+            mark(S.mineReveal.sq, S.mineReveal.boom ? 'mine-blast' : 'mine-reveal');
         }
         marks.innerHTML = html;
         renderAnnotations();
@@ -2046,6 +2054,8 @@
         S.duelToken = (S.duelToken || 0) + 1;
         S.techMines = [];
         S.techMinesDone = false;
+        S.mineReveal = null;
+        S.mineToken = (S.mineToken || 0) + 1;
         closeDuelPane();
         S.skipTurns = 0;
         S.mandomSaves = 2;
@@ -2474,6 +2484,7 @@
 
     function onBoardClick(ev) {
         if (performance.now() < S.dragSuppressUntil) return;
+        if (S.mineReveal) return;
         if (S.reviewPly >= 0) { exitReview(); return; }
         if (!$('#promo').hidden) return;
 
@@ -2840,7 +2851,7 @@
     //  ИИ
     // --------------------------------------------------------
     function maybeAI() {
-        if (S.aiSetup || S.wheelOpen || S.mandomOpen) return;
+        if (S.aiSetup || S.wheelOpen || S.mandomOpen || S.mineReveal) return;
         if (!vsComputer() || S.over || S.animating) return;
         if (isLegends() && !S.legendsGame) return;
         if (S.game.pos.side === S.humanColor) return;
@@ -3612,23 +3623,57 @@
         legendSay('move');
     }
 
+    function startMineReveal(sq, opts) {
+        opts = opts || {};
+        if (S.mineReveal && S.mineReveal.sq === sq) return;
+        const token = (S.mineToken || 0) + 1;
+        S.mineToken = token;
+        S.mineClockWasRun = S.clockRun;
+        S.clockRun = false;
+        S.thinking = false;
+        S.selected = -1;
+        S.legal = [];
+        S.mineReveal = { sq, boom: false, token };
+        SND.play('mine-arm');
+        renderMarks();
+        setNotice('Мина!', 1400);
+        setTimeout(() => {
+            if (S.mineToken !== token || !S.mineReveal) return;
+            SND.play('mine-boom');
+            S.mineReveal = { sq, boom: true, token };
+            const board = $('#board');
+            if (board) {
+                board.classList.add('mine-shake');
+                setTimeout(() => board.classList.remove('mine-shake'), 520);
+            }
+            const pc = S.game.pos.board[sq];
+            if (pc && E.ptype(pc) !== E.KING) S.game.pos.board[sq] = 0;
+            if (opts.net) netSendBurst('MINE_HIT', sq + '|0', 3);
+            refreshLegal();
+            render();
+            renderMaterial();
+            renderStatus();
+            updateButtons();
+            setTimeout(() => {
+                if (S.mineToken !== token) return;
+                S.mineReveal = null;
+                S.clockRun = S.mineClockWasRun && !S.over;
+                S.clockStamp = performance.now();
+                S.mineClockWasRun = false;
+                renderMarks();
+                if (!S.over && vsComputer() &&
+                    S.game.pos.side !== S.humanColor) maybeAI();
+            }, 480);
+        }, 1000);
+    }
+
     function techiesMineHit(mover, m) {
         if (S.mode !== MODE.LEGENDS || S.legend !== 'techies' ||
             !S.legendsGame || mover !== S.humanColor) return false;
         const idx = S.techMines.indexOf(m.to);
         if (idx < 0) return false;
         S.techMines.splice(idx, 1);
-        const pc = S.game.pos.board[m.to];
-        if (!pc || E.ptype(pc) === E.KING) return false;
-        S.game.pos.board[m.to] = 0;
-        SND.play('capture');
-        setNotice('Мина Techies: фигура уничтожена', 3200);
-        legendSay('mistake');
-        refreshLegal();
-        render();
-        renderMaterial();
-        renderStatus();
-        updateButtons();
+        startMineReveal(m.to);
         return true;
     }
 
@@ -6200,17 +6245,8 @@
         const idx = S.netMines.indexOf(m.to);
         if (idx < 0) return false;
         S.netMines.splice(idx, 1);
-        const pc = S.game.pos.board[m.to];
-        if (!pc || E.ptype(pc) === E.KING) return true;
-        S.game.pos.board[m.to] = 0;
-        netSendBurst('MINE_HIT', m.to + '|' + ply, 5);
-        refreshLegal();
-        render();
-        renderMaterial();
-        renderStatus();
-        updateButtons();
-        SND.play('capture');
-        setNotice('Мина Techies взорвала фигуру соперника', 3200);
+        netSendBurst('MINE_REVEAL', m.to + '|' + ply, 5);
+        startMineReveal(m.to, { net: true });
         return true;
     }
 
@@ -6219,6 +6255,7 @@
         const p = String(payload || '').split('|');
         const sq = parseInt(p[0], 10);
         if (!(sq >= 0 && sq < 64)) return;
+        if (S.mineReveal && S.mineReveal.sq === sq) return;
         const pc = S.game.pos.board[sq];
         if (!pc || E.ptype(pc) === E.KING) {
             S.netMinePending = sq;
@@ -6633,6 +6670,12 @@
 
         if (type === 'MINED') {
             setNotice('Techies поставил мину', 2200);
+            return;
+        }
+
+        if (type === 'MINE_REVEAL') {
+            const sq = parseInt(String(msg.payload || '').split('|')[0], 10);
+            if (sq >= 0 && sq < 64) startMineReveal(sq);
             return;
         }
 

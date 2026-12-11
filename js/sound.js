@@ -18,6 +18,8 @@
         'laser': 'sounds/laser.wav',
         'laugh': 'sounds/evil-laugh.mp3',
         'troll': 'sounds/budgetz.mp3',
+        'mine-arm': 'sounds/mine-arm.mp3',
+        'mine-boom': 'sounds/mine-boom.mp3',
         'mandom': 'sounds/mandom.mp3',
         'menu': 'sounds/menu.mp3'
     };
@@ -34,6 +36,8 @@
             a.volume = (name === 'menu') ? 0.65
                 : (name === 'laugh') ? 0.32
                 : (name === 'troll') ? 0.35
+                : (name === 'mine-arm') ? 0.55
+                : (name === 'mine-boom') ? 0.7
                 : (name === 'mandom') ? 0.3 : 0.85;
             players[name] = a;
         }

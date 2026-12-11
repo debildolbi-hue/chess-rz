@@ -1197,20 +1197,74 @@ body.no-coords .board-frame {
 .mark.premove-from { box-shadow: inset 0 0 0 3px rgba(80, 160, 255, .55); }
 .mark.premove-to { box-shadow: inset 0 0 0 3px rgba(80, 160, 255, .8); }
 .mark.mine::after {
-  content: "✹";
+  content: "";
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(12px, 2.2vw, 22px);
-  line-height: 1;
-  color: #ff9a5a;
-  text-shadow: 0 0 10px rgba(255, 90, 40, .9);
+  left: 14%;
+  top: 14%;
+  width: 72%;
+  height: 72%;
+  background: url('../assets/legends/techies-mine.png') center / contain no-repeat;
+  filter: drop-shadow(0 0 7px rgba(255, 90, 40, .85));
+  transform-origin: 50% 50%;
   animation: minePulse 1.2s ease-in-out infinite;
 }
+
+.mark.mine-reveal::after {
+  content: "";
+  position: absolute;
+  left: 7%;
+  top: 7%;
+  width: 86%;
+  height: 86%;
+  background: url('../assets/legends/techies-mine.png') center / contain no-repeat;
+  filter: drop-shadow(0 0 14px rgba(255, 70, 30, .95));
+  transform-origin: 50% 50%;
+  animation: mineReveal .95s ease-in-out both;
+  z-index: 6;
+}
+
+.mark.mine-blast::after {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle,
+      rgba(255, 255, 235, .98) 0%,
+      rgba(255, 196, 90, .95) 18%,
+      rgba(255, 92, 40, .8) 40%,
+      rgba(80, 20, 10, 0) 72%);
+  animation: mineBlast .55s ease-out both;
+  z-index: 7;
+}
+
 @keyframes minePulse {
-  0%, 100% { opacity: .55; transform: translate(-50%, -50%) scale(.9); }
-  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  0%, 100% { opacity: .65; transform: scale(.92); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes mineReveal {
+  0% { opacity: 0; transform: scale(1.45) rotate(-8deg); }
+  18% { opacity: 1; transform: scale(1) rotate(2deg); }
+  50% { transform: scale(1.05) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes mineBlast {
+  0% { opacity: 0; transform: scale(.35); }
+  12% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+.board.mine-shake { animation: mineBoardShake .5s ease-in-out; }
+
+@keyframes mineBoardShake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-5px, 3px); }
+  30% { transform: translate(4px, -2px); }
+  45% { transform: translate(-3px, -2px); }
+  60% { transform: translate(2px, 1px); }
+  80% { transform: translate(-1px, 0); }
 }
 .mark .pre-piece {
   position: absolute;
