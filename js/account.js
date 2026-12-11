@@ -218,7 +218,8 @@
                 ringo: 0,
                 sunflower: 0,
                 trollface: 0,
-                'arc-warden': 0
+                'arc-warden': 0,
+                techies: 0
             },
             avatar: '',
             bio: '',
@@ -260,7 +261,7 @@
             stats.legendWins = {};
         for (const id of ['mellstroy', 'levi-mittens',
             'jeffrey', 'ringo', 'sunflower', 'trollface',
-            'arc-warden']) {
+            'arc-warden', 'techies']) {
             if (typeof stats.legendWins[id] !== 'number')
                 stats.legendWins[id] = 0;
         }
@@ -554,7 +555,7 @@
             result === 'win' &&
             !info.hintUsed && !info.undoUsed &&
             ['mellstroy', 'levi-mittens', 'jeffrey', 'ringo',
-                'sunflower', 'trollface', 'arc-warden']
+                'sunflower', 'trollface', 'arc-warden', 'techies']
                 .includes(info.legend);
         if (cleanLegendWin) {
             const id = info.legend;

@@ -338,6 +338,59 @@
                 ],
                 draw: ['Равновесие. На этот раз.']
             }
+        },
+        techies: {
+            id: 'techies',
+            name: 'Techies',
+            short: 'Techies',
+            meta: '1600 Elo · гоблины · мины',
+            rating: 1600,
+            depth: 3,
+            spread: 100,
+            style: 'trap',
+            monogram: 'T',
+            avatar: 'assets/legends/techies.jpg',
+            introQuotes: [
+                { text: 'Три мины. Восемь клеток. Одна ошибка.', source: 'реплика' },
+                { text: 'Мы не скажем, где они. Мы даже себе не скажем.', source: 'реплика' },
+                { text: 'Бум.', source: 'реплика' }
+            ],
+            introSays: [
+                'Три мины. Восемь клеток. Одна ошибка.',
+                'Мы не скажем, где они. Мы даже себе не скажем.',
+                'Бум.'
+            ],
+            quotes: {
+                start: [
+                    'Мы уже заминировали всё. Почти.',
+                    'Бум будет.',
+                    'Три мины. Одна из них — под тобой.'
+                ],
+                move: [
+                    'Хи-хи.',
+                    'Тут безопасно. Честно.',
+                    'Ещё одна мина.',
+                    'Не наступай.'
+                ],
+                check: [
+                    'Шах! И это не мина.',
+                    'Бум?'
+                ],
+                mistake: [
+                    'Ты наступил. Я предупреждал.',
+                    'Ха-ха-ха!',
+                    'Это была мина.'
+                ],
+                win: [
+                    'БУМ!',
+                    'Все три сработали.'
+                ],
+                lose: [
+                    'Мы забыли, где мины.',
+                    'Ничего, сейчас ещё поставим.'
+                ],
+                draw: ['Никто не взорвался. Скучно.']
+            }
         }
     };
 
@@ -376,6 +429,13 @@
             short: 'Солнце',
             desc: 'Копит солнце и вручную покупает фигуры.',
             avatar: 'assets/legends/sunflower.png'
+        },
+        {
+            id: 'techies',
+            name: 'Techies',
+            short: 'Мины',
+            desc: 'Ставит 3 скрытые мины: кто встанет — теряет фигуру.',
+            avatar: 'assets/legends/techies.jpg'
         },
         {
             id: 'arc-warden',
@@ -514,6 +574,11 @@
         duelMainText: '',
         duelFinal: false,
         duelToken: 0,
+        techMines: [],
+        techMinesDone: false,
+        netMines: [],
+        minePlacing: false,
+        netMinePending: -1,
         skipTurns: 0,
         drag: null,
         dragSuppressUntil: 0,
@@ -1136,6 +1201,9 @@
             html += `<div class="mark" style="left:${d.col * 12.5}%;top:${d.row * 12.5}%">` +
                     `<span class="grade" style="background-image:url('${gradeImg(S.lastGrade)}')"></span></div>`;
         }
+        if (isNetGame() && S.netAbilityMe === 'techies' && !S.over) {
+            for (const sq of S.netMines) mark(sq, 'mine');
+        }
         marks.innerHTML = html;
         renderAnnotations();
     }
@@ -1616,6 +1684,19 @@
             split.hidden = !(isLegends() && S.legendsGame &&
                 S.legend === 'arc-warden' && !S.over && !S.duelUsed);
         }
+        const mineBtn = $('#btnMines');
+        if (mineBtn) {
+            const showMines = isNetGame() && S.onlineGame &&
+                S.netAbilityMe === 'techies' && !S.over;
+            mineBtn.hidden = !showMines;
+            if (showMines) {
+                const label = $('#mineLabel');
+                if (label) label.textContent =
+                    'Мины: ' + S.netMines.length + '/3';
+                mineBtn.classList.toggle('active', S.minePlacing);
+                mineBtn.disabled = S.netMines.length >= 3;
+            }
+        }
 
         const mResign = $('[data-mobile-act="resign"]');
         if (mResign) mResign.disabled = !canResign;
@@ -1963,6 +2044,8 @@
         S.duelMainText = '';
         S.duelFinal = false;
         S.duelToken = (S.duelToken || 0) + 1;
+        S.techMines = [];
+        S.techMinesDone = false;
         closeDuelPane();
         S.skipTurns = 0;
         S.mandomSaves = 2;
@@ -2248,6 +2331,23 @@
         } else if (jeffreyStealCandidate(before, before.side, opts)) {
             S.leviCheck = jeffreySteal(before, m, ply);
         }
+        techiesMineHit(before.side, m);
+        netTechMineCheck(m, opts, ply);
+        if (S.netMinePending === m.to) {
+            S.netMinePending = -1;
+            const pc = S.game.pos.board[m.to];
+            if (pc && E.ptype(pc) !== E.KING) {
+                S.game.pos.board[m.to] = 0;
+                refreshLegal();
+                render();
+                renderMaterial();
+                renderStatus();
+                updateButtons();
+                SND.play('capture');
+                setNotice('Вы наступили на мину Techies', 3200);
+            }
+        }
+        maybeTechiesMines();
         if (applyMellstroySkip()) {
             updateEvalBar();
             return;
@@ -2379,6 +2479,7 @@
 
         const sq = boardSquareFromEvent(ev);
         if (sq < 0) return;
+        if (S.minePlacing && netPlaceMine(sq)) return;
 
         if (S.netSunBuy && isNetGame() && S.onlineGame) {
             if (S.game.pos.side !== S.onlineColor || S.pendingSun)
@@ -2636,6 +2737,10 @@
             window.RZArcIntro.play(after);
             return;
         }
+        if (legendId === 'techies' && window.RZTechiesIntro) {
+            window.RZTechiesIntro.play(after);
+            return;
+        }
         const L = LEGENDS[legendId];
         if (!L || !L.introQuotes || !L.introQuotes.length) {
             if (after) after();
@@ -2719,6 +2824,8 @@
                 setNotice('RINGO: Mandom дважды спасёт его от мата, отматывая 25 ходов', 4200);
             if (id === 'sunflower')
                 setNotice('SUNFLOWER: каждые 15 секунд игры он получает солнце и покупает фигуры', 4200);
+            if (id === 'techies')
+                setNotice('TECHIES: три скрытые мины на пустых клетках. Одна ошибка — и фигуры нет', 4400);
         };
         if (withIntro && id !== 'ringo' && L.introQuotes &&
             L.introQuotes.length && !S.seenIntro[id]) {
@@ -2773,6 +2880,13 @@
                 m = cfg.spread > 0
                     ? E.chooseMove(S.game.pos, cfg.depth, cfg.spread)
                     : E.findBestMove(S.game.pos, cfg.depth);
+            }
+            if (S.legend === 'techies' && m &&
+                S.techMines.includes(m.to)) {
+                const safe = E.legalMoves(S.game.pos)
+                    .filter(x => !S.techMines.includes(x.to));
+                if (safe.length)
+                    m = safe[Math.floor(Math.random() * safe.length)];
             }
             S.thinking = false;
             if (m) applyMove(m);
@@ -3473,6 +3587,49 @@
         updateDuelScore();
         updateButtons();
         setNotice('Раздвоение: вторая доска открыта', 3200);
+    }
+
+    function maybeTechiesMines() {
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'techies' ||
+            !S.legendsGame || S.techMinesDone || S.over) return;
+        if (S.game.moves.length < 4) return;
+        const pos = S.game.pos;
+        const empty = [];
+        for (let sq = 0; sq < 64; ++sq) {
+            if (pos.board[sq]) continue;
+            const r = E.rankOf(sq);
+            if (r < 1 || r > 5) continue;
+            empty.push(sq);
+        }
+        if (!empty.length) { S.techMinesDone = true; return; }
+        for (let i = empty.length - 1; i > 0; --i) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = empty[i]; empty[i] = empty[j]; empty[j] = t;
+        }
+        S.techMines = empty.slice(0, 3);
+        S.techMinesDone = true;
+        setNotice('Techies заминировал три клетки', 3600);
+        legendSay('move');
+    }
+
+    function techiesMineHit(mover, m) {
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'techies' ||
+            !S.legendsGame || mover !== S.humanColor) return false;
+        const idx = S.techMines.indexOf(m.to);
+        if (idx < 0) return false;
+        S.techMines.splice(idx, 1);
+        const pc = S.game.pos.board[m.to];
+        if (!pc || E.ptype(pc) === E.KING) return false;
+        S.game.pos.board[m.to] = 0;
+        SND.play('capture');
+        setNotice('Мина Techies: фигура уничтожена', 3200);
+        legendSay('mistake');
+        refreshLegal();
+        render();
+        renderMaterial();
+        renderStatus();
+        updateButtons();
+        return true;
     }
 
     function applyMellstroySkip() {
@@ -5169,6 +5326,9 @@
         S.netAbilityOpp = '';
         S.netBanMe = '';
         S.netBanOpp = '';
+        S.netMines = [];
+        S.netMinePending = -1;
+        S.minePlacing = false;
         S.netPregamePending = null;
         S.netLastPregame = performance.now();
         S.netLastRps = 0;
@@ -5687,6 +5847,9 @@
             S.netBanMe = '';
             S.netBanOpp = '';
         }
+        S.netMines = [];
+        S.netMinePending = -1;
+        S.minePlacing = false;
         S.colorScheduled = null;
         showNetPregame(false);
         S.onlineColor = color;
@@ -6002,6 +6165,76 @@
             ' за ' + cost + ' ☀', 2600);
     }
 
+    function netPlaceMine(sq) {
+        if (!S.minePlacing || !isNetGame() || !S.onlineGame || S.over)
+            return false;
+        if (S.netAbilityMe !== 'techies') { S.minePlacing = false; return false; }
+        if (sq < 0) return false;
+        if (S.netMines.length >= 3) {
+            S.minePlacing = false;
+            updateButtons();
+            return false;
+        }
+        if (S.game.pos.board[sq]) {
+            setNotice('Мина ставится только на пустую клетку', 2000);
+            return true;
+        }
+        if (S.netMines.includes(sq)) {
+            setNotice('Здесь уже стоит мина', 1800);
+            return true;
+        }
+        S.netMines.push(sq);
+        netSendBurst('MINED', String(S.netMines.length), 3);
+        setNotice('Мина поставлена · осталось ' +
+            (3 - S.netMines.length), 2200);
+        if (S.netMines.length >= 3) S.minePlacing = false;
+        renderMarks();
+        updateButtons();
+        return true;
+    }
+
+    function netTechMineCheck(m, opts, ply) {
+        if (!isNetGame() || !S.onlineGame || S.over || !opts || !opts.remote)
+            return false;
+        if (S.netAbilityMe !== 'techies') return false;
+        const idx = S.netMines.indexOf(m.to);
+        if (idx < 0) return false;
+        S.netMines.splice(idx, 1);
+        const pc = S.game.pos.board[m.to];
+        if (!pc || E.ptype(pc) === E.KING) return true;
+        S.game.pos.board[m.to] = 0;
+        netSendBurst('MINE_HIT', m.to + '|' + ply, 5);
+        refreshLegal();
+        render();
+        renderMaterial();
+        renderStatus();
+        updateButtons();
+        SND.play('capture');
+        setNotice('Мина Techies взорвала фигуру соперника', 3200);
+        return true;
+    }
+
+    function netMineHit(payload) {
+        if (!S.onlineGame) return;
+        const p = String(payload || '').split('|');
+        const sq = parseInt(p[0], 10);
+        if (!(sq >= 0 && sq < 64)) return;
+        const pc = S.game.pos.board[sq];
+        if (!pc || E.ptype(pc) === E.KING) {
+            S.netMinePending = sq;
+            return;
+        }
+        S.netMinePending = -1;
+        S.game.pos.board[sq] = 0;
+        refreshLegal();
+        render();
+        renderMaterial();
+        renderStatus();
+        updateButtons();
+        SND.play('capture');
+        setNotice('Вы наступили на мину Techies', 3200);
+    }
+
     function netMaybeAbility(m, before, opts, ply) {
         if (!isNetGame() || !S.onlineGame || S.over || S.mandomOpen)
             return;
@@ -6241,6 +6474,9 @@
         S.netAbilityOpp = '';
         S.netBanMe = '';
         S.netBanOpp = '';
+        S.netMines = [];
+        S.netMinePending = -1;
+        S.minePlacing = false;
         S.colorScheduled = null;
         S.netLastBan = 0;
         S.netLastPick = 0;
@@ -6392,6 +6628,16 @@
                 S.netAbilityOpp = id;
             }
             renderNetPregame();
+            return;
+        }
+
+        if (type === 'MINED') {
+            setNotice('Techies поставил мину', 2200);
+            return;
+        }
+
+        if (type === 'MINE_HIT') {
+            netMineHit(msg.payload);
             return;
         }
 
@@ -7545,6 +7791,14 @@
         $('#bannerNew').addEventListener('click', () => $('#btnNew').click());
         $('#bannerHome').addEventListener('click', showHome);
         $('#btnSplit').addEventListener('click', startDuel);
+        $('#btnMines').addEventListener('click', () => {
+            if (S.netMines.length >= 3) return;
+            S.minePlacing = !S.minePlacing;
+            setNotice(S.minePlacing
+                ? 'Выберите пустые клетки для мин'
+                : 'Установка мин отменена', 2200);
+            updateButtons();
+        });
         $('#duelMin').addEventListener('click', () => setDuelVisible(false));
         $('#duelRestore').addEventListener('click', () => setDuelVisible(true));
         window.addEventListener('message', onDuelMessage);
@@ -8694,6 +8948,10 @@
             }
             if (id === 'arc-warden' && window.RZArcIntro) {
                 window.RZArcIntro.play();
+                return true;
+            }
+            if (id === 'techies' && window.RZTechiesIntro) {
+                window.RZTechiesIntro.play();
                 return true;
             }
             return false;

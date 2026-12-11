@@ -12,7 +12,8 @@
         ringo: 'Mandom дважды отматывает 25 ходов',
         sunflower: 'Солнце и покупка фигур',
         trollface: 'Раз в 7 ходов делает за вас случайный ход',
-        'arc-warden': 'Вторая доска и общий счёт'
+        'arc-warden': 'Вторая доска и общий счёт',
+        techies: 'Три скрытые мины на пустых клетках'
     };
 
     let overlay = null;
@@ -36,7 +37,7 @@
     }
 
     function introButton(id) {
-        return (id === 'ringo' || id === 'trollface' || id === 'arc-warden')
+        return (id === 'ringo' || id === 'trollface' || id === 'arc-warden' || id === 'techies')
             ? '<button class="gw-intro" type="button" data-gw-intro="' +
                 escHtml(id) + '">Вступление</button>'
             : '';
