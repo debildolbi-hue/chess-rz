@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.1.83">
+<link rel="stylesheet" href="css/style.css?v=1.1.84">
 <link rel="stylesheet" href="css/ringo-intro.css?v=1">
 <link rel="stylesheet" href="css/troll-intro.css?v=3">
 <link rel="stylesheet" href="css/arc-intro.css?v=2">
@@ -201,9 +201,9 @@
   <section class="home" id="home">
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.1.83" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.1.84" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.1.83" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.1.84" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -230,15 +230,15 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/sunflower.png?v=1.1.83" alt="Sunflower"
+          <img src="assets/legends/sunflower.png?v=1.1.84" alt="Sunflower"
                onerror="this.style.display='none'">
-          <img src="assets/legends/ringo.png?v=1.1.83" alt="Ringo Roadagain"
+          <img src="assets/legends/ringo.png?v=1.1.84" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/epstein.png?v=1.1.83" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/epstein.png?v=1.1.84" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.1.83" alt="MELLSTROY"
+          <img src="assets/legends/mellstroy.png?v=1.1.84" alt="MELLSTROY"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.1.83" alt="chopped Levi и Mittens"
+          <img src="assets/legends/levi-mittens.png?v=1.1.84" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
@@ -414,6 +414,10 @@
     </section>
 
     <aside class="sidebar" id="sidebar">
+      <button class="split-btn" id="btnSplit" type="button" hidden>
+        <span class="split-glyph">✧</span>
+        <span>Раздвоение</span>
+      </button>
 
       <!-- Карточки игроков -->
       <div class="cards" id="cards">
@@ -656,7 +660,7 @@
           RINGO ROADAGAIN дважды за партию отматывает время на 25 ходов, спасаясь от мата.<br>
           SUNFLOWER каждые 15 секунд игры получает солнце: пешка 1, конь 2, слон 3, ладья 4, ферзь 5.<br>
           TROLLFACE раз в 7 ходов (своих или соперника) делает за вас случайный ход.<br>
-          ARC WARDEN — раздвоение доски появится в следующем обновлении.
+          ARC WARDEN — «Раздвоение»: вторая доска с обменом цветов и общий счёт по двум партиям.
         </div>
       </div>
 
@@ -1205,19 +1209,29 @@
   <img src="assets/legends/trollface-flash.jpg" alt="">
 </div>
 
-<script src="js/vendor/supabase.js?v=1.1.83"></script>
-<script src="js/config.js?v=1.1.83"></script>
-<script src="js/engine.js?v=1.1.83"></script>
-<script src="js/sound.js?v=1.1.83"></script>
-<script src="js/net.js?v=1.1.83"></script>
-<script src="js/sf.js?v=1.1.83"></script>
-<script src="js/achievements.js?v=1.1.83"></script>
-<script src="js/account.js?v=1.1.83"></script>
-<script src="js/supabase.js?v=1.1.83"></script>
-<script src="js/presence.js?v=1.1.83"></script>
-<script src="js/ui.js?v=1.1.83"></script>
-<script src="js/news.js?v=1.1.83"></script>
-<script src="js/native.js?v=1.1.83"></script>
+<div class="duel-pane" id="duelPane" hidden>
+  <div class="duel-pane-head">
+    <span>Двойник · вторая доска</span>
+    <span class="duel-pane-score" id="duelScore">0 : —</span>
+    <button class="duel-min" id="duelMin" type="button">Свернуть</button>
+  </div>
+  <iframe id="duelFrame" title="Вторая доска Arc Warden"></iframe>
+</div>
+<button class="duel-restore" id="duelRestore" type="button" hidden>Двойник</button>
+
+<script src="js/vendor/supabase.js?v=1.1.84"></script>
+<script src="js/config.js?v=1.1.84"></script>
+<script src="js/engine.js?v=1.1.84"></script>
+<script src="js/sound.js?v=1.1.84"></script>
+<script src="js/net.js?v=1.1.84"></script>
+<script src="js/sf.js?v=1.1.84"></script>
+<script src="js/achievements.js?v=1.1.84"></script>
+<script src="js/account.js?v=1.1.84"></script>
+<script src="js/supabase.js?v=1.1.84"></script>
+<script src="js/presence.js?v=1.1.84"></script>
+<script src="js/ui.js?v=1.1.84"></script>
+<script src="js/news.js?v=1.1.84"></script>
+<script src="js/native.js?v=1.1.84"></script>
 <script src="js/ui-sound.js?v=4"></script>
 <script src="js/ringo-intro.js?v=3"></script>
 <script src="js/troll-intro.js?v=3"></script>

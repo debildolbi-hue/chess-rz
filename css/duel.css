@@ -1,0 +1,173 @@
+/* ------------------------------------------------------------
+   Arc Warden — вторая доска
+   ------------------------------------------------------------ */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #07090c;
+  color: #f2ebdf;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.duel-root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+}
+
+.duel-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+  padding: 0 4px;
+}
+
+.duel-name {
+  color: #9c9588;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.duel-clock {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(214, 178, 104, .22);
+  background: rgba(255, 255, 255, .035);
+  color: #f4e8cf;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.duel-clock.low { color: #e06c6c; border-color: rgba(224, 108, 108, .4); }
+
+.duel-resign {
+  margin-left: auto;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(224, 108, 108, .28);
+  background: rgba(224, 108, 108, .06);
+  color: #c98a8a;
+  font: 600 10px/1 "Inter", "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+.duel-resign:hover { border-color: rgba(224, 108, 108, .6); color: #f0a0a0; }
+
+.duel-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, .55),
+    inset 0 0 0 1px rgba(0, 0, 0, .35);
+  user-select: none;
+}
+
+.d-sq {
+  position: relative;
+  cursor: pointer;
+}
+
+.d-sq.light { background: #e9e2d4; }
+.d-sq.dark { background: #6f7468; }
+
+.d-sq.sel { box-shadow: inset 0 0 0 3px #d6b268; }
+
+.d-sq.move::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(20, 22, 26, .45);
+}
+
+.d-sq.capture::after {
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  background: transparent;
+  border: 3px solid rgba(20, 22, 26, .45);
+}
+
+.d-piece {
+  position: absolute;
+  inset: 7%;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .28));
+}
+
+.duel-rail.bottom { justify-content: space-between; }
+
+.duel-status {
+  color: #a7a093;
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.duel-status.turn { color: #e0c184; }
+
+.duel-over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 5, 8, .78);
+  backdrop-filter: blur(3px);
+  z-index: 5;
+}
+
+.duel-over[hidden] { display: none; }
+
+.duel-over-card {
+  width: min(84%, 320px);
+  padding: 20px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(214, 178, 104, .35);
+  background: linear-gradient(180deg, #171b21, #0d1014);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+
+.duel-over-title {
+  font-family: "Prata", "Palatino Linotype", Georgia, serif;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.duel-over-title.win { color: #7fc98a; }
+.duel-over-title.lose { color: #e06c6c; }
+.duel-over-title.draw { color: #d6b268; }
+
+.duel-over-text {
+  margin-top: 6px;
+  color: #9c9588;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 520px) {
+  .duel-root { padding: 6px; }
+  .duel-clock { font-size: 12.5px; }
+}

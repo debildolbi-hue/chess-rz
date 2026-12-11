@@ -507,6 +507,13 @@
         trollPending: false,
         trollLastPly: 0,
         trollToken: 0,
+        duelActive: false,
+        duelUsed: false,
+        duelResult: null,
+        duelMainResult: null,
+        duelMainText: '',
+        duelFinal: false,
+        duelToken: 0,
         skipTurns: 0,
         drag: null,
         dragSuppressUntil: 0,
@@ -1604,6 +1611,11 @@
             bNew.disabled = $('#btnNew').disabled ||
                 (S.mode === MODE.NET && S.rematchOut && !S.rematchIn);
         }
+        const split = $('#btnSplit');
+        if (split) {
+            split.hidden = !(isLegends() && S.legendsGame &&
+                S.legend === 'arc-warden' && !S.over && !S.duelUsed);
+        }
 
         const mResign = $('[data-mobile-act="resign"]');
         if (mResign) mResign.disabled = !canResign;
@@ -1652,6 +1664,25 @@
         const showBanner = S.over && S.reviewPly < 0;
         if (topNew) topNew.classList.toggle('banner-hidden', showBanner);
         if (!showBanner) { b.hidden = true; return; }
+        if (S.duelActive && !S.duelFinal) {
+            $('#bannerTitle').textContent = 'Доска 1 завершена';
+            $('#bannerTitle').className = 'banner-title';
+            $('#bannerScore').textContent =
+                pointsLabel(mainBoardPoints(S.duelMainResult)) + ' : ' +
+                pointsLabel(S.duelResult == null ? null : duelBoardPoints(S.duelResult));
+            $('#bannerText').textContent = (S.duelMainText || S.overText || '') +
+                '. Ждём вторую доску.';
+            $('#bannerActions').hidden = true;
+            const ctaPending = $('#bannerCta');
+            if (ctaPending) ctaPending.hidden = true;
+            const hintPending = $('#bannerHint');
+            hintPending.textContent = 'Вторая доска ещё играется';
+            hintPending.hidden = false;
+            b.hidden = false;
+            return;
+        }
+        const ctaMain = $('#bannerCta');
+        if (ctaMain) ctaMain.hidden = false;
         let title, cls = '';
         if (S.result === 2) { title = 'Ничья'; }
         else if (isNetGame() || (isLegends() && S.legendsGame)) {
@@ -1806,6 +1837,12 @@
         S.mandomSaves = 2;
         hideMandom();
         hideMellstroyWheel();
+        S.duelActive = false;
+        S.duelUsed = false;
+        S.duelFinal = false;
+        S.duelResult = null;
+        S.duelMainResult = null;
+        closeDuelPane();
         closeCutscene();
         $('#homeGreeting').textContent = greetingText();
         renderLegendQuotes();
@@ -1919,6 +1956,14 @@
         S.trollPending = false;
         S.trollLastPly = 0;
         S.trollToken = (S.trollToken || 0) + 1;
+        S.duelActive = false;
+        S.duelUsed = false;
+        S.duelResult = null;
+        S.duelMainResult = null;
+        S.duelMainText = '';
+        S.duelFinal = false;
+        S.duelToken = (S.duelToken || 0) + 1;
+        closeDuelPane();
         S.skipTurns = 0;
         S.mandomSaves = 2;
         hideMandom();
@@ -2301,6 +2346,14 @@
         S.selected = -1;
         updateButtons();
         render();
+        if (S.duelActive) {
+            S.duelMainResult = result;
+            S.duelMainText = text;
+            updateDuelScore();
+            maybeFinishDuel();
+            if (!S.duelFinal) renderBanner();
+            return;
+        }
         recordAccountGame(result);
         scheduleSilentReview();
     }
@@ -3275,6 +3328,151 @@
                 if (LEGENDS[S.legend]) legendSay('move');
             }, 700);
         }, 450);
+    }
+
+    function closeDuelPane() {
+        const pane = $('#duelPane');
+        const frame = $('#duelFrame');
+        const restore = $('#duelRestore');
+        if (pane) pane.hidden = true;
+        if (restore) restore.hidden = true;
+        if (frame) frame.src = 'about:blank';
+    }
+
+    function setDuelVisible(show) {
+        const pane = $('#duelPane');
+        const restore = $('#duelRestore');
+        if (!pane) return;
+        pane.hidden = !show;
+        if (restore) restore.hidden = show || !S.duelActive;
+    }
+
+    function swappedDuelFen() {
+        const pos = E.clonePosition(S.game.pos);
+        const board = new Array(64).fill(0);
+        for (let sq = 0; sq < 64; ++sq) {
+            const p = pos.board[sq];
+            if (!p) continue;
+            board[E.sqOf(E.fileOf(sq), 7 - E.rankOf(sq))] = -p;
+        }
+        pos.board = board;
+        pos.side = S.humanColor;
+        pos.ep = -1;
+        let c = 0;
+        if (pos.castle & E.CASTLE_WK) c |= E.CASTLE_BK;
+        if (pos.castle & E.CASTLE_WQ) c |= E.CASTLE_BQ;
+        if (pos.castle & E.CASTLE_BK) c |= E.CASTLE_WK;
+        if (pos.castle & E.CASTLE_BQ) c |= E.CASTLE_WQ;
+        pos.castle = c;
+        return E.toFEN(pos);
+    }
+
+    function mainBoardPoints(result) {
+        if (result === 2) return 0.5;
+        if (result === S.humanColor) return 1;
+        if (result === -S.humanColor) return 0;
+        return 0.5;
+    }
+
+    function duelBoardPoints(result) {
+        if (result > 0) return 1;
+        if (result < 0) return 0;
+        return 0.5;
+    }
+
+    function pointsLabel(v) {
+        if (v == null) return '—';
+        return v === 1 ? '1' : v === 0.5 ? '½' : '0';
+    }
+
+    function updateDuelScore() {
+        const el = $('#duelScore');
+        if (!el) return;
+        const m = S.duelMainResult == null ? null : mainBoardPoints(S.duelMainResult);
+        const d = S.duelResult == null ? null : duelBoardPoints(S.duelResult);
+        el.textContent = pointsLabel(m) + ' : ' + pointsLabel(d);
+    }
+
+    function maybeFinishDuel() {
+        if (!S.duelActive || S.duelFinal) return;
+        if (S.duelResult == null || S.duelMainResult == null) return;
+        const total = mainBoardPoints(S.duelMainResult) +
+            duelBoardPoints(S.duelResult);
+        const final = total > 1 ? S.humanColor
+            : total < 1 ? -S.humanColor : 2;
+        S.duelFinal = true;
+        S.over = true;
+        S.result = final;
+        S.overText = 'Раздвоение: доска 1 — ' +
+            pointsLabel(mainBoardPoints(S.duelMainResult)) +
+            ', доска 2 — ' + pointsLabel(duelBoardPoints(S.duelResult)) +
+            '. ' + (final === 2 ? 'Ничья по сумме.'
+                : final === S.humanColor ? 'Победа по сумме.'
+                : 'Поражение по сумме.');
+        S.clockRun = false;
+        S.thinking = false;
+        S.selected = -1;
+        S.premove = null;
+        S.rDrag = null;
+        S.annotations = [];
+        if (final === S.humanColor) SND.play('win');
+        else if (final === -S.humanColor) SND.play('lose');
+        else SND.play('draw');
+        if (isLegends() && S.legendsGame) {
+            if (final === S.humanColor) legendSay('lose');
+            else if (final === -S.humanColor) legendSay('win');
+            else legendSay('draw');
+        }
+        updateButtons();
+        render();
+        renderBanner();
+        recordAccountGame(final);
+        scheduleSilentReview();
+    }
+
+    function onDuelMessage(ev) {
+        if (!S.duelActive || !ev.data || ev.data.type !== 'duel-result')
+            return;
+        const frame = $('#duelFrame');
+        if (frame && ev.source !== frame.contentWindow) return;
+        S.duelResult = Number(ev.data.result) || 0;
+        updateDuelScore();
+        if (S.duelMainResult == null) {
+            setNotice(S.duelResult > 0
+                ? 'Вторая доска: победа'
+                : S.duelResult < 0 ? 'Вторая доска: поражение'
+                : 'Вторая доска: ничья', 3200);
+        }
+        maybeFinishDuel();
+    }
+
+    function startDuel() {
+        if (!isLegends() || !S.legendsGame || S.legend !== 'arc-warden' ||
+            S.over || S.duelActive || S.duelUsed) return;
+        S.duelActive = true;
+        S.duelUsed = true;
+        S.duelResult = null;
+        S.duelMainResult = null;
+        S.duelMainText = '';
+        S.duelFinal = false;
+        S.duelToken = (S.duelToken || 0) + 1;
+        const mine = S.humanColor === E.WHITE ? S.clockMsW : S.clockMsB;
+        const theirs = S.humanColor === E.WHITE ? S.clockMsB : S.clockMsW;
+        const human2 = -S.humanColor;
+        const url = 'duel.html?fen=' + encodeURIComponent(swappedDuelFen()) +
+            '&human=' + (human2 === E.BLACK ? 'b' : 'w') +
+            '&myms=' + Math.max(1000, Math.round(mine)) +
+            '&oppms=' + Math.max(1000, Math.round(theirs)) +
+            '&opp=' + encodeURIComponent('Arc Warden') +
+            '&t=' + Date.now();
+        const frame = $('#duelFrame');
+        if (frame) frame.src = url;
+        S.duelFrame = frame;
+        $('#duelPane').hidden = false;
+        $('#duelRestore').hidden = true;
+        updateDuelScore();
+        updateButtons();
+        setNotice('Раздвоение: вторая доска открыта', 3200);
     }
 
     function applyMellstroySkip() {
@@ -7346,6 +7544,10 @@
         });
         $('#bannerNew').addEventListener('click', () => $('#btnNew').click());
         $('#bannerHome').addEventListener('click', showHome);
+        $('#btnSplit').addEventListener('click', startDuel);
+        $('#duelMin').addEventListener('click', () => setDuelVisible(false));
+        $('#duelRestore').addEventListener('click', () => setDuelVisible(true));
+        window.addEventListener('message', onDuelMessage);
 
         $('#btnSettings').addEventListener('click', openSettings);
         $('#btnSettingsClose').addEventListener('click', closeSettings);

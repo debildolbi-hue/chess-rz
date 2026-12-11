@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arc Warden · двойник</title>
+  <link rel="stylesheet" href="css/duel.css?v=1">
+</head>
+<body>
+  <div class="duel-root">
+    <div class="duel-rail">
+      <span class="duel-name">Соперник</span>
+      <button class="duel-resign" id="dResign" type="button">Сдаться</button>
+      <span class="duel-clock" id="dOppClock">05:00</span>
+    </div>
+    <div class="duel-board" id="dBoard"></div>
+    <div class="duel-rail bottom">
+      <span class="duel-clock" id="dMyClock">05:00</span>
+      <span class="duel-status" id="dStatus">Ваш ход</span>
+    </div>
+    <div class="duel-over" id="dOver" hidden>
+      <div class="duel-over-card">
+        <div class="duel-over-title" id="dOverTitle">Партия окончена</div>
+        <div class="duel-over-text" id="dOverText"></div>
+      </div>
+    </div>
+  </div>
+  <script src="js/engine.js?v=1.1.84"></script>
+  <script src="js/duel.js?v=1"></script>
+</body>
+</html>
