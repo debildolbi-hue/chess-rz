@@ -435,17 +435,26 @@
 
     async function importAccount(code, password, remember) {
         if (!available) throw new Error('Шифрование недоступно: нужен HTTPS');
-        const raw = String(code || '').replace(/\s+/g, '');
-        if (!raw.startsWith('RZACC1:')) throw new Error('Это не код переноса');
+        let raw = String(code || '').trim().replace(/\s+/g, '');
+        const at = raw.indexOf('RZACC1:');
+        if (at > 0) raw = raw.slice(at);
+        if (!raw.startsWith('RZACC1:')) {
+            throw new Error('Код скопирован не полностью. ' +
+                'Нажмите «Скопировать» при экспорте или загрузите файл.');
+        }
+        let b64 = raw.slice(7).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
         let payload;
         try {
-            payload = JSON.parse(dec.decode(b64ToBytes(raw.slice(7))));
+            payload = JSON.parse(dec.decode(b64ToBytes(b64)));
         } catch (e) {
-            throw new Error('Код повреждён');
+            throw new Error('Код повреждён или обрезан. ' +
+                'Скопируйте его целиком через «Скопировать» или файл.');
         }
         const rec = payload && payload.record;
         if (!payload || !rec || !rec.name || !rec.salt || !rec.iv || !rec.data) {
-            throw new Error('Код повреждён');
+            throw new Error('Код повреждён или обрезан. ' +
+                'Скопируйте его целиком через «Скопировать» или файл.');
         }
         if (!password) throw new Error('Введите пароль');
         const id = await accountId(rec.name);

@@ -8449,6 +8449,35 @@
                 setNotice('Выделите и скопируйте код', 2200);
             }
         });
+        $('#accountTransferDownload').addEventListener('click', () => {
+            const code = $('#accountTransferCode').value;
+            if (!code) return;
+            const blob = new Blob([code], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'chess-rz-account.txt';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            setNotice('Файл с кодом скачан', 2200);
+        });
+        $('#accountImportFileBtn').addEventListener('click', () => {
+            $('#accountImportFile').click();
+        });
+        $('#accountImportFile').addEventListener('change', async ev => {
+            const file = ev.target.files && ev.target.files[0];
+            ev.target.value = '';
+            if (!file) return;
+            try {
+                const text = await file.text();
+                $('#accountImportCode').value = text.trim();
+                $('#accountImportPass').focus();
+            } catch (e) {
+                $('#accountImportError').textContent = 'Не удалось прочитать файл';
+            }
+        });
         $('#btnStartAI').addEventListener('click', startAIGame);
         const onDifficulty = ev => {
             S.rating = Math.max(100, Math.min(3000,
