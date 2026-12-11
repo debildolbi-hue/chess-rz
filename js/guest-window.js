@@ -11,7 +11,8 @@
         jeffrey: 'Забирает пешку каждые 3 хода',
         ringo: 'Mandom дважды отматывает 25 ходов',
         sunflower: 'Солнце и покупка фигур',
-        trollface: 'Раз в 7 ходов делает за вас случайный ход'
+        trollface: 'Раз в 7 ходов делает за вас случайный ход',
+        'arc-warden': 'Раздвоение доски · скоро'
     };
 
     let overlay = null;
@@ -35,7 +36,7 @@
     }
 
     function introButton(id) {
-        return (id === 'ringo' || id === 'trollface')
+        return (id === 'ringo' || id === 'trollface' || id === 'arc-warden')
             ? '<button class="gw-intro" type="button" data-gw-intro="' +
                 escHtml(id) + '">Вступление</button>'
             : '';

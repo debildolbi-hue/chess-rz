@@ -70,7 +70,7 @@ body.guest-window-open { overflow: hidden; }
   max-width: 1180px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 .gw-grid[hidden] { display: none; }
@@ -274,7 +274,7 @@ body.guest-window-open { overflow: hidden; }
 .gw-card:nth-child(5) { animation-delay: .16s; }
 .gw-card:nth-child(6) { animation-delay: .2s; }
 
-@media (max-width: 1200px) {
+@media (max-width: 1100px) {
   .gw-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 

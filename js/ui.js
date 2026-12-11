@@ -286,6 +286,58 @@
                 ],
                 draw: ['Ничья. Скучно.']
             }
+        },
+        'arc-warden': {
+            id: 'arc-warden',
+            name: 'Arc Warden',
+            short: 'Arc Warden',
+            meta: '1000 Elo · космос · раздвоение',
+            rating: 1000,
+            depth: 2,
+            spread: 210,
+            monogram: 'AW',
+            avatar: 'assets/legends/arc-warden.jpg',
+            introQuotes: [
+                { text: 'Один мир — это слишком мало.', source: 'реплика' },
+                { text: 'Я уже играю в двух. Ты — в одной.', source: 'реплика' },
+                { text: 'Раздвоение начинается.', source: 'реплика' }
+            ],
+            introSays: [
+                'Один мир — это слишком мало.',
+                'Я уже играю в двух. Ты — в одной.',
+                'Раздвоение начинается.'
+            ],
+            quotes: {
+                start: [
+                    'Один мир. Пока что.',
+                    'Ты играешь в одной партии. Я — в двух.',
+                    'Холод не мешает расчёту.'
+                ],
+                move: [
+                    'Копия уже сделала свой ход.',
+                    'Ты видишь только половину.',
+                    'Ещё один разлом.',
+                    'Время здесь течёт иначе.'
+                ],
+                check: [
+                    'Шах. В обоих мирах.',
+                    'Шах. Ты отстаёшь от копии.'
+                ],
+                mistake: [
+                    'Ошибка. Она повторится в другой партии.',
+                    'Ты потерял нить.',
+                    'Копия бы так не сыграла.'
+                ],
+                win: [
+                    'Оба мира сошлись. Ты проиграл в одном.',
+                    'Раздвоение завершено.'
+                ],
+                lose: [
+                    'Один мир устоял. Этого достаточно.',
+                    'Копия подвела.'
+                ],
+                draw: ['Равновесие. На этот раз.']
+            }
         }
     };
 
@@ -324,6 +376,14 @@
             short: 'Солнце',
             desc: 'Копит солнце и вручную покупает фигуры.',
             avatar: 'assets/legends/sunflower.png'
+        },
+        {
+            id: 'arc-warden',
+            name: 'Arc Warden',
+            short: 'Раздвоение',
+            desc: 'Вторая доска. Способность готовится к следующему обновлению.',
+            avatar: 'assets/legends/arc-warden.jpg',
+            soon: true
         }
     ];
 
@@ -2517,6 +2577,10 @@
         }
         if (legendId === 'trollface' && window.RZTrollIntro) {
             window.RZTrollIntro.play(after);
+            return;
+        }
+        if (legendId === 'arc-warden' && window.RZArcIntro) {
+            window.RZArcIntro.play(after);
             return;
         }
         const L = LEGENDS[legendId];
@@ -5001,8 +5065,8 @@
                 const mine = a.id === S.netBanMe;
                 const theirs = a.id === S.netBanOpp;
                 const banned = mine || theirs;
-                const can = banTurn && !banned;
-                const note = banned
+                const can = banTurn && !banned && !a.soon;
+                const note = a.soon ? ' · скоро' : banned
                     ? (mine ? ' · ваш бан' : ' · бан соперника')
                     : '';
                 return '<button class="pg-ability' +
@@ -5031,8 +5095,9 @@
                     a.id === S.netBanOpp;
                 const taken = banned || a.id === S.netAbilityMe ||
                     a.id === S.netAbilityOpp;
-                const can = myTurn && !taken;
-                const note = banned ? ' · забанен'
+                const can = myTurn && !taken && !a.soon;
+                const note = a.soon ? ' · скоро'
+                    : banned ? ' · забанен'
                     : taken ? ' · выбрано' : '';
                 return '<button class="pg-ability' +
                     (banned ? ' is-banned' : '') + '" type="button"' +
@@ -5104,7 +5169,8 @@
 
     function banNetHero(id) {
         if (!S.netPregame || !S.rps || S.rps.winner == null) return;
-        if (!netAbilityById(id)) return;
+        const hero = netAbilityById(id);
+        if (!hero || hero.soon) return;
         if (S.netBanMe) return;
         if (id === S.netBanMe || id === S.netBanOpp) return;
         const myTurn = S.rps.winner === 'me' || !!S.netBanOpp;
@@ -5120,6 +5186,7 @@
         if (!S.netBanMe || !S.netBanOpp) return;
         if (S.netAbilityMe || S.netAbilityOpp === id ||
             S.netAbilityMe === id || !netAbilityById(id)) return;
+        if (netAbilityById(id).soon) return;
         if (id === S.netBanMe || id === S.netBanOpp) return;
         const myTurn = !S.netAbilityMe && (
             S.rps.winner === 'me' || !!S.netAbilityOpp);
@@ -6100,7 +6167,7 @@
             if (!S.netPregame || !S.rps || !S.rps.winner) return;
             const p = String(msg.payload || '').split('|');
             const role = p[0], id = p[1];
-            if (!netAbilityById(id)) return;
+            { const hero = netAbilityById(id); if (!hero || hero.soon) return; }
             const banner = role === 'winner' ? S.rps.winner
                 : (S.rps.winner === 'me' ? 'opp' : 'me');
             if (banner !== 'opp' || S.netBanOpp) return;
@@ -6116,7 +6183,7 @@
             if (!S.netBanMe || !S.netBanOpp) return;
             const p = String(msg.payload || '').split('|');
             const role = p[0], id = p[1];
-            if (!netAbilityById(id)) return;
+            { const hero = netAbilityById(id); if (!hero || hero.soon) return; }
             if (id === S.netBanMe || id === S.netBanOpp) return;
             if (id === S.netAbilityMe || id === S.netAbilityOpp) return;
             const picker = role === 'winner' ? S.rps.winner
@@ -8421,6 +8488,10 @@
             }
             if (id === 'trollface' && window.RZTrollIntro) {
                 window.RZTrollIntro.play();
+                return true;
+            }
+            if (id === 'arc-warden' && window.RZArcIntro) {
+                window.RZArcIntro.play();
                 return true;
             }
             return false;
