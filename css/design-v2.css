@@ -1409,22 +1409,24 @@ html.design-v2 .home-scene {
 .hs-king {
   position: absolute;
   left: 54%;
-  top: 12%;
-  width: min(22vw, 320px);
-  aspect-ratio: 198 / 421;
+  top: 16%;
+  width: min(24vw, 340px);
+  aspect-ratio: 302 / 465;
   transform: translateX(-50%) rotate(2deg);
-  background: linear-gradient(165deg,
-    rgba(255, 246, 214, .98) 0%,
-    rgba(230, 196, 124, .8) 34%,
-    rgba(168, 128, 68, .42) 68%,
-    rgba(92, 68, 36, .14) 100%);
-  -webkit-mask: url('../assets/design-v2/king-scene-hq.png') center / contain no-repeat;
-  mask: url('../assets/design-v2/king-scene-hq.png') center / contain no-repeat;
-  opacity: .72;
+  background: url('../assets/design-v2/king.png') center / contain no-repeat;
+  -webkit-mask: radial-gradient(ellipse 58% 68% at 50% 52%,
+    #000 42%, rgba(0, 0, 0, .6) 66%, transparent 88%);
+  mask: radial-gradient(ellipse 58% 68% at 50% 52%,
+    #000 42%, rgba(0, 0, 0, .6) 66%, transparent 88%);
+  mix-blend-mode: screen;
   filter:
-    drop-shadow(0 0 1px rgba(255, 244, 210, .8))
-    drop-shadow(0 0 40px rgba(214, 178, 104, .32))
-    drop-shadow(0 18px 30px rgba(0, 0, 0, .5));
+    brightness(1.9)
+    sepia(1)
+    saturate(2.2)
+    hue-rotate(5deg)
+    contrast(1.12)
+    drop-shadow(0 0 34px rgba(214, 178, 104, .3));
+  opacity: .85;
 }
 
 .hs-dust {
