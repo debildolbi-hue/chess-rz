@@ -7,7 +7,7 @@
   inset: 0;
   z-index: 4000;
   overflow: hidden;
-  background: #080806;
+  background: #000;
   color: #f7efe0;
   animation: tcFadeIn .45s ease both;
 }

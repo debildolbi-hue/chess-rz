@@ -22,7 +22,7 @@
 
         el.innerHTML =
             '<div class="tc-image">' +
-            '<img src="assets/legends/techies.jpg" alt="Techies"></div>' +
+            '<img src="assets/legends/techies-intro.jpg" alt="Techies"></div>' +
             '<div class="tc-minefield">' + cells + '</div>' +
             '<div class="tc-vignette"></div>' +
             '<div class="tc-grain"></div>' +

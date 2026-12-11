@@ -7,7 +7,7 @@
   inset: 0;
   z-index: 4000;
   overflow: hidden;
-  background: #060708;
+  background: #000;
   color: #f4efe5;
   animation: piFadeIn .45s ease both;
 }
