@@ -1349,3 +1349,100 @@ html.design-v2 .seg { display: none !important; }
     right: 28px;
   }
 }
+
+/* Large chess scene in the empty middle of the main menu */
+html.design-v2 .home-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hs-haze {
+  position: absolute;
+  left: 54%;
+  top: 43%;
+  width: min(80vw, 1040px);
+  height: 74%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at 50% 50%,
+    rgba(214, 178, 104, .13), rgba(214, 178, 104, .045) 42%, transparent 70%);
+  filter: blur(26px);
+}
+
+.hs-board {
+  position: absolute;
+  left: 54%;
+  bottom: 4%;
+  width: min(80vw, 1180px);
+  aspect-ratio: 1.55;
+  transform: translateX(-50%) perspective(820px) rotateX(66deg);
+  transform-origin: 50% 100%;
+  opacity: .95;
+  background:
+    linear-gradient(rgba(214, 178, 104, .24) 1px, transparent 1px) 0 0 / 12.5% 12.5%,
+    linear-gradient(90deg, rgba(214, 178, 104, .24) 1px, transparent 1px) 0 0 / 12.5% 12.5%,
+    conic-gradient(from 0deg at 50% 50%,
+      rgba(255, 255, 255, .045) 25%, transparent 0 50%,
+      rgba(255, 255, 255, .045) 0 75%, transparent 0) 0 0 / 25% 25%;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%,
+    #000 18%, rgba(0, 0, 0, .7) 50%, transparent 74%);
+  mask-image: radial-gradient(ellipse at 50% 50%,
+    #000 18%, rgba(0, 0, 0, .7) 50%, transparent 74%);
+}
+
+.hs-ring {
+  position: absolute;
+  left: 54%;
+  top: 46%;
+  width: min(46vw, 640px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(214, 178, 104, .15);
+  box-shadow:
+    0 0 100px rgba(214, 178, 104, .07),
+    inset 0 0 80px rgba(214, 178, 104, .035);
+}
+
+.hs-king {
+  position: absolute;
+  left: 54%;
+  top: 10%;
+  width: min(25vw, 360px);
+  aspect-ratio: 450 / 700;
+  transform: translateX(-50%) rotate(2deg);
+  background: linear-gradient(165deg,
+    rgba(255, 246, 214, .98) 0%,
+    rgba(230, 196, 124, .8) 34%,
+    rgba(168, 128, 68, .42) 68%,
+    rgba(92, 68, 36, .14) 100%);
+  -webkit-mask: url('../assets/design-v2/king-cut.png') center / contain no-repeat;
+  mask: url('../assets/design-v2/king-cut.png') center / contain no-repeat;
+  opacity: .72;
+  filter:
+    drop-shadow(0 0 40px rgba(214, 178, 104, .32))
+    drop-shadow(0 18px 30px rgba(0, 0, 0, .5));
+}
+
+.hs-dust {
+  position: absolute;
+  inset: 0;
+  opacity: .55;
+  background-image:
+    radial-gradient(circle 1.5px at 38% 31%, rgba(246, 226, 178, .9), transparent 100%),
+    radial-gradient(circle 1px at 62% 23%, rgba(246, 226, 178, .7), transparent 100%),
+    radial-gradient(circle 2px at 70% 57%, rgba(214, 178, 104, .55), transparent 100%),
+    radial-gradient(circle 1px at 30% 62%, rgba(246, 226, 178, .55), transparent 100%),
+    radial-gradient(circle 1.5px at 57% 74%, rgba(214, 178, 104, .45), transparent 100%);
+}
+
+html.design-v2 body.on-home .home-head {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 999px) {
+  html.design-v2 .home-scene { display: none; }
+}
