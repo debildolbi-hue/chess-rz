@@ -18,19 +18,22 @@
         el.className = 'pucci-intro';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', 'Вступление Enrico Pucci');
+        let nums = '';
+        for (let n = 1; n <= 12; ++n) {
+            nums += '<span class="pi-num" style="--n:' + n +
+                '"><i>' + n + '</i></span>';
+        }
         el.innerHTML =
             '<div class="pi-portrait"><img src="assets/legends/pucci.jpg" alt="Enrico Pucci"></div>' +
             '<div class="pi-halo"></div>' +
             '<div class="pi-grain"></div>' +
-            '<div class="pi-clock">' +
-            '<div class="pi-ring pi-ring-a"></div>' +
-            '<div class="pi-ring pi-ring-b"></div>' +
-            '<div class="pi-ring pi-ring-c"></div>' +
-            '<div class="pi-hand"></div>' +
+            '<div class="pi-board">' + cells() +
+            '<div class="pi-clockface">' + nums +
+            '<div class="pi-hand pi-hour"></div>' +
+            '<div class="pi-hand pi-minute"></div>' +
+            '<div class="pi-hand pi-second"></div>' +
             '<div class="pi-center"></div>' +
-            '<div class="pi-time">MADE IN HEAVEN</div>' +
-            '</div>' +
-            '<div class="pi-board">' + cells() + '</div>' +
+            '</div></div>' +
             '<div class="pi-copy">' +
             '<div class="pi-kicker">Enrico Pucci · особый гость</div>' +
             '<div class="pi-lines">' +
