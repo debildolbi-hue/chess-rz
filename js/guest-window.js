@@ -13,7 +13,8 @@
         sunflower: 'Солнце и покупка фигур',
         trollface: 'Раз в 7 ходов делает за вас случайный ход',
         'arc-warden': 'Вторая доска и общий счёт',
-        techies: 'Три скрытые мины на пустых клетках'
+        techies: 'Три скрытые мины на пустых клетках',
+        pucci: 'Поворот доски и ускорение времени'
     };
 
     let overlay = null;
@@ -37,7 +38,7 @@
     }
 
     function introButton(id) {
-        return (id === 'ringo' || id === 'trollface' || id === 'arc-warden' || id === 'techies')
+        return (id === 'ringo' || id === 'trollface' || id === 'arc-warden' || id === 'techies' || id === 'pucci')
             ? '<button class="gw-intro" type="button" data-gw-intro="' +
                 escHtml(id) + '">Вступление</button>'
             : '';

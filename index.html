@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>chess r/z</title>
-<link rel="stylesheet" href="css/style.css?v=1.2.1">
+<link rel="stylesheet" href="css/style.css?v=1.2.2">
 <link rel="stylesheet" href="css/ringo-intro.css?v=1">
 <link rel="stylesheet" href="css/troll-intro.css?v=3">
 <link rel="stylesheet" href="css/arc-intro.css?v=2">
 <link rel="stylesheet" href="css/techies-intro.css?v=2">
-<link rel="stylesheet" href="css/guest-window.css?v=6">
+<link rel="stylesheet" href="css/pucci-intro.css?v=1">
+<link rel="stylesheet" href="css/guest-window.css?v=7">
 <script>
 (function () {
   try {
@@ -203,9 +204,9 @@
     </div>
     <div class="home-art" id="homeArt" aria-hidden="true">
       <div class="home-halo"></div>
-      <img class="home-field" src="assets/home-field.svg?v=1.2.1" alt="">
+      <img class="home-field" src="assets/home-field.svg?v=1.2.2" alt="">
       <div class="pawn-wrap">
-        <img class="home-pawn" src="assets/pawn.svg?v=1.2.1" alt="">
+        <img class="home-pawn" src="assets/pawn.svg?v=1.2.2" alt="">
         <div class="pawn-sparks" id="pawnSparks" aria-hidden="true"></div>
       </div>
     </div>
@@ -232,15 +233,15 @@
 
       <div class="home-feature" id="homeLegends" role="button" tabindex="0">
         <span class="hf-portraits">
-          <img src="assets/legends/sunflower.png?v=1.2.1" alt="Sunflower"
+          <img src="assets/legends/sunflower.png?v=1.2.2" alt="Sunflower"
                onerror="this.style.display='none'">
-          <img src="assets/legends/ringo.png?v=1.2.1" alt="Ringo Roadagain"
+          <img src="assets/legends/ringo.png?v=1.2.2" alt="Ringo Roadagain"
                onerror="this.style.display='none'">
-          <img src="assets/legends/epstein.png?v=1.2.1" alt="JEFFREY EPSTEIN"
+          <img src="assets/legends/epstein.png?v=1.2.2" alt="JEFFREY EPSTEIN"
                onerror="this.style.display='none'">
-          <img src="assets/legends/mellstroy.png?v=1.2.1" alt="MELLSTROY"
+          <img src="assets/legends/mellstroy.png?v=1.2.2" alt="MELLSTROY"
                onerror="this.style.display='none'">
-          <img src="assets/legends/levi-mittens.png?v=1.2.1" alt="chopped Levi и Mittens"
+          <img src="assets/legends/levi-mittens.png?v=1.2.2" alt="chopped Levi и Mittens"
                onerror="this.style.display='none'">
         </span>
         <span class="hf-copy">
@@ -423,6 +424,14 @@
       <button class="split-btn mine-btn" id="btnMines" type="button" hidden>
         <span class="split-glyph">✹</span>
         <span id="mineLabel">Мины: 0/3</span>
+      </button>
+      <button class="split-btn moon-btn" id="btnMoon" type="button" hidden>
+        <span class="split-glyph">◐</span>
+        <span id="moonLabel">C-MOON · 2</span>
+      </button>
+      <button class="split-btn mih-btn" id="btnMih" type="button" hidden>
+        <span class="split-glyph">✦</span>
+        <span id="mihLabel">Made in Heaven · 2</span>
       </button>
 
       <!-- Карточки игроков -->
@@ -677,6 +686,23 @@
           </div>
         </div>
 
+        <div class="legend-card" data-legend="pucci">
+          <div class="legend-media">
+            <img class="legend-portrait" src="assets/legends/pucci.jpg"
+                 alt="Enrico Pucci" onerror="this.style.display='none'">
+            <span class="legend-glow"></span>
+          </div>
+          <div class="legend-info">
+            <div class="legend-name">Enrico Pucci</div>
+            <div class="legend-meta">1500 Elo · время · C-MOON</div>
+            <div class="legend-quote">«Ты уже опоздал.»</div>
+            <div class="legend-actions">
+              <button class="primary-btn legend-play" data-play="pucci">Играть</button>
+              <button class="ghost-btn small" data-intro="pucci">▶ Вступление</button>
+            </div>
+          </div>
+        </div>
+
         <div class="legends-help">
           У каждого особого гостя свой стиль и сила игры. Часы — 10 минут.<br>
           JEFFREY EPSTEIN забирает одну вашу пешку после каждых трёх ходов и ставит её на третий ряд у своих фигур.<br>
@@ -684,7 +710,8 @@
           SUNFLOWER каждые 15 секунд игры получает солнце: пешка 1, конь 2, слон 3, ладья 4, ферзь 5.<br>
           TROLLFACE раз в 7 ходов (своих или соперника) делает за вас случайный ход.<br>
           ARC WARDEN — «Раздвоение»: вторая доска с обменом цветов и общий счёт по двум партиям.<br>
-          TECHIES ставит 3 скрытые мины: кто встанет на клетку — теряет фигуру.
+          TECHIES ставит 3 скрытые мины: кто встанет на клетку — теряет фигуру.<br>
+          ENRICO PUCCI — C-MOON дважды поворачивает доску, Made in Heaven ускоряет время соперника.
         </div>
       </div>
 
@@ -1251,25 +1278,26 @@
 </div>
 <button class="duel-restore" id="duelRestore" type="button" hidden>Двойник</button>
 
-<script src="js/vendor/supabase.js?v=1.2.1"></script>
-<script src="js/config.js?v=1.2.1"></script>
-<script src="js/engine.js?v=1.2.1"></script>
-<script src="js/sound.js?v=1.2.1"></script>
-<script src="js/net.js?v=1.2.1"></script>
-<script src="js/sf.js?v=1.2.1"></script>
-<script src="js/achievements.js?v=1.2.1"></script>
-<script src="js/account.js?v=1.2.1"></script>
-<script src="js/supabase.js?v=1.2.1"></script>
-<script src="js/presence.js?v=1.2.1"></script>
-<script src="js/ui.js?v=1.2.1"></script>
-<script src="js/news.js?v=1.2.1"></script>
-<script src="js/native.js?v=1.2.1"></script>
+<script src="js/vendor/supabase.js?v=1.2.2"></script>
+<script src="js/config.js?v=1.2.2"></script>
+<script src="js/engine.js?v=1.2.2"></script>
+<script src="js/sound.js?v=1.2.2"></script>
+<script src="js/net.js?v=1.2.2"></script>
+<script src="js/sf.js?v=1.2.2"></script>
+<script src="js/achievements.js?v=1.2.2"></script>
+<script src="js/account.js?v=1.2.2"></script>
+<script src="js/supabase.js?v=1.2.2"></script>
+<script src="js/presence.js?v=1.2.2"></script>
+<script src="js/ui.js?v=1.2.2"></script>
+<script src="js/news.js?v=1.2.2"></script>
+<script src="js/native.js?v=1.2.2"></script>
 <script src="js/ui-sound.js?v=4"></script>
 <script src="js/ringo-intro.js?v=3"></script>
 <script src="js/troll-intro.js?v=3"></script>
 <script src="js/arc-intro.js?v=2"></script>
 <script src="js/techies-intro.js?v=2"></script>
-<script src="js/guest-window.js?v=3"></script>
+<script src="js/pucci-intro.js?v=1"></script>
+<script src="js/guest-window.js?v=4"></script>
 <script src="js/design-preview.js?v=23"></script>
 </body>
 </html>

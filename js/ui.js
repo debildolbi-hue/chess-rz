@@ -391,6 +391,56 @@
                 ],
                 draw: ['Никто не взорвался. Скучно.']
             }
+        },
+        pucci: {
+            id: 'pucci',
+            name: 'Enrico Pucci',
+            short: 'Pucci',
+            meta: '1500 Elo · время · C-MOON',
+            rating: 1500,
+            depth: 3,
+            spread: 110,
+            style: 'trap',
+            monogram: 'EP',
+            avatar: 'assets/legends/pucci.jpg',
+            introQuotes: [
+                { text: 'Гравитация — это лишь привычка.', source: 'реплика' },
+                { text: 'Я поверну доску. Потом ускорю время.', source: 'реплика' },
+                { text: 'Ты уже опоздал.', source: 'реплика' }
+            ],
+            introSays: [
+                'Гравитация — это лишь привычка.',
+                'Я поверну доску. Потом ускорю время.',
+                'Ты уже опоздал.'
+            ],
+            quotes: {
+                start: [
+                    'Ты уже опоздал.',
+                    'Время — это иллюзия. Я её исправлю.',
+                    'C-MOON уже вращает доску.'
+                ],
+                move: [
+                    'Гравитация меняется.',
+                    'Время ускоряется.',
+                    'Ты не успеешь.',
+                    'Такова судьба.'
+                ],
+                check: [
+                    'Шах. Время на моей стороне.',
+                    'Шах. Ты чувствуешь ускорение?'
+                ],
+                mistake: [
+                    'Ошибка. Судьба уже записана.',
+                    'Ты не успел.',
+                    'C-MOON наблюдает.'
+                ],
+                win: [
+                    'Made in Heaven. Новая вселенная.',
+                    'Ты остался в прошлом.'
+                ],
+                lose: ['Даже время можно обмануть. Один раз.'],
+                draw: ['Время остановилось. Ничья.']
+            }
         }
     };
 
@@ -436,6 +486,13 @@
             short: 'Мины',
             desc: 'Ставит 3 скрытые мины: кто встанет — теряет фигуру.',
             avatar: 'assets/legends/techies.jpg'
+        },
+        {
+            id: 'pucci',
+            name: 'Enrico Pucci',
+            short: 'Время',
+            desc: 'C-MOON дважды поворачивает доску, Made in Heaven ускоряет время соперника.',
+            avatar: 'assets/legends/pucci.jpg'
         },
         {
             id: 'arc-warden',
@@ -579,6 +636,10 @@
         netMines: [],
         minePlacing: false,
         netMinePending: -1,
+        moonAngle: 0,
+        moonUses: 0,
+        mihUses: 0,
+        mihOwner: 0,
         mineReveal: null,
         mineToken: 0,
         mineClockWasRun: false,
@@ -1022,6 +1083,7 @@
     //  Перетаскивание фигур
     // --------------------------------------------------------
     function onPiecePointerDown(ev) {
+        if (S.moonAngle) return;
         if (S.drag) return;
         if (ev.pointerType === 'mouse' && ev.button !== 0) return;
         if (S.reviewPly >= 0 || !$('#promo').hidden) return;
@@ -1337,8 +1399,13 @@
         S.clockStamp = now;
         if (dt <= 0) return;
         if (dt > 2000) dt = 2000;
-        if (S.game.pos.side === E.WHITE) S.clockMsW -= dt;
-        else S.clockMsB -= dt;
+        let dtUse = dt;
+        if (S.mihUses && S.mihOwner &&
+            S.game.pos.side === -S.mihOwner) {
+            dtUse *= Math.pow(2, S.mihUses);
+        }
+        if (S.game.pos.side === E.WHITE) S.clockMsW -= dtUse;
+        else S.clockMsB -= dtUse;
 
         if (S.clockMsW <= 0) { S.clockMsW = 0; onTimeout(E.BLACK); }
         else if (S.clockMsB <= 0) { S.clockMsB = 0; onTimeout(E.WHITE); }
@@ -1705,6 +1772,24 @@
                 mineBtn.disabled = S.netMines.length >= 3;
             }
         }
+        const pucci = isNetGame() && S.onlineGame &&
+            S.netAbilityMe === 'pucci' && !S.over;
+        const moonBtn = $('#btnMoon');
+        if (moonBtn) {
+            moonBtn.hidden = !pucci;
+            const label = $('#moonLabel');
+            if (label) label.textContent =
+                'C-MOON · ' + (2 - S.moonUses);
+            moonBtn.disabled = S.moonUses >= 2;
+        }
+        const mihBtn = $('#btnMih');
+        if (mihBtn) {
+            mihBtn.hidden = !pucci;
+            const label = $('#mihLabel');
+            if (label) label.textContent =
+                'Made in Heaven · ' + (2 - S.mihUses);
+            mihBtn.disabled = S.mihUses >= 2;
+        }
 
         const mResign = $('[data-mobile-act="resign"]');
         if (mResign) mResign.disabled = !canResign;
@@ -2056,6 +2141,11 @@
         S.techMinesDone = false;
         S.mineReveal = null;
         S.mineToken = (S.mineToken || 0) + 1;
+        S.moonAngle = 0;
+        S.moonUses = 0;
+        S.mihUses = 0;
+        S.mihOwner = 0;
+        applyMoonRotation(0);
         closeDuelPane();
         S.skipTurns = 0;
         S.mandomSaves = 2;
@@ -2364,6 +2454,7 @@
         }
         maybeAI();
         maybeTrollfaceTroll();
+        maybePucciAbilities();
         if (isNetGame() && S.onlineGame && !S.over) {
             netMaybeAbility(m, before, opts, ply);
             netMaybeAutoPass();
@@ -2474,8 +2565,22 @@
     function boardSquareFromEvent(ev) {
         const board = $('#board');
         const rect = board.getBoundingClientRect();
-        const x = (ev.clientX - rect.left) / rect.width;
-        const y = (ev.clientY - rect.top) / rect.height;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = ev.clientX - cx;
+        let dy = ev.clientY - cy;
+        const angle = ((S.moonAngle || 0) * Math.PI) / 180;
+        if (angle) {
+            const c = Math.cos(-angle), s = Math.sin(-angle);
+            const rx = dx * c - dy * s;
+            const ry = dx * s + dy * c;
+            dx = rx;
+            dy = ry;
+        }
+        const scale = ((S.moonAngle || 0) % 90) === 45 ? 0.70710678 : 1;
+        const half = Math.max(1, board.clientWidth * scale / 2);
+        const x = (dx / half + 1) / 2;
+        const y = (dy / half + 1) / 2;
         if (x < 0 || x >= 1 || y < 0 || y >= 1) return -1;
         const col = Math.min(7, Math.max(0, Math.floor(x * 8)));
         const row = Math.min(7, Math.max(0, Math.floor(y * 8)));
@@ -2750,6 +2855,10 @@
         }
         if (legendId === 'techies' && window.RZTechiesIntro) {
             window.RZTechiesIntro.play(after);
+            return;
+        }
+        if (legendId === 'pucci' && window.RZPucciIntro) {
+            window.RZPucciIntro.play(after);
             return;
         }
         const L = LEGENDS[legendId];
@@ -3678,6 +3787,82 @@
         S.techMines.splice(idx, 1);
         startMineReveal(m.to);
         return true;
+    }
+
+    function applyMoonRotation(angle) {
+        S.moonAngle = ((Number(angle) || 0) % 360 + 360) % 360;
+        const board = $('#board');
+        if (!board) return;
+        if (!S.moonAngle) {
+            board.style.transform = '';
+            document.body.classList.remove('moon-rotated');
+            return;
+        }
+        const scale = (S.moonAngle % 90) === 45 ? 0.70710678 : 1;
+        board.style.transform = 'rotate(' + S.moonAngle +
+            'deg) scale(' + scale + ')';
+        document.body.classList.add('moon-rotated');
+    }
+
+    function pucciOwnerColor() {
+        if (S.mode === MODE.LEGENDS && S.legend === 'pucci' && S.legendsGame)
+            return -S.humanColor;
+        if (isNetGame() && S.onlineGame) {
+            if (S.netAbilityMe === 'pucci') return S.onlineColor;
+            if (S.netAbilityOpp === 'pucci') return -S.onlineColor;
+        }
+        return 0;
+    }
+
+    function setMihUses(n) {
+        S.mihUses = Math.max(0, Math.min(2, Number(n) || 0));
+        S.mihOwner = S.mihUses ? pucciOwnerColor() : 0;
+    }
+
+    function maybePucciAbilities() {
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'pucci' ||
+            !S.legendsGame || S.over) return;
+        const ply = S.game.moves.length;
+        if (S.moonUses < 2) {
+            const at = [6, 14][S.moonUses];
+            if (ply >= at) {
+                S.moonUses++;
+                applyMoonRotation(S.moonAngle + 45);
+                setNotice('C-MOON: доска повернулась на 45°', 3200);
+                legendSay('move');
+            }
+        }
+        if (S.mihUses < 2) {
+            const at = [8, 16][S.mihUses];
+            if (ply >= at) {
+                S.mihUses++;
+                S.mihOwner = -S.humanColor;
+                setNotice('Made in Heaven: время ускорено ×' +
+                    Math.pow(2, S.mihUses), 3200);
+                legendSay('move');
+            }
+        }
+    }
+
+    function netUseMoon() {
+        if (!isNetGame() || !S.onlineGame || S.over) return;
+        if (S.netAbilityMe !== 'pucci' || S.moonUses >= 2) return;
+        S.moonUses++;
+        applyMoonRotation(S.moonAngle + 45);
+        netSendBurst('CMOON', S.moonAngle + '|' + S.moonUses, 5);
+        setNotice('C-MOON: доска повернулась на 45°', 3000);
+        updateButtons();
+    }
+
+    function netUseMih() {
+        if (!isNetGame() || !S.onlineGame || S.over) return;
+        if (S.netAbilityMe !== 'pucci' || S.mihUses >= 2) return;
+        S.mihUses++;
+        S.mihOwner = S.onlineColor;
+        netSendBurst('MIH', String(S.mihUses), 5);
+        setNotice('Made in Heaven: время соперника ×' +
+            Math.pow(2, S.mihUses), 3000);
+        updateButtons();
     }
 
     function applyMellstroySkip() {
@@ -5377,6 +5562,11 @@
         S.netMines = [];
         S.netMinePending = -1;
         S.minePlacing = false;
+        S.moonAngle = 0;
+        S.moonUses = 0;
+        S.mihUses = 0;
+        S.mihOwner = 0;
+        applyMoonRotation(0);
         S.netPregamePending = null;
         S.netLastPregame = performance.now();
         S.netLastRps = 0;
@@ -5898,6 +6088,11 @@
         S.netMines = [];
         S.netMinePending = -1;
         S.minePlacing = false;
+        S.moonAngle = 0;
+        S.moonUses = 0;
+        S.mihUses = 0;
+        S.mihOwner = 0;
+        applyMoonRotation(0);
         S.colorScheduled = null;
         showNetPregame(false);
         S.onlineColor = color;
@@ -6523,6 +6718,11 @@
         S.netMines = [];
         S.netMinePending = -1;
         S.minePlacing = false;
+        S.moonAngle = 0;
+        S.moonUses = 0;
+        S.mihUses = 0;
+        S.mihOwner = 0;
+        applyMoonRotation(0);
         S.colorScheduled = null;
         S.netLastBan = 0;
         S.netLastPick = 0;
@@ -6674,6 +6874,26 @@
                 S.netAbilityOpp = id;
             }
             renderNetPregame();
+            return;
+        }
+
+        if (type === 'CMOON') {
+            const p = String(msg.payload || '').split('|');
+            const angle = parseInt(p[0], 10);
+            const uses = parseInt(p[1], 10);
+            if (Number.isFinite(angle)) applyMoonRotation(angle);
+            S.moonUses = Math.max(0, Math.min(2, uses || 0));
+            updateButtons();
+            setNotice('C-MOON соперника: доска повёрнута', 2600);
+            return;
+        }
+
+        if (type === 'MIH') {
+            const n = parseInt(msg.payload, 10);
+            if (Number.isFinite(n)) setMihUses(n);
+            updateButtons();
+            setNotice('Made in Heaven: твоё время ускорено ×' +
+                Math.pow(2, S.mihUses || 0), 3000);
             return;
         }
 
@@ -7851,6 +8071,8 @@
                 : 'Установка мин отменена', 2200);
             updateButtons();
         });
+        $('#btnMoon').addEventListener('click', netUseMoon);
+        $('#btnMih').addEventListener('click', netUseMih);
         $('#duelMin').addEventListener('click', () => setDuelVisible(false));
         $('#duelRestore').addEventListener('click', () => setDuelVisible(true));
         window.addEventListener('message', onDuelMessage);
@@ -9004,6 +9226,10 @@
             }
             if (id === 'techies' && window.RZTechiesIntro) {
                 window.RZTechiesIntro.play();
+                return true;
+            }
+            if (id === 'pucci' && window.RZPucciIntro) {
+                window.RZPucciIntro.play();
                 return true;
             }
             return false;

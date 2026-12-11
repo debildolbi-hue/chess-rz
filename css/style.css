@@ -745,9 +745,13 @@ body.no-coords .board-frame {
 .coords-ranks.left { display: none !important; }
 .coords-ranks.right { grid-column: 3; grid-row: 2; justify-items: center; }
 .coords-files span, .coords-ranks span { opacity: .85; }
+body.moon-rotated .coords-files,
+body.moon-rotated .coords-ranks { opacity: 0; pointer-events: none; }
 
 .board {
   position: relative;
+  transform-origin: 50% 50%;
+  transition: transform .85s cubic-bezier(.2, .8, .3, 1);
   grid-column: 2;
   grid-row: 2;
   width: 100%;
@@ -4440,6 +4444,28 @@ body:not(.on-home) .news-summary { display: none; }
   box-shadow: 0 0 0 2px rgba(255, 160, 90, .18);
 }
 .mine-btn .split-glyph { color: #ff9a5a; }
+
+.moon-btn {
+  border-color: rgba(126, 92, 255, .42);
+  background: linear-gradient(135deg, rgba(94, 60, 255, .18), rgba(0, 190, 255, .08));
+  color: #cfc4ff;
+}
+.moon-btn:hover {
+  border-color: rgba(160, 140, 255, .85);
+  background: linear-gradient(135deg, rgba(94, 60, 255, .3), rgba(0, 190, 255, .14));
+}
+.moon-btn:disabled { opacity: .45; cursor: default; }
+.mih-btn {
+  border-color: rgba(224, 160, 80, .42);
+  background: linear-gradient(135deg, rgba(224, 160, 80, .16), rgba(255, 80, 60, .08));
+  color: #f0cf9a;
+}
+.mih-btn:hover {
+  border-color: rgba(255, 210, 130, .85);
+  background: linear-gradient(135deg, rgba(224, 160, 80, .28), rgba(255, 80, 60, .14));
+}
+.mih-btn:disabled { opacity: .45; cursor: default; }
+
 
 .duel-pane {
   position: fixed;
