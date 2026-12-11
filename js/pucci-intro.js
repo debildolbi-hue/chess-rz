@@ -194,7 +194,6 @@
         const later = (fn, ms) => timeouts.push(setTimeout(fn, ms));
 
         later(() => overlay.classList.add('pi-impact'), 7000);
-        later(() => overlay.classList.remove('pi-impact'), 7900);
 
         const close = () => {
             if (closed) return;

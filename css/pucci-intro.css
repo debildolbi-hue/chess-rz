@@ -150,9 +150,9 @@ body.pucci-intro-open { overflow: hidden; }
 
 .pi-board {
   position: absolute;
-  left: 49%;
-  top: 34%;
-  width: min(24vw, 320px);
+  left: calc(7% + min(17vw, 200px));
+  top: 43%;
+  width: min(39.5vw, 465px);
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
@@ -296,8 +296,8 @@ body.pucci-intro-open { overflow: hidden; }
   }
   .pi-board {
     left: 50%;
-    top: 32%;
-    width: min(64vw, 310px);
+    top: 31%;
+    width: min(65vw, 350px);
     opacity: 1;
   }
   .pi-copy { left: 20px; right: 20px; bottom: 8%; }
