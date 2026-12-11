@@ -36,8 +36,8 @@
             a.volume = (name === 'menu') ? 0.65
                 : (name === 'laugh') ? 0.32
                 : (name === 'troll') ? 0.35
-                : (name === 'mine-arm') ? 0.55
-                : (name === 'mine-boom') ? 0.7
+                : (name === 'mine-arm') ? 0.275
+                : (name === 'mine-boom') ? 0.35
                 : (name === 'mandom') ? 0.3 : 0.85;
             players[name] = a;
         }

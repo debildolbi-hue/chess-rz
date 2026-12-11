@@ -154,6 +154,14 @@
                         title: 'Arc Warden',
                         tip: 'Смотреть вступление Arc Warden',
                         intro: () => window.RZArcIntro && RZArcIntro.play()
+                    },
+                    {
+                        img: 'assets/legends/techies.jpg',
+                        alt: 'Techies',
+                        kicker: 'Встречайте нового особого гостя',
+                        title: 'Techies',
+                        tip: 'Смотреть вступление Techies',
+                        intro: () => window.RZTechiesIntro && RZTechiesIntro.play()
                     }
                 ];
                 const promo = document.createElement('div');
@@ -165,6 +173,8 @@
                     promos[1].img + '" alt="' + promos[1].alt + '" draggable="false">' +
                     '<img class="home-promo-img home-promo-img--arc" src="' +
                     promos[2].img + '" alt="' + promos[2].alt + '" draggable="false">' +
+                    '<img class="home-promo-img home-promo-img--techies" src="' +
+                    promos[3].img + '" alt="' + promos[3].alt + '" draggable="false">' +
                     '<div class="home-promo-shade"></div>' +
                     '<div class="home-promo-copy">' +
                     '<span class="home-promo-kicker">' + promos[0].kicker + '</span>' +

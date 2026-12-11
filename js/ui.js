@@ -3605,11 +3605,14 @@
             !S.legendsGame || S.techMinesDone || S.over) return;
         if (S.game.moves.length < 4) return;
         const pos = S.game.pos;
+        const ai = -S.humanColor;
+        const rMin = ai === E.WHITE ? 0 : 4;
+        const rMax = ai === E.WHITE ? 3 : 7;
         const empty = [];
         for (let sq = 0; sq < 64; ++sq) {
             if (pos.board[sq]) continue;
             const r = E.rankOf(sq);
-            if (r < 1 || r > 5) continue;
+            if (r < rMin || r > rMax) continue;
             empty.push(sq);
         }
         if (!empty.length) { S.techMinesDone = true; return; }
@@ -6215,6 +6218,12 @@
             return false;
         if (S.netAbilityMe !== 'techies') { S.minePlacing = false; return false; }
         if (sq < 0) return false;
+        const rank = E.rankOf(sq);
+        const ownHalf = S.onlineColor === E.WHITE ? rank <= 3 : rank >= 4;
+        if (!ownHalf) {
+            setNotice('Мины можно ставить только на своей половине', 2400);
+            return true;
+        }
         if (S.netMines.length >= 3) {
             S.minePlacing = false;
             updateButtons();
