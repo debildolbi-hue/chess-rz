@@ -35,7 +35,7 @@
     }
 
     function introButton(id) {
-        return id === 'ringo'
+        return (id === 'ringo' || id === 'trollface')
             ? '<button class="gw-intro" type="button" data-gw-intro="' +
                 escHtml(id) + '">Вступление</button>'
             : '';

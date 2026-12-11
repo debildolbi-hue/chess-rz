@@ -2508,6 +2508,10 @@
             window.RZRingoIntro.play(after);
             return;
         }
+        if (legendId === 'trollface' && window.RZTrollIntro) {
+            window.RZTrollIntro.play(after);
+            return;
+        }
         const L = LEGENDS[legendId];
         if (!L || !L.introQuotes || !L.introQuotes.length) {
             if (after) after();
@@ -8404,6 +8408,10 @@
         intro(id) {
             if (id === 'ringo' && window.RZRingoIntro) {
                 window.RZRingoIntro.play();
+                return true;
+            }
+            if (id === 'trollface' && window.RZTrollIntro) {
+                window.RZTrollIntro.play();
                 return true;
             }
             return false;
