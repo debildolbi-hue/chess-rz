@@ -233,6 +233,59 @@
                 lose: ['Даже солнце заходит.'],
                 draw: ['Ничья. Солнце светит обоим.']
             }
+        },
+        trollface: {
+            id: 'trollface',
+            name: 'Trollface',
+            short: 'Trollface',
+            meta: '1500 Elo · тролль · хаос',
+            rating: 1500,
+            depth: 3,
+            spread: 110,
+            style: 'trap',
+            monogram: 'TF',
+            avatar: 'assets/legends/trollface.svg',
+            introQuotes: [
+                { text: 'Проблема?', source: 'реплика' },
+                { text: 'Я не мешаю тебе играть. Я просто делаю это смешнее.', source: 'реплика' },
+                { text: 'Один ход за тебя. Считай это подарком.', source: 'реплика' }
+            ],
+            introSays: [
+                'Проблема? Тогда начнём.',
+                'Я буду рядом. Иногда — прямо за твою сторону.',
+                'Не напрягайся. Один ход я уже придумал за тебя.'
+            ],
+            quotes: {
+                start: [
+                    'Проблема?',
+                    'Ты серьёзно думал, что выиграешь?',
+                    'Сейчас будет смешно. Мне.'
+                ],
+                move: [
+                    'Троллинг.',
+                    'Проблема?',
+                    'Я просто смотрю.',
+                    'Ты уже проиграл. Мысленно.'
+                ],
+                check: [
+                    'Шах. Проблема?',
+                    'Шах. Это было предсказуемо.'
+                ],
+                mistake: [
+                    'Ошибка. Я это коллекционирую.',
+                    'Спасибо, посмеялся.',
+                    'Так и задумано. Тобой.'
+                ],
+                win: [
+                    'Проблема?',
+                    'Я даже не старался.'
+                ],
+                lose: [
+                    'Ладно, это было смешно. Один раз.',
+                    'Ты сломал мне гримасу.'
+                ],
+                draw: ['Ничья. Скучно.']
+            }
         }
     };
 
@@ -391,6 +444,9 @@
         sunPlacements: [],
         mellBoost: false,
         mellQuoteLock: 0,
+        trollUsed: false,
+        trollPending: false,
+        trollToken: 0,
         skipTurns: 0,
         drag: null,
         dragSuppressUntil: 0,
@@ -1793,6 +1849,9 @@
         S.rDrag = null;
         S.mellBoost = false;
         S.mellQuoteLock = 0;
+        S.trollUsed = false;
+        S.trollPending = false;
+        S.trollToken = (S.trollToken || 0) + 1;
         S.skipTurns = 0;
         S.mandomSaves = 2;
         hideMandom();
@@ -2082,6 +2141,7 @@
             return;
         }
         maybeAI();
+        maybeTrollfaceTroll();
         if (isNetGame() && S.onlineGame && !S.over) {
             netMaybeAbility(m, before, opts, ply);
             netMaybeAutoPass();
@@ -3072,6 +3132,52 @@
         if (enabled && !S.over) await runMellstroyWheel(S.game);
         if (S.over) return;
         if (!applyMellstroySkip()) maybeAI();
+    }
+
+    // --------------------------------------------------------
+    //  Троллинг Trollface: один раз делает случайный ход за игрока
+    // --------------------------------------------------------
+    function trollfaceReady() {
+        if (S.mode !== MODE.LEGENDS || S.legend !== 'trollface' ||
+            !S.legendsGame || S.over || S.trollUsed || S.trollPending)
+            return false;
+        if (!vsComputer() || S.game.pos.side !== S.humanColor) return false;
+        if (S.game.moves.length < 8) return false;
+        if (S.animating || S.wheelOpen || S.mandomOpen || S.reviewPly >= 0)
+            return false;
+        const promo = $('#promo');
+        if (promo && !promo.hidden) return false;
+        return true;
+    }
+
+    function maybeTrollfaceTroll() {
+        if (!trollfaceReady()) return;
+        const gameRef = S.game;
+        const ply = S.game.moves.length;
+        const token = S.trollToken;
+        S.trollPending = true;
+        setNotice('Тролльфейс что-то задумал…', 1100);
+        setTimeout(() => {
+            if (token !== S.trollToken) return;
+            S.trollPending = false;
+            if (S.over || S.game !== gameRef || S.trollUsed) return;
+            if (S.game.moves.length !== ply) return;
+            if (S.game.pos.side !== S.humanColor || S.animating) return;
+            if (S.wheelOpen || S.mandomOpen || S.reviewPly >= 0) return;
+            const promo = $('#promo');
+            if (promo && !promo.hidden) return;
+            const moves = E.legalMoves(S.game.pos);
+            if (!moves.length) return;
+            S.trollUsed = true;
+            SND.playFor('laugh', 1500);
+            const pick = moves[Math.floor(Math.random() * moves.length)];
+            S.selected = -1;
+            S.legal = [];
+            S.hintFrom = S.hintTo = -1;
+            applyMove(pick);
+            setNotice('Тролльфейс сделал ход за вас. Проблема?', 3200);
+            if (LEGENDS[S.legend]) legendSay('move');
+        }, 1300);
     }
 
     function applyMellstroySkip() {
