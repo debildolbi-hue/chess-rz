@@ -14,7 +14,7 @@
         el.setAttribute('aria-label', 'Вступление Trollface');
         el.innerHTML =
             '<div class="ti-photo">' +
-            '<img src="assets/legends/trollface-intro.jpg" alt="Trollface"></div>' +
+            '<img src="assets/legends/trollface-cut.png?v=4" alt="Trollface"></div>' +
             '<div class="ti-vignette"></div>' +
             '<div class="ti-grain"></div>' +
             '<div class="ti-dial-wrap">' +
