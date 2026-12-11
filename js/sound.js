@@ -34,7 +34,7 @@
             const a = new Audio(window.RZConfig.path(FILES[name]));
             a.preload = 'auto';
             a.volume = (name === 'menu') ? 0.65
-                : (name === 'laugh') ? 0.32
+                : (name === 'laugh') ? 0.16
                 : (name === 'troll') ? 0.35
                 : (name === 'mine-arm') ? 0.275
                 : (name === 'mine-boom') ? 0.35
