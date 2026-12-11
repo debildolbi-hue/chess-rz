@@ -146,6 +146,14 @@
                         title: 'Trollface',
                         tip: 'Смотреть вступление Trollface',
                         intro: () => window.RZTrollIntro && RZTrollIntro.play()
+                    },
+                    {
+                        img: 'assets/legends/arc-warden.jpg',
+                        alt: 'Arc Warden',
+                        kicker: 'Встречайте нового особого гостя',
+                        title: 'Arc Warden',
+                        tip: 'Смотреть вступление Arc Warden',
+                        intro: () => window.RZArcIntro && RZArcIntro.play()
                     }
                 ];
                 const promo = document.createElement('div');
@@ -155,6 +163,8 @@
                     promos[0].img + '" alt="' + promos[0].alt + '">' +
                     '<img class="home-promo-img home-promo-img--troll" src="' +
                     promos[1].img + '" alt="' + promos[1].alt + '">' +
+                    '<img class="home-promo-img home-promo-img--arc" src="' +
+                    promos[2].img + '" alt="' + promos[2].alt + '">' +
                     '<div class="home-promo-shade"></div>' +
                     '<div class="home-promo-copy">' +
                     '<span class="home-promo-kicker">' + promos[0].kicker + '</span>' +
@@ -207,7 +217,7 @@
                         promoSwitching = true;
                         promo.classList.add('switching');
                         setTimeout(() => {
-                            applyPromo(promoIndex === 0 ? 1 : 0);
+                            applyPromo((promoIndex + 1) % promos.length);
                         }, 260);
                         setTimeout(() => {
                             promo.classList.remove('switching');

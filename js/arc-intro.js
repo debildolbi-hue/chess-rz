@@ -20,7 +20,7 @@
         el.setAttribute('aria-label', 'Вступление Arc Warden');
         el.innerHTML =
             '<div class="ai-orb">' +
-            '<img src="assets/legends/arc-warden.jpg" alt="Arc Warden"></div>' +
+            '<img src="assets/legends/arc-warden-intro.jpg" alt="Arc Warden"></div>' +
             '<div class="ai-glow"></div>' +
             '<div class="ai-grain"></div>' +
             '<div class="ai-worlds">' +

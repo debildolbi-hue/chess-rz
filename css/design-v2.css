@@ -933,6 +933,10 @@ html.design-v2 .home-promo-img--troll {
   filter: contrast(1.6) brightness(1.02);
 }
 
+html.design-v2 .home-promo-img--arc {
+  filter: contrast(1.45) saturate(1.08) brightness(1.02);
+}
+
 html.design-v2 .home-promo-shade {
   position: absolute;
   inset: 0;
