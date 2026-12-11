@@ -2924,6 +2924,14 @@ a.news-item-title:hover { color: var(--accent-2); }
   gap: 8px;
   margin-top: 10px;
 }
+.account-transfer-hint {
+  min-height: 13px;
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.account-transfer-hint.ok { color: #8fce8f; }
+.account-transfer-hint.bad { color: #e06c6c; }
 .account-profile-head {
   display: flex;
   align-items: center;

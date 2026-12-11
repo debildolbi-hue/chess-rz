@@ -8391,6 +8391,64 @@
             form.hidden = !form.hidden;
             if (!form.hidden) $('#accountImportCode').focus();
         });
+        function legacyCopyText(text) {
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.focus();
+            area.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
+            area.remove();
+            if (!ok) throw new Error('copy failed');
+        }
+        function copyTransferText(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                return navigator.clipboard.writeText(text)
+                    .catch(() => legacyCopyText(text));
+            }
+            return Promise.resolve(legacyCopyText(text));
+        }
+        function updateTransferHint(text) {
+            const value = String(text || '').replace(/\s+/g, '');
+            const hint = $('#accountImportHint');
+            if (!hint) return;
+            if (!value) {
+                hint.textContent = '';
+                hint.className = 'account-transfer-hint';
+                return;
+            }
+            if (value.startsWith('RZACC1:')) {
+                hint.textContent = 'Код: ' + value.length +
+                    ' символов · начинается с RZACC1:';
+                hint.className = 'account-transfer-hint ok';
+            } else if (value.includes('RZACC1:')) {
+                hint.textContent = 'Код: ' + value.length +
+                    ' символов · лишнее начало отбросим';
+                hint.className = 'account-transfer-hint';
+            } else {
+                hint.textContent = 'Код не начинается с RZACC1: — ' +
+                    'скопируйте его целиком';
+                hint.className = 'account-transfer-hint bad';
+            }
+        }
+        $('#accountImportCode').addEventListener('input', ev => {
+            updateTransferHint(ev.target.value);
+        });
+        $('#accountImportPasteBtn').addEventListener('click', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                $('#accountImportCode').value = String(text || '').trim();
+                updateTransferHint(text);
+                $('#accountImportPass').focus();
+            } catch (e) {
+                $('#accountImportCode').focus();
+                setNotice('Вставьте код вручную (Ctrl+V)', 2400);
+            }
+        });
         $('#accountImportForm').addEventListener('submit', async ev => {
             ev.preventDefault();
             const err = $('#accountImportError');
@@ -8424,15 +8482,18 @@
                 const code = await RZAccount.exportAccount();
                 const box = $('#accountTransferBox');
                 const area = $('#accountTransferCode');
+                const meta = $('#accountTransferMeta');
                 area.value = code;
                 box.hidden = false;
+                meta.textContent = 'Код: ' + code.length +
+                    ' символов · конец: …' + code.slice(-8);
                 area.focus();
                 area.select();
                 try {
-                    await navigator.clipboard.writeText(code);
+                    await copyTransferText(code);
                     setNotice('Код переноса скопирован', 2400);
                 } catch (e) {
-                    setNotice('Код готов — скопируйте его вручную', 2800);
+                    setNotice('Код готов — нажмите «Скопировать»', 2800);
                 }
             } catch (e) {
                 err.textContent = e.message || 'Не удалось экспортировать';
@@ -8441,12 +8502,33 @@
         $('#accountTransferCopy').addEventListener('click', async () => {
             const area = $('#accountTransferCode');
             try {
-                await navigator.clipboard.writeText(area.value);
+                await copyTransferText(area.value);
                 setNotice('Код скопирован', 2000);
             } catch (e) {
                 area.focus();
                 area.select();
                 setNotice('Выделите и скопируйте код', 2200);
+            }
+        });
+        $('#accountTransferShare').addEventListener('click', async () => {
+            const code = $('#accountTransferCode').value;
+            if (!code) return;
+            try {
+                if (navigator.share) {
+                    await navigator.share({
+                        title: 'Код переноса Chess r/z',
+                        text: code
+                    });
+                    return;
+                }
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+            }
+            try {
+                await copyTransferText(code);
+                setNotice('Код скопирован', 2000);
+            } catch (e) {
+                setNotice('Не удалось поделиться', 2200);
             }
         });
         $('#accountTransferDownload').addEventListener('click', () => {
@@ -8473,6 +8555,7 @@
             try {
                 const text = await file.text();
                 $('#accountImportCode').value = text.trim();
+                updateTransferHint(text);
                 $('#accountImportPass').focus();
             } catch (e) {
                 $('#accountImportError').textContent = 'Не удалось прочитать файл';
