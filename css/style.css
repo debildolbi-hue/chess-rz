@@ -2901,6 +2901,29 @@ a.news-item-title:hover { color: var(--accent-2); }
   line-height: 1.45;
   margin: 10px 0 2px;
 }
+.account-transfer-toggle { margin-top: 12px; }
+.account-transfer-note {
+  margin: 0 0 10px;
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.account-transfer-code {
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 12px;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  resize: vertical;
+  word-break: break-all;
+}
+.account-transfer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
 .account-profile-head {
   display: flex;
   align-items: center;

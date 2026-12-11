@@ -8386,6 +8386,69 @@
                 btn.disabled = false;
             }
         });
+        $('#accountImportToggle').addEventListener('click', () => {
+            const form = $('#accountImportForm');
+            form.hidden = !form.hidden;
+            if (!form.hidden) $('#accountImportCode').focus();
+        });
+        $('#accountImportForm').addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const err = $('#accountImportError');
+            const btn = ev.currentTarget.querySelector('button[type="submit"]');
+            err.textContent = '';
+            btn.disabled = true;
+            btn.textContent = 'Проверяем…';
+            try {
+                await RZAccount.importAccount(
+                    $('#accountImportCode').value,
+                    $('#accountImportPass').value, true);
+                $('#accountImportCode').value = '';
+                $('#accountImportPass').value = '';
+                $('#accountImportForm').hidden = true;
+                refreshAccountUI();
+                if (S.online) netSend('PROFILE', netProfilePayload());
+                if (window.RZSupabase) RZSupabase.syncIfPublic();
+                refreshFriendsBadge();
+                setNotice('Аккаунт перенесён', 2500);
+            } catch (e) {
+                err.textContent = e.message || 'Не удалось импортировать';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Импортировать';
+            }
+        });
+        $('#accountExportBtn').addEventListener('click', async () => {
+            const err = $('#accountExportError');
+            err.textContent = '';
+            try {
+                const code = await RZAccount.exportAccount();
+                const box = $('#accountTransferBox');
+                const area = $('#accountTransferCode');
+                area.value = code;
+                box.hidden = false;
+                area.focus();
+                area.select();
+                try {
+                    await navigator.clipboard.writeText(code);
+                    setNotice('Код переноса скопирован', 2400);
+                } catch (e) {
+                    setNotice('Код готов — скопируйте его вручную', 2800);
+                }
+            } catch (e) {
+                err.textContent = e.message || 'Не удалось экспортировать';
+            }
+        });
+        $('#accountTransferCopy').addEventListener('click', async () => {
+            const area = $('#accountTransferCode');
+            try {
+                await navigator.clipboard.writeText(area.value);
+                setNotice('Код скопирован', 2000);
+            } catch (e) {
+                area.focus();
+                area.select();
+                setNotice('Выделите и скопируйте код', 2200);
+            }
+        });
         $('#btnStartAI').addEventListener('click', startAIGame);
         const onDifficulty = ev => {
             S.rating = Math.max(100, Math.min(3000,

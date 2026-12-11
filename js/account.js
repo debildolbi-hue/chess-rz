@@ -424,6 +424,70 @@
         return current();
     }
 
+    function exportAccount() {
+        if (!session) throw new Error('Вход не выполнен');
+        const store = loadStore();
+        const record = store[session.id];
+        if (!record) throw new Error('Аккаунт не найден');
+        const payload = { v: 1, id: session.id, record };
+        return 'RZACC1:' + bytesToB64(enc.encode(JSON.stringify(payload)));
+    }
+
+    async function importAccount(code, password, remember) {
+        if (!available) throw new Error('Шифрование недоступно: нужен HTTPS');
+        const raw = String(code || '').replace(/\s+/g, '');
+        if (!raw.startsWith('RZACC1:')) throw new Error('Это не код переноса');
+        let payload;
+        try {
+            payload = JSON.parse(dec.decode(b64ToBytes(raw.slice(7))));
+        } catch (e) {
+            throw new Error('Код повреждён');
+        }
+        const rec = payload && payload.record;
+        if (!payload || !rec || !rec.name || !rec.salt || !rec.iv || !rec.data) {
+            throw new Error('Код повреждён');
+        }
+        if (!password) throw new Error('Введите пароль');
+        const id = await accountId(rec.name);
+        if (payload.id && payload.id !== id) throw new Error('Код повреждён');
+        const salt = b64ToBytes(rec.salt);
+        const iter = Math.min(1000000, Math.max(10000,
+            Number(rec.iter) || ITERATIONS));
+        const key = await deriveKey(password, salt, iter);
+        let stats;
+        try {
+            stats = await decryptStats(rec, key, id);
+        } catch (e) {
+            throw new Error('Неверный пароль или код повреждён');
+        }
+        if (!stats || typeof stats !== 'object')
+            throw new Error('Не удалось прочитать статистику');
+        stats = normalizeStats(stats, rec.name);
+        const store = loadStore();
+        store[id] = {
+            v: 1,
+            name: rec.name,
+            iter,
+            salt: rec.salt,
+            iv: rec.iv,
+            data: rec.data,
+            created: Number(rec.created) || Date.now(),
+            updated: Date.now()
+        };
+        saveStore(store);
+        session = {
+            id,
+            name: stats.name || rec.name,
+            loginName: rec.name,
+            created: Number(rec.created) || 0,
+            stats,
+            key
+        };
+        if (remember) await rememberKey(id, rec.name, key);
+        else await clearRemembered();
+        return current();
+    }
+
     async function logout() {
         session = null;
         await clearRemembered();
@@ -656,6 +720,8 @@
         register,
         login,
         logout,
+        exportAccount,
+        importAccount,
         current,
         restoreSession,
         recordGame,
