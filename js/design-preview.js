@@ -130,22 +130,63 @@
 
             const home = document.querySelector('.home');
             if (home && !home.querySelector('.home-promo')) {
+                const promos = [
+                    {
+                        img: 'assets/design-v2/ringo.jpg',
+                        alt: 'Ringo Roadagain',
+                        kicker: 'Встречайте нового особого гостя',
+                        title: 'Ringo Roadagain',
+                        tip: 'Смотреть вступление Ringo Roadagain',
+                        intro: () => window.RZRingoIntro && RZRingoIntro.play()
+                    },
+                    {
+                        img: 'assets/legends/trollface.jpg',
+                        alt: 'Trollface',
+                        kicker: 'Встречайте нового особого гостя',
+                        title: 'Trollface',
+                        tip: 'Смотреть вступление Trollface',
+                        intro: () => window.RZTrollIntro && RZTrollIntro.play()
+                    }
+                ];
                 const promo = document.createElement('div');
                 promo.className = 'home-promo';
                 promo.innerHTML =
-                    '<img class="home-promo-img" src="assets/design-v2/ringo.jpg" alt="Ringo Roadagain">' +
+                    '<img class="home-promo-img is-active" src="' +
+                    promos[0].img + '" alt="' + promos[0].alt + '">' +
+                    '<img class="home-promo-img" src="' +
+                    promos[1].img + '" alt="' + promos[1].alt + '">' +
                     '<div class="home-promo-shade"></div>' +
                     '<div class="home-promo-copy">' +
-                    '<span class="home-promo-kicker">Встречайте нового особого гостя</span>' +
-                    '<span class="home-promo-title">Ringo Roadagain</span>' +
+                    '<span class="home-promo-kicker">' + promos[0].kicker + '</span>' +
+                    '<span class="home-promo-title">' + promos[0].title + '</span>' +
                     '</div>';
                 home.appendChild(promo);
 
                 promo.tabIndex = 0;
                 promo.setAttribute('role', 'button');
-                promo.title = 'Смотреть вступление Ringo Roadagain';
+                promo.title = promos[0].tip;
+                promo.setAttribute('aria-label', promos[0].tip);
+
+                const imgs = [...promo.querySelectorAll('.home-promo-img')];
+                const kicker = promo.querySelector('.home-promo-kicker');
+                const title = promo.querySelector('.home-promo-title');
+                let promoIndex = 0;
+                let promoSwitching = false;
+
+                const applyPromo = i => {
+                    promoIndex = i;
+                    const p = promos[i];
+                    imgs.forEach((img, k) =>
+                        img.classList.toggle('is-active', k === i));
+                    kicker.textContent = p.kicker;
+                    title.textContent = p.title;
+                    promo.title = p.tip;
+                    promo.setAttribute('aria-label', p.tip);
+                };
+
                 const playIntro = () => {
-                    if (window.RZRingoIntro) RZRingoIntro.play();
+                    const p = promos[promoIndex];
+                    if (p && p.intro) p.intro();
                 };
                 promo.addEventListener('click', playIntro);
                 promo.addEventListener('keydown', ev => {
@@ -154,6 +195,26 @@
                         playIntro();
                     }
                 });
+
+                if (!(window.matchMedia &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                    const promoInterval = setInterval(() => {
+                        if (!document.body.contains(promo)) {
+                            clearInterval(promoInterval);
+                            return;
+                        }
+                        if (promoSwitching) return;
+                        promoSwitching = true;
+                        promo.classList.add('switching');
+                        setTimeout(() => {
+                            applyPromo(promoIndex === 0 ? 1 : 0);
+                        }, 260);
+                        setTimeout(() => {
+                            promo.classList.remove('switching');
+                            promoSwitching = false;
+                        }, 840);
+                    }, 5000);
+                }
             }
 
             if (home && !home.querySelector('.home-play-cta')) {

@@ -19,9 +19,12 @@
             '<div class="ti-grain"></div>' +
             '<div class="ti-dial-wrap">' +
             '<div class="ti-counter-label">ХОДОВ ДО ВМЕШАТЕЛЬСТВА</div>' +
-            '<div class="ti-dial">' +
-            '<span class="ti-num">7</span>' +
-            '<span class="ti-ring"></span>' +
+            '<div class="ti-meter">' +
+            '<span class="ti-glyph">?</span>' +
+            '<div class="ti-bars">' +
+            Array.from({ length: 7 }, (_, i) =>
+                '<i class="ti-bar" style="--i:' + i + '"></i>').join('') +
+            '</div>' +
             '</div>' +
             '<div class="ti-status">ХОД — МОЙ</div>' +
             '</div>' +
@@ -198,20 +201,25 @@
             timeouts.push(setTimeout(fn, ms));
         };
 
-        const num = overlay.querySelector('.ti-num');
+        const num = overlay.querySelector('.ti-glyph');
+        const dots = Array.from(overlay.querySelectorAll('.ti-bar'));
         const status = overlay.querySelector('.ti-status');
         const setNum = n => {
-            num.textContent = n;
+            dots.forEach((d, i) => d.classList.toggle('off', i >= n));
             num.classList.remove('pop');
             void num.offsetWidth;
             num.classList.add('pop');
         };
 
-        // 7 → 1
+        // Семь точек гаснут одна за другой.
         [1.2, 1.98, 2.76, 3.54, 4.32, 5.1, 5.88].forEach((at, i) => {
-            later(() => setNum(7 - i), at * 1000);
+            later(() => setNum(6 - i), at * 1000);
         });
         later(() => {
+            num.textContent = '!';
+            num.classList.remove('pop');
+            void num.offsetWidth;
+            num.classList.add('pop');
             status.textContent = 'ХОД — МОЙ';
             status.classList.add('show');
         }, 6000);

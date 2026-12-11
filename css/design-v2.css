@@ -923,7 +923,11 @@ html.design-v2 .home-promo-img {
   object-fit: cover;
   object-position: 50% 14%;
   display: block;
+  opacity: 0;
+  transition: opacity .55s ease;
 }
+
+html.design-v2 .home-promo-img.is-active { opacity: 1; }
 
 html.design-v2 .home-promo-shade {
   position: absolute;
@@ -945,7 +949,10 @@ html.design-v2 .home-promo-copy {
   flex-direction: column;
   gap: 8px;
   z-index: 2;
+  transition: opacity .26s ease;
 }
+
+html.design-v2 .home-promo.switching .home-promo-copy { opacity: 0; }
 
 html.design-v2 .home-promo-kicker {
   font-size: 11px;
