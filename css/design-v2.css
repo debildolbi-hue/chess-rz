@@ -1336,6 +1336,12 @@ html.design-v2 .seg { display: none !important; }
     width: 100%;
     padding: 38px 0 0;
   }
+  html.design-v2 body.on-home .home-head {
+    margin-left: 32px;
+  }
+  html.design-v2 body.on-home .home .news-summary {
+    margin-left: 32px;
+  }
   html.design-v2 body.on-home .home-promo {
     right: 0;
   }
