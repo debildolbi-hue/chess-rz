@@ -20,7 +20,7 @@
         jeffrey: 'assets/legends/epstein.png',
         ringo: 'assets/legends/ringo.png',
         sunflower: 'assets/legends/sunflower.png',
-        trollface: 'assets/legends/trollface.svg'
+        trollface: 'assets/legends/trollface.jpg'
     };
 
     function accuracyOf(stats) {

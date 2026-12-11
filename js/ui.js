@@ -244,16 +244,16 @@
             spread: 110,
             style: 'trap',
             monogram: 'TF',
-            avatar: 'assets/legends/trollface.svg',
+            avatar: 'assets/legends/trollface.jpg',
             introQuotes: [
                 { text: 'Проблема?', source: 'реплика' },
                 { text: 'Я не мешаю тебе играть. Я просто делаю это смешнее.', source: 'реплика' },
-                { text: 'Один ход за тебя. Считай это подарком.', source: 'реплика' }
+                { text: 'Каждые семь ходов я делаю один за тебя. Считай это подарком.', source: 'реплика' }
             ],
             introSays: [
                 'Проблема? Тогда начнём.',
                 'Я буду рядом. Иногда — прямо за твою сторону.',
-                'Не напрягайся. Один ход я уже придумал за тебя.'
+                'Не напрягайся. Каждый седьмой ход я придумаю за тебя.'
             ],
             quotes: {
                 start: [
@@ -444,8 +444,8 @@
         sunPlacements: [],
         mellBoost: false,
         mellQuoteLock: 0,
-        trollUsed: false,
         trollPending: false,
+        trollLastPly: 0,
         trollToken: 0,
         skipTurns: 0,
         drag: null,
@@ -1849,8 +1849,8 @@
         S.rDrag = null;
         S.mellBoost = false;
         S.mellQuoteLock = 0;
-        S.trollUsed = false;
         S.trollPending = false;
+        S.trollLastPly = 0;
         S.trollToken = (S.trollToken || 0) + 1;
         S.skipTurns = 0;
         S.mandomSaves = 2;
@@ -3139,15 +3139,29 @@
     // --------------------------------------------------------
     function trollfaceReady() {
         if (S.mode !== MODE.LEGENDS || S.legend !== 'trollface' ||
-            !S.legendsGame || S.over || S.trollUsed || S.trollPending)
+            !S.legendsGame || S.over || S.trollPending)
             return false;
         if (!vsComputer() || S.game.pos.side !== S.humanColor) return false;
-        if (S.game.moves.length < 8) return false;
+        if (S.game.moves.length - (S.trollLastPly || 0) < 7) return false;
         if (S.animating || S.wheelOpen || S.mandomOpen || S.reviewPly >= 0)
             return false;
         const promo = $('#promo');
         if (promo && !promo.hidden) return false;
         return true;
+    }
+
+    function showTrollFlash() {
+        const el = $('#trollFlash');
+        if (!el) return;
+        el.hidden = false;
+        el.classList.remove('on');
+        void el.offsetWidth;
+        el.classList.add('on');
+        clearTimeout(showTrollFlash._t);
+        showTrollFlash._t = setTimeout(() => {
+            el.classList.remove('on');
+            el.hidden = true;
+        }, 980);
     }
 
     function maybeTrollfaceTroll() {
@@ -3156,28 +3170,36 @@
         const ply = S.game.moves.length;
         const token = S.trollToken;
         S.trollPending = true;
-        setNotice('Тролльфейс что-то задумал…', 1100);
         setTimeout(() => {
             if (token !== S.trollToken) return;
-            S.trollPending = false;
-            if (S.over || S.game !== gameRef || S.trollUsed) return;
-            if (S.game.moves.length !== ply) return;
-            if (S.game.pos.side !== S.humanColor || S.animating) return;
-            if (S.wheelOpen || S.mandomOpen || S.reviewPly >= 0) return;
+            if (S.over || S.game !== gameRef || S.game.moves.length !== ply ||
+                S.game.pos.side !== S.humanColor || S.animating ||
+                S.wheelOpen || S.mandomOpen || S.reviewPly >= 0) {
+                S.trollPending = false;
+                return;
+            }
             const promo = $('#promo');
-            if (promo && !promo.hidden) return;
+            if (promo && !promo.hidden) { S.trollPending = false; return; }
             const moves = E.legalMoves(S.game.pos);
-            if (!moves.length) return;
-            S.trollUsed = true;
-            SND.playFor('laugh', 1500);
+            if (!moves.length) { S.trollPending = false; return; }
             const pick = moves[Math.floor(Math.random() * moves.length)];
-            S.selected = -1;
-            S.legal = [];
-            S.hintFrom = S.hintTo = -1;
-            applyMove(pick);
-            setNotice('Тролльфейс сделал ход за вас. Проблема?', 3200);
-            if (LEGENDS[S.legend]) legendSay('move');
-        }, 1300);
+            SND.play('troll');
+            showTrollFlash();
+            setTimeout(() => {
+                if (token !== S.trollToken) return;
+                S.trollPending = false;
+                if (S.over || S.game !== gameRef || S.game.moves.length !== ply ||
+                    S.game.pos.side !== S.humanColor) return;
+                S.trollLastPly = S.game.moves.length;
+                S.selected = -1;
+                S.legal = [];
+                S.hintFrom = S.hintTo = -1;
+                applyMove(pick);
+                S.trollLastPly = S.game.moves.length;
+                setNotice('Тролльфейс сделал ход за вас. Проблема?', 3200);
+                if (LEGENDS[S.legend]) legendSay('move');
+            }, 700);
+        }, 450);
     }
 
     function applyMellstroySkip() {

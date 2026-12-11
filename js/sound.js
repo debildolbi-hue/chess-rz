@@ -17,6 +17,7 @@
         'draw': 'sounds/game-draw.wav',
         'laser': 'sounds/laser.wav',
         'laugh': 'sounds/evil-laugh.mp3',
+        'troll': 'sounds/budgetz.mp3',
         'mandom': 'sounds/mandom.mp3',
         'menu': 'sounds/menu.mp3'
     };
@@ -32,6 +33,7 @@
             a.preload = 'auto';
             a.volume = (name === 'menu') ? 0.65
                 : (name === 'laugh') ? 0.32
+                : (name === 'troll') ? 0.5
                 : (name === 'mandom') ? 0.3 : 0.85;
             players[name] = a;
         }
