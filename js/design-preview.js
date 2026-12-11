@@ -145,6 +145,7 @@
                         kicker: 'Встречайте нового особого гостя',
                         title: 'Trollface',
                         tip: 'Смотреть вступление Trollface',
+                        cls: 'home-promo-img--troll',
                         intro: () => window.RZTrollIntro && RZTrollIntro.play()
                     },
                     {
@@ -153,6 +154,7 @@
                         kicker: 'Встречайте нового особого гостя',
                         title: 'Arc Warden',
                         tip: 'Смотреть вступление Arc Warden',
+                        cls: 'home-promo-img--arc',
                         intro: () => window.RZArcIntro && RZArcIntro.play()
                     },
                     {
@@ -161,20 +163,28 @@
                         kicker: 'Встречайте нового особого гостя',
                         title: 'Techies',
                         tip: 'Смотреть вступление Techies',
+                        cls: 'home-promo-img--techies',
                         intro: () => window.RZTechiesIntro && RZTechiesIntro.play()
+                    },
+                    {
+                        img: 'assets/legends/pucci.jpg',
+                        alt: 'Enrico Pucci',
+                        kicker: 'Встречайте нового особого гостя',
+                        title: 'Enrico Pucci',
+                        tip: 'Смотреть вступление Enrico Pucci',
+                        cls: 'home-promo-img--pucci',
+                        intro: () => window.RZPucciIntro && RZPucciIntro.play()
                     }
                 ];
                 const promo = document.createElement('div');
                 promo.className = 'home-promo';
                 promo.innerHTML =
-                    '<img class="home-promo-img is-active" src="' +
-                    promos[0].img + '" alt="' + promos[0].alt + '" draggable="false">' +
-                    '<img class="home-promo-img home-promo-img--troll" src="' +
-                    promos[1].img + '" alt="' + promos[1].alt + '" draggable="false">' +
-                    '<img class="home-promo-img home-promo-img--arc" src="' +
-                    promos[2].img + '" alt="' + promos[2].alt + '" draggable="false">' +
-                    '<img class="home-promo-img home-promo-img--techies" src="' +
-                    promos[3].img + '" alt="' + promos[3].alt + '" draggable="false">' +
+                    promos.map((p, i) =>
+                        '<img class="home-promo-img' +
+                        (i === 0 ? ' is-active' : '') +
+                        (p.cls ? ' ' + p.cls : '') +
+                        '" src="' + p.img + '" alt="' + p.alt +
+                        '" draggable="false">').join('') +
                     '<div class="home-promo-shade"></div>' +
                     '<div class="home-promo-copy">' +
                     '<span class="home-promo-kicker">' + promos[0].kicker + '</span>' +

@@ -481,6 +481,13 @@
             avatar: 'assets/legends/sunflower.png'
         },
         {
+            id: 'trollface',
+            name: 'Trollface',
+            short: 'Тролль',
+            desc: 'Каждые 7 ходов делает случайный ход за соперника.',
+            avatar: 'assets/legends/trollface.jpg'
+        },
+        {
             id: 'techies',
             name: 'Techies',
             short: 'Мины',
@@ -624,6 +631,7 @@
         trollPending: false,
         trollLastPly: 0,
         trollToken: 0,
+        trollNetLastPly: 0,
         duelActive: false,
         duelUsed: false,
         duelResult: null,
@@ -2129,6 +2137,7 @@
         S.mellQuoteLock = 0;
         S.trollPending = false;
         S.trollLastPly = 0;
+        S.trollNetLastPly = 0;
         S.trollToken = (S.trollToken || 0) + 1;
         S.duelActive = false;
         S.duelUsed = false;
@@ -2250,8 +2259,10 @@
         // Жёсткая защита от рассинхронизации: в сети ходит только своя сторона,
         // а удалённый ход применяется только когда ход у соперника.
         if (isNetGame()) {
-            if (opts.remote && S.game.pos.side === S.onlineColor) return;
-            if (!opts.remote && S.game.pos.side !== S.onlineColor) return;
+            if (!opts.forced) {
+                if (opts.remote && S.game.pos.side === S.onlineColor) return;
+                if (!opts.remote && S.game.pos.side !== S.onlineColor) return;
+            }
         }
         const before = E.clonePosition(S.game.pos);
         const mover = S.game.pos.side;
@@ -2271,7 +2282,7 @@
         // Отправка хода сопернику — до изменения позиции.
         // Оценку считаем здесь и передаём вместе с ходом, чтобы у обоих
         // игроков значок был одинаковым.
-        if (isNetGame() && !opts.remote) {
+        if (isNetGame() && !opts.remote && !opts.forced) {
             const clk = mover === E.WHITE ? S.clockMsW : S.clockMsB;
             let moveGrade = grade;
             try {
@@ -2392,7 +2403,8 @@
             const pending = S.netMovePending;
             S.netMovePending = null;
             applyMove(pending.move, {
-                remote: true, grade: pending.grade,
+                remote: !pending.forced, forced: !!pending.forced,
+                grade: pending.grade,
                 blunder: pending.blunder
             });
             return;
@@ -2401,7 +2413,7 @@
         if (!S.over) {
             // Сразу считается встроенный движок, затем оценку уточняет
             // Stockfish 19; для сетевого хода уточнённая оценка уходит сопернику.
-            if (CFG.settings.grades) {
+            if (CFG.settings.grades && !(opts && opts.forced)) {
                 const remote = !!(opts && opts.remote);
                 if (remote) {
                     if (S.grades[ply] < 0) computeGrade(before, m, ply, false, false);
@@ -6482,19 +6494,44 @@
         const mover = before.side;
         const owner = -mover;
         const ability = netAbilityForColor(owner);
-        if (!ability) return;
-        if (opts && opts.blunder &&
-            (ability === 'levi-mittens' || ability === 'mellstroy')) {
-            if (ability === 'levi-mittens') netLevi(owner, m);
-            else netWheel(owner, ply);
-            return;
+        if (ability) {
+            if (opts && opts.blunder &&
+                (ability === 'levi-mittens' || ability === 'mellstroy')) {
+                if (ability === 'levi-mittens') netLevi(owner, m);
+                else netWheel(owner, ply);
+                return;
+            }
+            if (ability === 'jeffrey' && netMoverMoves(mover) % 3 === 0) {
+                netJeffrey(owner, ply);
+                return;
+            }
+            if (ability === 'sunflower' && owner === S.onlineColor)
+                renderNetSunPanel();
         }
-        if (ability === 'jeffrey' && netMoverMoves(mover) % 3 === 0) {
-            netJeffrey(owner, ply);
-            return;
+        // Trollface: владелец троллит соперника сразу после своего хода.
+        if (mover === S.onlineColor &&
+            netAbilityForColor(mover) === 'trollface') {
+            netTrollForce();
         }
-        if (ability === 'sunflower' && owner === S.onlineColor)
-            renderNetSunPanel();
+    }
+
+    function netTrollForce() {
+        if (!isNetGame() || !S.onlineGame || S.over) return;
+        if (S.trollNetPending || S.animating || S.mandomOpen ||
+            S.reviewPly >= 0) return;
+        if (S.game.pos.side === S.onlineColor) return;
+        if (S.game.moves.length - (S.trollNetLastPly || 0) < 7) return;
+        const moves = E.legalMoves(S.game.pos);
+        if (!moves.length) return;
+        const pick = moves[Math.floor(Math.random() * moves.length)];
+        S.trollNetPending = true;
+        S.trollNetLastPly = S.game.moves.length + 1;
+        SND.play('troll');
+        showTrollFlash();
+        applyMove(pick, { forced: true });
+        netSendBurst('TROLL', E.uciOf(pick) + '|' + S.game.moves.length, 6);
+        setNotice('Trollface сделал ход за соперника. Проблема?', 3200);
+        S.trollNetPending = false;
     }
 
     function netMaybeAutoPass() {
@@ -6894,6 +6931,28 @@
             updateButtons();
             setNotice('Made in Heaven: твоё время ускорено ×' +
                 Math.pow(2, S.mihUses || 0), 3000);
+            return;
+        }
+
+        if (type === 'TROLL' && S.onlineGame && !S.over) {
+            const uci = String(msg.payload || '').split('|')[0];
+            let tries = 0;
+            const applyTroll = () => {
+                if (S.over) return;
+                if (S.game.pos.side !== S.onlineColor) return;
+                if (S.animating || S.netMovePending) {
+                    if (++tries > 60) return;
+                    setTimeout(applyTroll, 120);
+                    return;
+                }
+                const m = E.uciToMove(S.game.pos, uci);
+                if (!m) return;
+                SND.play('troll');
+                showTrollFlash();
+                applyMove(m, { forced: true });
+                setNotice('Trollface сделал ход за вас. Проблема?', 3200);
+            };
+            applyTroll();
             return;
         }
 
