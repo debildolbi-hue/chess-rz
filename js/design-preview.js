@@ -167,7 +167,7 @@
                         intro: () => window.RZTechiesIntro && RZTechiesIntro.play()
                     },
                     {
-                        img: 'assets/legends/pucci.jpg',
+                        img: 'assets/legends/pucci-card.jpg',
                         alt: 'Enrico Pucci',
                         kicker: 'Встречайте нового особого гостя',
                         title: 'Enrico Pucci',
